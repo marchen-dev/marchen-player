@@ -104,3 +104,20 @@ it('位图字幕会话结束时上报汇总，Worker 未回报统计时标记缺
   expect(telemetry.captureException).not.toHaveBeenCalled()
 })
 
+
+it('内嵌字幕块错误带细分点与枚举化 codec，issue 仍按 stage + reason 聚合', () => {
+  const error = new SubtitleError('block_invalid', '/secret/a.mkv 字幕块缺少有效时长', { detail: 'missing_duration' })
+  error.codec = 'S_TEXT/UTF8'
+  reportSubtitleFailure('resolve', error)
+  expect(telemetry.capture).toHaveBeenCalledWith('subtitle_failed', {
+    stage: 'resolve',
+    error_code: 'SUBTITLE_RESOLVE_FAILED',
+    reason: 'block_invalid',
+    detail: 'missing_duration',
+    codec: 'srt',
+  })
+  const [, context] = vi.mocked(telemetry.captureException).mock.calls[0]
+  expect(context?.fingerprint).toEqual(['subtitle', 'resolve', 'block_invalid'])
+  expect(context?.tags).toEqual({ subtitle_reason: 'block_invalid', subtitle_detail: 'missing_duration', subtitle_codec: 'srt' })
+  expect(JSON.stringify(context)).not.toContain('secret')
+})

@@ -61,10 +61,17 @@ async function readSubtitleContent(
     throw new SubtitleError('track_missing', '字幕轨信息已变化，请重新选择')
   let size = track.header.length
   const cues: SubtitleCue[] = []
-  for await (const cue of reader.cues(number, signal)) {
-    size += cue.text.length
-    if (size > 8 * 1024 * 1024 || cues.length >= 100000) throw new SubtitleError('too_large', '字幕文本超过预算')
-    cues.push(cue)
+  try {
+    for await (const cue of reader.cues(number, signal)) {
+      size += cue.text.length
+      if (size > 8 * 1024 * 1024 || cues.length >= 100000) throw new SubtitleError('too_large', '字幕文本超过预算')
+      cues.push(cue)
+    }
+  }
+  catch (error) {
+    // 块级抛出点拿不到轨道信息，在这里补上 codec，便于按封装来源定位
+    if (error instanceof SubtitleError) error.codec ??= track.codec
+    throw error
   }
   let content: string
   if (track.codec === 'S_TEXT/UTF8') content = textSubtitlesToAss(cues)

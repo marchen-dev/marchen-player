@@ -13,5 +13,5 @@ export type {
 
 export { isRemoteKind, PROVIDER_HISTORY_PREFIX, providerHistoryKey } from './source'
 
-export type { SubtitleFailureReason } from './subtitle-errors'
+export type { SubtitleErrorOptions, SubtitleFailureDetail, SubtitleFailureReason } from './subtitle-errors'
 export { getSubtitleFailureReason, SubtitleError } from './subtitle-errors'

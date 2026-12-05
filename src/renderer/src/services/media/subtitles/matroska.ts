@@ -1,4 +1,4 @@
-import type { SubtitleFailureReason } from '@marchen/shared/media'
+import type { SubtitleErrorOptions, SubtitleFailureReason } from '@marchen/shared/media'
 import { SubtitleError } from '@marchen/shared/media'
 
 /** 字幕消费者借用来源，不拥有关闭来源的权限。end 为排他边界。 */
@@ -79,7 +79,7 @@ interface ContentCompression {
 
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 /** 逃出到调用方的错误统一带稳定原因码；只在内部消化的索引与附件预检路径保持普通 Error */
-const fail = (reason: SubtitleFailureReason, message: string, options?: ErrorOptions) =>
+const fail = (reason: SubtitleFailureReason, message: string, options?: SubtitleErrorOptions) =>
   new SubtitleError(reason, message, options)
 /** 单块解压上限，与单字段读取预算一致，防止压缩炸弹撑爆内存 */
 const INFLATE_BUDGET = 4 * 1024 * 1024
@@ -362,7 +362,7 @@ export class MatroskaSubtitles {
           hasTimestamp = true
         }
         if (field.id === 0xA0 || field.id === 0xA3) {
-          if (!hasTimestamp) throw fail('block_invalid', '字幕块缺少 Cluster 时间')
+          if (!hasTimestamp) throw fail('block_invalid', '字幕块缺少 Cluster 时间', { detail: 'missing_cluster_time' })
           let block: Element | undefined = field.id === 0xA3 ? field : undefined
           let duration = track.defaultDuration
           let explicitDuration = false
@@ -380,7 +380,7 @@ export class MatroskaSubtitles {
             const number = vint(prefix, 0)
             if (number.value === BigInt(trackNumber)) {
               if (prefix.length < number.width + 3 || prefix[number.width + 2] & 6)
-                throw fail('block_invalid', '字幕块截断或使用不支持的 lacing')
+                throw fail('block_invalid', '字幕块截断或使用不支持的 lacing', { detail: 'lacing' })
               const relative = new DataView(prefix.buffer, prefix.byteOffset).getInt16(number.width)
               const start = (timestamp + relative) * this.timestampScale
               const payload = { ...block, start: block.start + number.width + 3 }
@@ -465,7 +465,10 @@ export class MatroskaSubtitles {
     } catch (error) {
       signal?.throwIfAborted()
       if (error instanceof SubtitleError) throw error
-      throw fail('block_invalid', error instanceof Error ? error.message : '字幕块读取失败', { cause: error })
+      throw fail('block_invalid', error instanceof Error ? error.message : '字幕块读取失败', {
+        cause: error,
+        detail: 'indexed_block',
+      })
     }
   }
 
@@ -525,7 +528,7 @@ export class MatroskaSubtitles {
           if (timestamp > to) return found
         }
         if (field.id === 0xA0 || field.id === 0xA3) {
-          if (timestamp === undefined) throw fail('block_invalid', '字幕块缺少 Cluster 时间')
+          if (timestamp === undefined) throw fail('block_invalid', '字幕块缺少 Cluster 时间', { detail: 'missing_cluster_time' })
           let block: Element | undefined = field.id === 0xA3 ? field : undefined
           if (field.id === 0xA0) {
             for await (const item of reader.children(field)) {
@@ -670,7 +673,7 @@ function skipZeroDurationEvent(codec: string, text: string, duration: number, ex
     // 仍校验事件结构；缺失时长不等同于显式零时长，也不猜测显示时间。
     if (fields.length >= 9 && /^\d+$/.test(fields[0])) return true
   }
-  throw fail('block_invalid', '字幕块缺少有效时长')
+  throw fail('block_invalid', '字幕块缺少有效时长', { detail: 'missing_duration' })
 }
 
 async function skipElement(reader: Reader, element: Element) {

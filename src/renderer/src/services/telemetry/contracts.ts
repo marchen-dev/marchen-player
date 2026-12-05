@@ -1,4 +1,5 @@
 import type { GpuAcceleration } from '@marchen/shared/constants/telemetry'
+import type { SubtitleFailureDetail } from '@marchen/shared/media'
 import type { MediaSourceErrorCode, MediaSourceKind } from '@marchen/shared/media-sources'
 import type { ApiRequestResult, ApiRouteChange } from '@renderer/request/api-route-client'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
@@ -247,6 +248,10 @@ export interface TelemetryEventMap {
     stage: SubtitleFailureStage
     error_code: string
     reason: SubtitleFailureCode
+    /** 原因下的细分抛出点，目前只有内嵌字幕块错误会带 */
+    detail?: SubtitleFailureDetail
+    /** 失败内嵌轨的 codec（枚举化），外挂字幕与打开阶段失败不带 */
+    codec?: UnsupportedSubtitleCodec
   }
   /** 位图字幕（PGS）会话结果：关闭字幕或结束播放时记一次，用于观察首帧耗时、读取量与降级 */
   subtitle_bitmap_session: {

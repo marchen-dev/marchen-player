@@ -1,7 +1,7 @@
 import type { SubtitleFailureReason } from '@marchen/shared/media'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
 import type { PgsSessionErrorCode, PgsSessionStats } from '@renderer/services/media/subtitles/pgs/protocol'
-import { getSubtitleFailureReason } from '@marchen/shared/media'
+import { getSubtitleFailureReason, SubtitleError } from '@marchen/shared/media'
 import { MediaSourceError } from '@marchen/shared/media-sources'
 import { PgsSessionError } from '@renderer/services/media/subtitles/pgs/client'
 import { telemetry } from './client'
@@ -31,6 +31,10 @@ export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknow
   }
   const errorCode = `SUBTITLE_${stage.toUpperCase()}_FAILED`
   const reason = resolveReason(error)
+  // 细分点与 codec 都是枚举值；不放进 fingerprint，保持既有 issue 按 stage + reason 聚合
+  const detail = error instanceof SubtitleError ? error.detail : undefined
+  const codec =
+    error instanceof SubtitleError && error.codec ? toUnsupportedSubtitleCodec(error.codec) : undefined
   // 原始错误可能包含本地路径、blob URL 或字幕正文；使用稳定诊断错误和低基数上下文。
   const diagnostic = new Error(`字幕${stage}阶段失败`)
   telemetry.captureException(diagnostic, {
@@ -39,12 +43,28 @@ export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknow
     errorCode,
     // 同一阶段下不同原因是不同问题，分开成 issue，便于按原因跟进
     fingerprint: ['subtitle', stage, reason],
-    tags: { subtitle_reason: reason },
+    tags: {
+      subtitle_reason: reason,
+      ...(detail && { subtitle_detail: detail }),
+      ...(codec && { subtitle_codec: codec }),
+    },
     contexts: {
-      subtitle: { stage, reason, error_type: error instanceof Error ? error.name : typeof error },
+      subtitle: {
+        stage,
+        reason,
+        detail,
+        codec,
+        error_type: error instanceof Error ? error.name : typeof error,
+      },
     },
   })
-  telemetry.capture('subtitle_failed', { stage, error_code: errorCode, reason })
+  telemetry.capture('subtitle_failed', {
+    stage,
+    error_code: errorCode,
+    reason,
+    ...(detail && { detail }),
+    ...(codec && { codec }),
+  })
 }
 
 /** Matroska codec ID 枚举化；未收录的值归 other，避免属性基数失控 */

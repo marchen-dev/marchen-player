@@ -394,6 +394,8 @@ it('逃出的解析错误带稳定原因码', async () => {
   expect(await reasonOf(badText.cues(1).next())).toBe('text_encoding')
   const missingDuration = await open(emptyEventFixture('S_TEXT/ASS', '16,0,Default,,0,0,0,,'))
   expect(await reasonOf(missingDuration.cues(1).next())).toBe('block_invalid')
+  // 同一原因下的不同抛出点用 detail 区分，线上据此定位
+  await expect(missingDuration.cues(1).next()).rejects.toMatchObject({ detail: 'missing_duration' })
   expect(await reasonOf(MatroskaSubtitles.open({ size: 4, read: async () => new Uint8Array(4) }))).toBe('container_invalid')
   expect(await reasonOf(Promise.resolve().then(() => assDialogue({ start: 0, end: 1, text: 'x' }, 'S_TEXT/ASS')))).toBe('event_invalid')
 })
