@@ -12,7 +12,6 @@ import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDan
 import { PlayerEngineSetting } from '@renderer/components/modules/shared/setting/PlayerEngineSetting'
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
 import { Sheet, SheetContent, SheetTitle } from '@renderer/components/ui/sheet'
-import { Switch } from '@renderer/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { cn } from '@renderer/lib/utils'
 import {
@@ -33,6 +32,8 @@ import { KeyboardShortcuts } from './KeyboardShortcuts'
 import { MediaTransferRows } from './MediaTransferRows'
 import { panelChoiceClassName } from './panel-choice'
 import { PanelCard, PanelSection } from './panel-layout'
+import { PanelSwitchRow } from './PanelSwitchRow'
+import { ScreenshotSettings } from './ScreenshotSettings'
 import { SegmentedControl } from './SegmentedControl'
 
 const PlayList = lazy(() => import('./items/playList/PlayList'))
@@ -339,6 +340,8 @@ const PlaybackSettings = ({
         </PanelCard>
       </PanelSection>
 
+      <ScreenshotSettings />
+
       <PanelSection title={t('settingsPanel.controllerPosition.title')}>
         {/* 「重置」带图标，按内容宽度占位，三个位置预设平分剩余宽度；等分四格在最窄侧栏下会把「重置」折成两行 */}
         <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_auto] gap-2">
@@ -384,25 +387,4 @@ export const PanelChoice = ({
     className={panelChoiceClassName(active, className)}
     {...props}
   />
-)
-
-const PanelSwitchRow = ({
-  label,
-  checked,
-  onCheckedChange,
-}: {
-  label: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-}) => (
-  <label className="flex min-h-12 items-center justify-between gap-4 text-sm">
-    <span>{label}</span>
-    <Switch
-      checked={checked}
-      aria-label={label}
-      className="bg-white/18 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0 data-[state=checked]:bg-[var(--player-settings-accent)] data-[state=unchecked]:bg-white/18"
-      thumbClassName="bg-white"
-      onCheckedChange={onCheckedChange}
-    />
-  </label>
 )

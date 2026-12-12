@@ -7,12 +7,14 @@ import type {
   DanmakuRect,
 } from '@marchen/danmaku-engine'
 import type { PlaybackClock } from '@marchen/playback-core'
+import type { DanmakuShot } from './danmaku-shot'
 import type { DanmakuStageSize } from './resize-settler'
 import { DanmakuEngineCore, DanmakuNodePool } from '@marchen/danmaku-engine'
 import { toast } from '@renderer/components/ui/toast/use-toast'
 import { CONTENT_LANG, t } from '@renderer/lib/i18n'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
+import { DANMAKU_LINE_HEIGHT, DANMAKU_TEXT_SHADOW_CSS, readDanmakuShot } from './danmaku-shot'
 import { DanmakuHoverToolbar } from './hover-toolbar'
 import { DanmakuResizeSettler } from './resize-settler'
 import { DanmakuRestoreBudgetError, prepareSeekRestoration } from './seek-restoration'
@@ -417,6 +419,32 @@ export class DomDanmakuRenderer {
     return [...this.animations.values()].map(({ node }) => node.getBoundingClientRect())
   }
 
+  /**
+   * 截图用：读出在屏弹幕此刻的位置与样式，坐标相对弹幕容器。
+   * 只读、同步完成，不改变任何弹幕的运动；被屏蔽的弹幕不在屏上，悬停工具条也不在其中。
+   */
+  captureVisible(): DanmakuShot[] {
+    const layerOpacity = this.displayLayer.style.opacity || '1'
+    const shots: DanmakuShot[] = []
+    for (const { node, displayText } of this.animations.values()) {
+      if (node.style.visibility === 'hidden') continue
+      const style = getComputedStyle(node)
+      const shot = readDanmakuShot({
+        text: displayText,
+        transform: style.transform,
+        opacity: style.opacity,
+        layerOpacity,
+        width: node.offsetWidth,
+        color: style.color,
+        fontSize: style.fontSize,
+        fontFamily: style.fontFamily,
+        fontWeight: style.fontWeight,
+      })
+      if (shot) shots.push(shot)
+    }
+    return shots
+  }
+
   getMotionSnapshot(id: string) {
     return this.engine.getMotionSnapshot(id)
   }
@@ -740,8 +768,8 @@ const applyTextStyle = (
   node.className = 'absolute top-0 left-0 whitespace-nowrap font-semibold will-change-transform'
   node.style.color = item.color
   node.style.fontSize = `${item.fontSize ?? defaultFontSize}px`
-  node.style.lineHeight = '1.35'
-  node.style.textShadow = '0 1px 2px rgb(0 0 0 / 90%), 1px 0 1px rgb(0 0 0 / 70%)'
+  node.style.lineHeight = String(DANMAKU_LINE_HEIGHT)
+  node.style.textShadow = DANMAKU_TEXT_SHADOW_CSS
 }
 
 const prepareMeasureNode = (

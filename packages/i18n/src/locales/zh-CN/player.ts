@@ -178,6 +178,24 @@ export default {
     fullscreen: '全屏',
     exitFullscreen: '退出全屏',
     progress: '播放进度',
+    screenshot: '截图（S）',
+  },
+  /** 截图后左下角的预览卡片 */
+  screenshot: {
+    card: '截图预览',
+    processing: '正在处理截图…',
+    copied: '已复制',
+    save: '保存',
+    copy: '复制',
+    close: '关闭截图预览',
+    adjust: '调整截图',
+    previewTitle: '调整截图',
+    fileType: 'PNG 图片',
+    toggles: {
+      danmaku: '弹幕',
+      subtitle: '字幕',
+      cropLetterbox: '裁剪黑边',
+    },
   },
   shell: {
     playing: '正在播放：{{title}}',
@@ -211,6 +229,7 @@ export default {
       mute: '静音／取消静音',
       danmaku: '显示／隐藏弹幕',
       fullscreen: '切换全屏',
+      screenshot: '截图',
     },
     rotation: '画面旋转',
     /** 滑块设置非默认值时出现的重置按钮 */
@@ -221,6 +240,16 @@ export default {
     autoNext: '自动续播下一集',
     bottomProgress: '控制器隐藏时显示底部进度',
     clickToToggle: '点击画面暂停/播放',
+    screenshot: {
+      title: '截图',
+      danmaku: '包含弹幕',
+      subtitle: '包含字幕',
+      cropLetterbox: '裁剪黑边',
+      autoCopy: '截图后自动复制',
+      cardDuration: '预览卡片停留时间',
+      seconds_other: '{{count}} 秒',
+      never: '不自动关闭',
+    },
     pip: {
       title: '画中画',
       enter: '进入画中画',

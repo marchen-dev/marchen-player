@@ -7,6 +7,7 @@ import type {
   SubtitleTrackDescriptor,
 } from '@renderer/services/player-runtime'
 import type { PropsWithChildren } from 'react'
+import type { SubtitleCapture } from '../screenshot/capture'
 import { SubtitleError } from '@marchen/shared/media'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { db } from '@renderer/database/db'
@@ -43,6 +44,8 @@ interface NativeSubtitleContextValue {
   selectTrack: (id: string) => Promise<void>
   importTrack: () => Promise<void>
   setTimeOffset: (offset: number) => Promise<void>
+  /** 截图用：同步取此刻显示的字幕；参数为视频原始分辨率 */
+  captureSubtitle: (videoWidth: number, videoHeight: number) => SubtitleCapture
 }
 
 /**
@@ -473,9 +476,16 @@ export const NativeSubtitleProvider = ({
     [hash],
   )
 
+  const captureSubtitle = useCallback(
+    (videoWidth: number, videoHeight: number): SubtitleCapture =>
+      adapterRef.current?.capture(videoWidth, videoHeight) ?? { available: false, bitmap: null },
+    [],
+  )
+
   const value = useMemo(
     () => ({
       tracks,
+      captureSubtitle,
       embeddedSupported,
       loadingOperation,
       selectedId,
@@ -489,6 +499,7 @@ export const NativeSubtitleProvider = ({
       setTimeOffset: updateTimeOffset,
     }),
     [
+      captureSubtitle,
       embeddedSupported,
       loadingOperation,
       error,

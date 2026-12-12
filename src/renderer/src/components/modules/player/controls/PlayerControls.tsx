@@ -13,10 +13,12 @@ import {
   usePlaybackViewModel,
   usePlayerRuntime,
 } from '@renderer/services/player-runtime'
+import { usePlayerScreenshot, useScreenshotCard } from '@renderer/services/player-runtime/screenshot'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ScreenshotCard } from '../screenshot/ScreenshotCard'
 import { PlayerSettingsPanel } from '../setting/PlayerSettingsPanel'
 import { PlayerWindowChrome } from '../shell/PlayerWindowChrome'
 import { FloatingController } from './FloatingController'
@@ -42,6 +44,8 @@ export interface PlayerControlsProps {
   rotation?: PlayerRotation
   onRotationChange?: (rotation: PlayerRotation) => void
   pictureInPicture?: PictureInPictureControl
+  /** 当前生效内核的输出 video，截图从这里取画面 */
+  video?: HTMLVideoElement | null
 }
 
 export const PlayerControls = ({
@@ -59,6 +63,7 @@ export const PlayerControls = ({
   rotation = 0,
   onRotationChange,
   pictureInPicture,
+  video = null,
 }: PlayerControlsProps) => {
   const { t } = useTranslation('player')
   const controlsRef = useRef<HTMLDivElement | null>(null)
@@ -109,12 +114,18 @@ export const PlayerControls = ({
     keepVisibleOutsideWindow: dragging || seeking || focused || settingsPanelOpen,
   })
 
+  const [controllerRect, setControllerRect] = useState<DOMRect | null>(null)
   const reportDesktopControllerRect = useCallback(
     (rect: DOMRect | null) => {
       setExclusionRect(rect)
+      // 截图卡片在左下角，控制栏被拖到那里时卡片要让开
+      setControllerRect(rect)
     },
     [setExclusionRect],
   )
+  const screenshot = usePlayerScreenshot({ video, containerRef: controlsRef, rotation })
+  // 截图预览弹窗打开时与设置面板一样屏蔽播放器快捷键：空格、S 不能穿透到播放器
+  const screenshotPreviewOpen = useScreenshotCard()?.previewOpen ?? false
 
   const seekBy = useCallback(
     (offset: number) => commands.seek(clock.now() + offset),
@@ -169,6 +180,7 @@ export const PlayerControls = ({
       changeVolume,
       toggleMuted,
       toggleDanmaku,
+      takeScreenshot: () => screenshot.take('shortcut'),
       toggleFullscreen: onFullscreen,
       exitFullscreen: onExitFullscreen,
     }),
@@ -178,6 +190,7 @@ export const PlayerControls = ({
       onExitFullscreen,
       onFullscreen,
       playing,
+      screenshot,
       seekBy,
       startRightHold,
       toggleMuted,
@@ -187,7 +200,7 @@ export const PlayerControls = ({
 
   usePlayerShortcuts({
     rootRef: controlsRef,
-    blocked: settingsPanelOpen,
+    blocked: settingsPanelOpen || screenshotPreviewOpen,
     sourceId,
     actions: shortcutActions,
   })
@@ -209,7 +222,12 @@ export const PlayerControls = ({
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
         }}
       >
-        <PlayerWindowChrome visible={visible} onClose={onClose} onHoverChange={setChromeHovered} />
+        <PlayerWindowChrome
+          visible={visible}
+          onClose={onClose}
+          onHoverChange={setChromeHovered}
+          screenshot={screenshot}
+        />
         <FloatingController
           visible={visible}
           onDraggingChange={setDragging}
@@ -358,6 +376,7 @@ export const PlayerControls = ({
           onRotationChange={onRotationChange ?? (() => {})}
           pictureInPicture={pictureInPicture}
         />
+        <ScreenshotCard containerRef={controlsRef} controllerRect={controllerRect} />
         <div role="status" className="absolute inset-x-0 top-12 flex justify-center">
           {rightHoldActive && (
             <span className="bg-player-popover player-glass rounded-full px-3 py-1 text-sm font-medium text-[var(--player-fg)] tabular-nums">

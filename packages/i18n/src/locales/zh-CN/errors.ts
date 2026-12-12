@@ -88,6 +88,13 @@ export default {
     save_request_failed: '保存请求失败',
     save_failed: '保存播放进度失败，请重试',
   },
+  /** 播放器截图，错误码见 services/player-runtime/screenshot 与主进程 ipc/player.ts */
+  screenshot: {
+    capture_failed: '截图失败',
+    clipboard_failed: '截图复制失败',
+    save_failed: '截图保存失败',
+    save_permission: '没有权限保存到这个文件夹，请换一个位置',
+  },
   /** 外挂字幕导入，错误码见主进程 ipc/player.ts 与 SubtitleError */
   subtitle: {
     not_downloaded: '字幕尚未下载完成',

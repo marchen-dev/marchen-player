@@ -1,6 +1,7 @@
 import type { DanmakuItem } from '@marchen/danmaku-engine'
 import type { PropsWithChildren } from 'react'
 import type { PlaybackVisualStateBridge } from '../fallback-state'
+import type { DanmakuCapture } from '../screenshot/capture'
 import { convertDandanplayComments } from '@marchen/danmaku-engine'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
@@ -19,6 +20,8 @@ import { convertDanmakuItemsToSimplified } from './traditional-to-simplified'
 interface NativeDanmakuContextValue {
   surfaceRef: (node: HTMLDivElement | null) => void
   setExclusionRect: (rect: DOMRect | null) => void
+  /** 截图用：同步读出在屏弹幕；弹幕关闭时 available 为 false */
+  captureDanmaku: () => DanmakuCapture
 }
 
 const NativeDanmakuContext = createContext<NativeDanmakuContextValue | null>(null)
@@ -165,6 +168,12 @@ export const NativeDanmakuProvider = ({
     () => ({
       surfaceRef,
       setExclusionRect: (rect) => rendererRef.current?.setExclusionRectFromViewport(rect),
+      captureDanmaku: () => {
+        const renderer = rendererRef.current
+        // 弹幕关闭时不读节点：截图只能去掉画面上有的东西
+        if (!renderer || !configRef.current.enabled) return { available: false, shots: [] }
+        return { available: true, shots: renderer.captureVisible() }
+      },
     }),
     [surfaceRef],
   )

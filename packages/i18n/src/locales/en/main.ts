@@ -27,6 +27,7 @@ export default {
     video: 'Video files',
     subtitle: 'Subtitle files',
     torrent: 'BT torrents',
+    image: 'PNG image',
   },
   update: {
     installIncomplete: "The update hasn't been installed yet. Please try again",

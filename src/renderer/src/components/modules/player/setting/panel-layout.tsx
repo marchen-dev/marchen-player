@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react'
+import type { PropsWithChildren, ReactNode } from 'react'
 import { cn } from '@renderer/lib/utils'
 
 /** 侧栏分组：组标题 + 内容。各标签页共用，保证组标题与组间距一致 */
@@ -6,9 +6,11 @@ export const PanelSection = ({
   title,
   className,
   children,
-}: PropsWithChildren<{ title: string; className?: string }>) => (
+}: PropsWithChildren<{ title: ReactNode; className?: string }>) => (
   <section className={cn('space-y-3', className)}>
-    <h3 className="text-sm font-semibold text-[var(--player-settings-fg)]">{title}</h3>
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--player-settings-fg)]">
+      {title}
+    </h3>
     {children}
   </section>
 )

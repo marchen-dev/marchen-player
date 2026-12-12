@@ -125,6 +125,21 @@ export class PgsSubtitleAdapter {
     this.disposed = true
   }
 
+  /**
+   * 截图用：把此刻显示的字幕按给定尺寸（通常是视频原始分辨率）重新画一份，
+   * 比直接复制屏幕画布更清晰。没有会话时返回 undefined，此刻没有字幕时返回 null。
+   */
+  capture(width: number, height: number): ImageBitmap | null | undefined {
+    if (!this.session) return undefined
+    const frame = Number.isFinite(this.lastTime) ? this.activeFrame(this.lastTime) : undefined
+    if (!frame?.rects.length) return null
+    const canvas = new OffscreenCanvas(width, height)
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    drawPgsFrame(context, frame, width, height)
+    return canvas.transferToImageBitmap()
+  }
+
   private markSent(time: number, playing: boolean, now: number) {
     this.lastSentTime = time
     this.lastPlaying = playing
@@ -177,22 +192,7 @@ export class PgsSubtitleAdapter {
     const context = this.canvas.getContext('2d')
     if (!context) return
     context.clearRect(0, 0, this.canvas.width, this.canvas.height)
-    if (!frame || !frame.rects.length) return
-    // PGS 画布（如 1920×1080）按宽度等比缩放到视频显示区域，并在垂直方向居中。
-    // 视频被裁过黑边时，PGS 画布比视频高；字幕超出画面时向内收，保证完整可见。
-    const scale = this.canvas.width / frame.width
-    const offsetY = (this.canvas.height - frame.height * scale) / 2
-    context.imageSmoothingEnabled = true
-    context.imageSmoothingQuality = 'high'
-    for (const rect of frame.rects) {
-      const width = rect.width * scale
-      const height = rect.height * scale
-      const x = rect.x * scale
-      let y = offsetY + rect.y * scale
-      if (y + height > this.canvas.height) y = this.canvas.height - height
-      if (y < 0) y = 0
-      context.drawImage(rect.bitmap, x, y, width, height)
-    }
+    if (frame) drawPgsFrame(context, frame, this.canvas.width, this.canvas.height)
   }
 
   private clearFrames() {
@@ -204,6 +204,33 @@ export class PgsSubtitleAdapter {
   private clearCanvas() {
     this.canvas.getContext('2d')?.clearRect(0, 0, this.canvas.width, this.canvas.height)
     this.drawnKey = null
+  }
+}
+
+/**
+ * 把一帧 PGS 画到目标画布：PGS 画布（如 1920×1080）按宽度等比缩放到目标区域，并在垂直方向居中。
+ * 视频被裁过黑边时，PGS 画布比视频高；字幕超出画面时向内收，保证完整可见。
+ * 屏幕显示与截图共用这一份逻辑。
+ */
+export function drawPgsFrame(
+  context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  frame: PgsBitmapFrame,
+  width: number,
+  height: number,
+) {
+  if (!frame.rects.length) return
+  const scale = width / frame.width
+  const offsetY = (height - frame.height * scale) / 2
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = 'high'
+  for (const rect of frame.rects) {
+    const rectWidth = rect.width * scale
+    const rectHeight = rect.height * scale
+    const x = rect.x * scale
+    let y = offsetY + rect.y * scale
+    if (y + rectHeight > height) y = height - rectHeight
+    if (y < 0) y = 0
+    context.drawImage(rect.bitmap, x, y, rectWidth, rectHeight)
   }
 }
 

@@ -110,6 +110,20 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - 规则内容与弹幕原文是高基数值，不进入事件属性。
 - **口径断点**：`feature_used(danmaku_copy, success | failed)` 的触发方式由"点击弹幕文字"改为"点击悬停工具条的复制图标"。复制需要先悬停约 150ms 再点图标，该变更上线前后的次数不可直接对比。
 
+## 截图事件
+
+截图在本机完成（画面、字幕、弹幕同一时刻采集后合成 PNG），不产生网络请求。事件不含文件名、番剧名或保存路径。
+
+- `feature_used(screenshot, action, value)`：
+  - `capture`：完成一次采集，`value` 为入口 `shortcut`（按 S）/ `button`（右上角截图按钮）。
+  - `copy`：写入剪贴板成功，`value` 为 `auto`（截图后自动复制）/ `manual`（卡片或预览弹窗里点复制）/ `toggle`（切换开关后重新复制）。
+  - `save`：保存成功，`value` 为 `saved`（写入用户选的位置）/ `downloaded`（Web 不支持保存对话框时交给浏览器下载）。用户取消不记录。
+  - `preview`：打开预览弹窗（点卡片右上角的调整按钮或缩略图）。
+  - `toggle`：在预览弹窗里切换合成开关，`value` 形如 `danmaku:false`、`subtitle:true`、`cropLetterbox:true`。
+  - `close`：点卡片的关闭按钮；自动消失、被新截图替换不记录。
+- `feature_used(screenshot_setting, action, value)`：播放器设置「截图」分组，`action` 为 `danmaku` / `subtitle` / `cropLetterbox` / `autoCopy`（`value` 为布尔）或 `card_duration`（`value` 为 `5` / `10` / `30` / `never`）。
+- 运营错误（`reportOperationalError`，`player` 域，均为已恢复，不影响播放）：`screenshot_capture`（采集失败，错误码 `screenshot.capture_failed`）、`screenshot_compose`（合成或编码失败）、`screenshot_clipboard`（写剪贴板失败，Web 页面失焦或无权限时常见）、`screenshot_save`（保存失败，`screenshot.save_permission` 为权限被拒，例如 Windows 受控文件夹访问）。保存对话框取消不上报。
+
 ## 弹幕翻译事件
 
 弹幕翻译在本机用 WASM 引擎完成，不产生任何翻译接口请求；唯一的网络行为是从翻译资源存储桶下载引擎与模型：首次开启时下载，或者界面语言有对应的翻译模型（目前是 English）时在用户开启之前预下载。

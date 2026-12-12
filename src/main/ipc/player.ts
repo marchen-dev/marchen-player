@@ -10,9 +10,10 @@ import {
 
 import { showFileSelectionDialog } from '@main/modules/showDialog'
 import { tipc } from '@marchen/electron-ipc/main'
+import { UserError } from '@marchen/shared/errors'
 import { calculateFileHashByBuffer } from '@marchen/shared/lib/calc-file-hash'
 import { isVideoFile, VIDEO_EXTENSIONS } from '@marchen/shared/media'
-import { dialog } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog } from 'electron'
 import naturalCompare from 'string-natural-compare'
 import { t as translate } from '../lib/i18n'
 import { getDownloads } from '../services/downloads/service'
@@ -209,4 +210,63 @@ export const playerGroup = {
     )
     return matchedFiles.filter((_, index) => available[index])
   }),
+
+  /** 截图写入系统剪贴板。经主进程写入不受页面焦点限制 */
+  writeScreenshotToClipboard: t.procedure
+    .input<{ data: Uint8Array }>()
+    .action(async ({ input }) => {
+      try {
+        const blob = new Blob([Buffer.from(input.data)], { type: 'image/png' })
+        await clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      } catch (error) {
+        throw new UserError('screenshot.clipboard_failed', '截图写入剪贴板失败', undefined, {
+          cause: error,
+        })
+      }
+    }),
+
+  /**
+   * 弹出保存对话框并写入截图。返回实际保存路径；用户取消时返回 null。
+   * directory 是上次保存的目录，不存在时退回系统"图片"文件夹。
+   */
+  saveScreenshot: t.procedure
+    .input<{ data: Uint8Array, fileName: string, directory?: string }>()
+    .action(async ({ context, input }) => {
+      const directory =
+        input.directory && (await isDirectory(input.directory))
+          ? input.directory
+          : app.getPath('pictures')
+      const fileName = path.basename(input.fileName) || 'screenshot.png'
+      const options: Electron.SaveDialogOptions = {
+        defaultPath: path.join(directory, fileName),
+        filters: [{ name: translate('main:fileDialog.image'), extensions: ['png'] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation'],
+      }
+      const window = BrowserWindow.fromWebContents(context.sender)
+      const result = window
+        ? await dialog.showSaveDialog(window, options)
+        : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) return null
+      const filePath = path.extname(result.filePath) ? result.filePath : `${result.filePath}.png`
+      try {
+        await fs.promises.writeFile(filePath, input.data)
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        // Windows 受控文件夹访问、只读目录等权限问题单独提示，引导换位置
+        if (code === 'EPERM' || code === 'EACCES')
+          throw new UserError('screenshot.save_permission', '没有权限写入所选文件夹', undefined, {
+            cause: error,
+          })
+        throw new UserError('screenshot.save_failed', '截图写入文件失败', undefined, { cause: error })
+      }
+      return { path: filePath }
+    }),
+}
+
+async function isDirectory(directory: string) {
+  try {
+    return (await fs.promises.stat(directory)).isDirectory()
+  } catch {
+    return false
+  }
 }

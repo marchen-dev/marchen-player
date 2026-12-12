@@ -33,6 +33,7 @@ export const KeyboardShortcuts = ({ fullscreenAvailable }: { fullscreenAvailable
     { label: t('settingsPanel.shortcuts.volume'), keys: ['↑', '↓'] },
     { label: t('settingsPanel.shortcuts.mute'), keys: ['M'] },
     { label: t('settingsPanel.shortcuts.danmaku'), keys: ['D'] },
+    { label: t('settingsPanel.shortcuts.screenshot'), keys: ['S'] },
   ]
   if (fullscreenAvailable) {
     rows.push(

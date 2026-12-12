@@ -15,6 +15,8 @@
 export const NEW_FEATURES = {
   /** 弹幕翻译：播放器侧栏弹幕页的下拉框 */
   'danmaku-translation': { since: '1.1.8' },
+  /** 截图：控制栏相机按钮与播放器设置的「截图」分组 */
+  screenshot: { since: '1.1.11' },
 } as const satisfies Record<string, { since: string }>
 
 export type NewFeatureId = keyof typeof NEW_FEATURES

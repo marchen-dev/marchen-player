@@ -12,6 +12,10 @@ import {
 } from '@renderer/services/player-runtime/danmaku/danmaku-block-settings'
 import { normalizeDanmakuOpacity } from '@renderer/services/player-runtime/danmaku/opacity'
 import { normalizeEnginePreference } from '@renderer/services/player-runtime/engine-policy'
+import {
+  createDefaultScreenshotSettings,
+  normalizeScreenshotSettings,
+} from '@renderer/services/player-runtime/screenshot/settings'
 import { normalizeSubtitleScale } from '@renderer/services/player-runtime/subtitles/font-scale'
 import {
   createDefaultDanmakuTranslationSettings,
@@ -45,6 +49,8 @@ const createPlayerDefaultSettings = () => {
     danmakuBlock: createDefaultDanmakuBlockSettings(),
     // 弹幕翻译：全局开关与目标语言；只影响显示，不改写缓存与 HISTORY 中的弹幕
     danmakuTranslation: createDefaultDanmakuTranslationSettings(),
+    // 截图：卡片上的弹幕 / 字幕 / 黑边开关与这里是同一份偏好；不存入单视频 HISTORY
+    screenshot: createDefaultScreenshotSettings(),
   }
 }
 
@@ -61,6 +67,7 @@ const playerSettingAtom = createSettingATom('player', createPlayerDefaultSetting
   danmakuOpacity: normalizeDanmakuOpacity(settings?.danmakuOpacity),
   danmakuBlock: normalizeDanmakuBlockSettings(settings?.danmakuBlock),
   danmakuTranslation: normalizeDanmakuTranslationSettings(settings?.danmakuTranslation),
+  screenshot: normalizeScreenshotSettings(settings?.screenshot),
 }))
 
 // 加载服务每次加载开始时读取最新偏好，播放中切换只影响下一次加载

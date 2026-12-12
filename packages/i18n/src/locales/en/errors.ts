@@ -80,6 +80,13 @@ export default {
     save_request_failed: "The save request couldn't be sent",
     save_failed: "Couldn't save playback progress. Please try again",
   },
+  screenshot: {
+    capture_failed: "Couldn't take a screenshot",
+    clipboard_failed: "Couldn't copy the screenshot",
+    save_failed: "Couldn't save the screenshot",
+    save_permission:
+      "Couldn't save to this folder because permission was denied. Choose another location",
+  },
   subtitle: {
     not_downloaded: "The subtitle file hasn't finished downloading",
     unsupported_format: "The subtitle file format isn't supported",

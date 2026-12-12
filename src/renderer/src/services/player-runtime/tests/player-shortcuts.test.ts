@@ -85,3 +85,54 @@ describe('播放器右方向键', () => {
     expect(restore).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('截图快捷键', () => {
+  let unbind: () => void
+  const takeScreenshot = vi.fn()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('HTMLElement', class {})
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, clearTimeout }))
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }))
+    const root = Object.assign(new HTMLElement(), { isConnected: true })
+    unbind = bindPlayerShortcuts({ current: root }, () => ({
+      seekBy: vi.fn(),
+      startRightHold: vi.fn(),
+      togglePlayback: vi.fn(),
+      changeVolume: vi.fn(),
+      toggleMuted: vi.fn(),
+      takeScreenshot,
+    }))
+  })
+
+  afterEach(() => {
+    unbind()
+    vi.unstubAllGlobals()
+  })
+
+  const press = (init: Partial<KeyboardEvent> = {}) => {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), {
+      key: 's',
+      repeat: false,
+      ...init,
+    })
+    window.dispatchEvent(event)
+    return event
+  }
+
+  it('按 S 截图并阻止默认行为', () => {
+    expect(press().defaultPrevented).toBe(true)
+    expect(press({ key: 'S' }).defaultPrevented).toBe(true)
+    expect(takeScreenshot).toHaveBeenCalledTimes(2)
+  })
+
+  it('按住不连拍，带修饰键或输入法组字时不截图', () => {
+    press({ repeat: true })
+    press({ metaKey: true })
+    press({ ctrlKey: true })
+    press({ altKey: true })
+    press({ isComposing: true })
+    expect(takeScreenshot).not.toHaveBeenCalled()
+  })
+})

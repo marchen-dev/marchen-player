@@ -154,6 +154,24 @@ export class LibassSubtitleAdapter {
     }
   }
 
+  /** 是否已载入文本字幕轨 */
+  get active() {
+    return this.instance !== null && !this.disposed
+  }
+
+  /**
+   * 截图用：同步复制当前画布上的字幕。画布只覆盖视频画面区域，按显示尺寸 × 设备像素比绘制，
+   * 合成时再拉伸到视频原始分辨率。没有字幕轨时返回 undefined。
+   */
+  capture(): ImageBitmap | undefined {
+    if (!this.active || !this.canvas.width || !this.canvas.height) return undefined
+    const canvas = new OffscreenCanvas(this.canvas.width, this.canvas.height)
+    const context = canvas.getContext('2d')
+    if (!context) return undefined
+    context.drawImage(this.canvas, 0, 0)
+    return canvas.transferToImageBitmap()
+  }
+
   /** 由宿主统一驱动；暂停时不让字幕自己的墙上时钟继续前进。 */
   sync(force = false): void {
     if (this.disposed || !this.instance) return

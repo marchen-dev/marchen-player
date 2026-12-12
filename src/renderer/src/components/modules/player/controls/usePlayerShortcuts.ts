@@ -11,6 +11,8 @@ interface PlayerShortcutActions {
   changeVolume: (offset: number) => void
   toggleMuted: () => void
   toggleDanmaku?: () => void
+  /** 截图；必须在按键事件内同步执行，自动复制依赖这次用户手势 */
+  takeScreenshot?: () => void
   toggleFullscreen?: () => void
   exitFullscreen?: () => void
 }
@@ -89,6 +91,16 @@ export function bindPlayerShortcuts(
       !event.isComposing
     )
       actions.toggleDanmaku()
+    else if (
+      key === 's' &&
+      actions.takeScreenshot &&
+      // Cmd / Ctrl + S 是系统里的保存，不触发截图
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.isComposing
+    )
+      actions.takeScreenshot()
     else if (key === 'f' && actions.toggleFullscreen) actions.toggleFullscreen()
     else if (key === 'escape' && actions.exitFullscreen) actions.exitFullscreen()
     else return

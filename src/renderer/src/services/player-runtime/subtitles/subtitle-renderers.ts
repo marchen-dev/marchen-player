@@ -49,6 +49,19 @@ export class SubtitleRenderers {
     this.bitmap.sync()
   }
 
+  /**
+   * 截图用：取此刻显示的字幕位图（与画面同方向、覆盖整个画面区域）。
+   * 位图字幕按给定的视频原始分辨率重画；文本字幕复制屏幕画布。
+   * available 表示有字幕轨在显示，即使此刻没有字幕事件。
+   */
+  capture(videoWidth: number, videoHeight: number): { available: boolean, bitmap: ImageBitmap | null } {
+    const bitmap = this.bitmap.capture(videoWidth, videoHeight)
+    if (bitmap !== undefined) return { available: true, bitmap }
+    const text = this.text.capture()
+    if (text) return { available: true, bitmap: text }
+    return { available: this.text.active, bitmap: null }
+  }
+
   dispose(): void {
     this.text.dispose()
     this.bitmap.dispose()

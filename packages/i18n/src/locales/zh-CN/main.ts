@@ -27,6 +27,7 @@ export default {
     video: '视频文件',
     subtitle: '字幕文件',
     torrent: 'BT 种子',
+    image: 'PNG 图片',
   },
   /** 安装更新与退出时的提示 */
   update: {

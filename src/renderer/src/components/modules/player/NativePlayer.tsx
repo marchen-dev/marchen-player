@@ -133,6 +133,7 @@ export const NativePlayer = () => {
               pictureInPicture={pictureInPicture}
               onFullscreen={toggleFullscreen}
               onExitFullscreen={fullscreen ? exitFullscreen : undefined}
+              video={activeVideo}
             />
             <PlayerCompatibilityNotice
               capabilities={ports.capabilities}

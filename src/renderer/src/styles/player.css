@@ -148,3 +148,12 @@
 [data-player-root]:has([data-player-controls][data-controls-visible='false']) * {
   cursor: none !important;
 }
+
+/* 截图卡片悬停时始终显示指针；选择器比上面的隐藏规则更具体，才能覆盖它。 */
+[data-player-root]:has([data-player-controls][data-controls-visible='false'])
+  [data-player-screenshot-card],
+[data-player-root]:has([data-player-controls][data-controls-visible='false'])
+  [data-player-screenshot-card]
+  * {
+  cursor: default !important;
+}
