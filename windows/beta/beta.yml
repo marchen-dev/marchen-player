@@ -1,31 +1,21 @@
-version: 1.1.10
+version: 1.1.11
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.10/Marchen-1.1.10-windows-x64-setup.exe
-    sha512: WN2rrH/p5l054FWY63YobnkyHaHkuknl0Qr9rE+G2rjFmd9AQb4sWubkG6NaNX6uN1s4djE1Ch46DsLGjutmbA==
-    size: 173517586
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.10/Marchen-1.1.10-windows-x64-setup.exe
-sha512: WN2rrH/p5l054FWY63YobnkyHaHkuknl0Qr9rE+G2rjFmd9AQb4sWubkG6NaNX6uN1s4djE1Ch46DsLGjutmbA==
-releaseNotes: "# Marchen 1.1.10\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-windows-x64-setup.exe
+    sha512: xiSLopr40gSPpffi0OOaMpvYVfK/jb9wIFZ+4AhoZa3orcKnPvXxMkDn+SfXjt5WIbMsptRLlKqOBBaV5Kuxcg==
+    size: 173534924
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-windows-x64-setup.exe
+sha512: xiSLopr40gSPpffi0OOaMpvYVfK/jb9wIFZ+4AhoZa3orcKnPvXxMkDn+SfXjt5WIbMsptRLlKqOBBaV5Kuxcg==
+releaseNotes: "# Marchen 1.1.11\r
 
   \r
 
-  ## 播放\r
+  ## 截图\r
 
   \r
 
-  - 按住右方向键可临时以 3 倍速播放，松手后恢复原倍速。短按右方向键仍可快进 5 秒。\r
+  - 新增截图：按 S 或点右上角「截图」，可包含弹幕和字幕，截完自动复制。\r
 
-  - 在「播放器设置 → 播放偏好」里可以查看键盘快捷键。\r
+  - 左下角预览卡片可复制、保存，点开大图还能单独调整弹幕、字幕和黑边。\r
 
-  - 修复兼容内核在高倍速播放时可能出现的停顿。\r
-
-  \r
-
-  ## 弹幕\r
-
-  \r
-
-  - 弹幕显示区域改用滑块调整，字号滑块的 100% 默认档位移到中央。\r
-
-  - 从链接添加弹幕时，侧栏会按需滚动，让导入进度、选集控件或处理结果进入视野。\r\n"
-releaseDate: 2026-11-21T14:39:05.792Z
+  - 默认选项可在「播放器设置 → 截图」中修改。\r\n"
+releaseDate: 2026-12-12T21:47:45.740Z

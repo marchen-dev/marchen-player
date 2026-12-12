@@ -1,25 +1,20 @@
-version: 1.1.10
+version: 1.1.11
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.10/Marchen-1.1.10-linux-x86_64.AppImage
-    sha512: fu6/Rb474zgTGn4HpbFx+dHMrpYpnP64TZYboCbeXp+/i5GtQsZQmVm36EOcHR8hEwdb9VoPt1JRIDlQPUbh8A==
-    size: 199617841
-    blockMapSize: 208197
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.10/Marchen-1.1.10-linux-amd64.deb
-    sha512: UBy6ifDEMnJLwHxEK+AntZs0/oY4KrqrDyQoMVMxb1i4n5WXguMzQgX+ufkbY+dJ/9axxkQ0gxj2rXUJTzmClA==
-    size: 156548600
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.10/Marchen-1.1.10-linux-x86_64.AppImage
-sha512: fu6/Rb474zgTGn4HpbFx+dHMrpYpnP64TZYboCbeXp+/i5GtQsZQmVm36EOcHR8hEwdb9VoPt1JRIDlQPUbh8A==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-x86_64.AppImage
+    sha512: yl/5scH3GHy4Sfb3n2fZNmIXBG0yfXTxp6OS9US5BJVAJhsPQuv0gey1oGW7LH3VLv3IYK1LScC0kaV6mzexbg==
+    size: 199663117
+    blockMapSize: 208417
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-amd64.deb
+    sha512: VHepRt8DT3aSjfBRe8m3iLnrRFyQxjCDZowXI32lirLp6JF5oKQQGrdD5B8C6S4/Hplonr0Q5Rf1lwOzdi9xJQ==
+    size: 156502288
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-x86_64.AppImage
+sha512: yl/5scH3GHy4Sfb3n2fZNmIXBG0yfXTxp6OS9US5BJVAJhsPQuv0gey1oGW7LH3VLv3IYK1LScC0kaV6mzexbg==
 releaseNotes: |
-  # Marchen 1.1.10
+  # Marchen 1.1.11
 
-  ## 播放
+  ## 截图
 
-  - 按住右方向键可临时以 3 倍速播放，松手后恢复原倍速。短按右方向键仍可快进 5 秒。
-  - 在「播放器设置 → 播放偏好」里可以查看键盘快捷键。
-  - 修复兼容内核在高倍速播放时可能出现的停顿。
-
-  ## 弹幕
-
-  - 弹幕显示区域改用滑块调整，字号滑块的 100% 默认档位移到中央。
-  - 从链接添加弹幕时，侧栏会按需滚动，让导入进度、选集控件或处理结果进入视野。
-releaseDate: 2026-11-21T14:39:24.383Z
+  - 新增截图：按 S 或点右上角「截图」，可包含弹幕和字幕，截完自动复制。
+  - 左下角预览卡片可复制、保存，点开大图还能单独调整弹幕、字幕和黑边。
+  - 默认选项可在「播放器设置 → 截图」中修改。
+releaseDate: 2026-12-12T21:48:01.076Z
