@@ -95,7 +95,7 @@ export const PlayerWindowChrome = ({
           onClick={() => screenshot.take('button')}
         >
           <i className="icon-[mingcute--camera-2-line] text-base" aria-hidden />
-          <span>{t('settingsPanel.screenshot.title')}</span>
+          <span>{t('screenshot.button')}</span>
         </button>
       )}
 

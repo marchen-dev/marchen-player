@@ -182,6 +182,8 @@ export default {
   },
   /** 截图后左下角的预览卡片 */
   screenshot: {
+    /** 右上角截图按钮上的文字 */
+    button: '截图',
     card: '截图预览',
     processing: '正在处理截图…',
     copied: '已复制',

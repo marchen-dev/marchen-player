@@ -168,6 +168,7 @@ export default {
     screenshot: 'Screenshot (S)',
   },
   screenshot: {
+    button: 'Screenshot',
     card: 'Screenshot preview',
     processing: 'Processing screenshot…',
     copied: 'Copied',
