@@ -1,6 +1,13 @@
 # CHANGELOG
 
 
+## [1.1.11](https://github.com/marchen-dev/marchen-player/compare/v1.1.10...v1.1.11) (2026-12-12)
+
+
+### Features
+
+* **player:** 新增播放器截图 ([28614ee](https://github.com/marchen-dev/marchen-player/commit/28614ee8ad057f9c8c31071b4919ef05dc12c098))
+
 ## [1.1.10](https://github.com/marchen-dev/marchen-player/compare/v1.1.9...v1.1.10) (2026-11-21)
 
 
