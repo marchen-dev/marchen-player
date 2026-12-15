@@ -22,7 +22,17 @@ const resolveReason = (error: unknown): SubtitleFailureCode =>
       ? 'read_failed'
       : getSubtitleFailureReason(error)
 
-/** 字幕降级不会成为全局异常，必须显式上报；记录阶段与低基数原因，不收集字幕内容、文件名或 URL。 */
+/** 原始错误的说明与调用栈，只放进 Sentry context 供排障；不进 tag、fingerprint 与产品事件 */
+const describeOriginalError = (error: unknown) =>
+  error instanceof Error
+    ? { message: error.message, stack: error.stack }
+    : { message: String(error) }
+
+/**
+ * 字幕降级不会成为全局异常，必须显式上报。
+ * issue 按阶段与低基数原因聚合（fingerprint、tag 与产品事件只用枚举值），
+ * 原始错误的说明与调用栈按产品决定完整放进 context 与 cause，便于定位原因未知的失败。
+ */
 export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknown) {
   if (error instanceof Error && error.name === 'AbortError') return
   if (error && typeof error === 'object') {
@@ -35,8 +45,11 @@ export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknow
   const detail = error instanceof SubtitleError ? error.detail : undefined
   const codec =
     error instanceof SubtitleError && error.codec ? toUnsupportedSubtitleCodec(error.codec) : undefined
-  // 原始错误可能包含本地路径、blob URL 或字幕正文；使用稳定诊断错误和低基数上下文。
-  const diagnostic = new Error(`字幕${stage}阶段失败`)
+  // 标题保持稳定，原始错误挂在 cause 上，Sentry 会作为关联异常展示其调用栈
+  const diagnostic = new Error(
+    `字幕${stage}阶段失败`,
+    error instanceof Error ? { cause: error } : undefined,
+  )
   telemetry.captureException(diagnostic, {
     handled: true,
     mechanism: `subtitle.${stage}`,
@@ -55,6 +68,7 @@ export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknow
         detail,
         codec,
         error_type: error instanceof Error ? error.name : typeof error,
+        ...describeOriginalError(error),
       },
     },
   })

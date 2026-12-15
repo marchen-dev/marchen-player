@@ -7,19 +7,29 @@ import { reportBitmapSubtitleSession, reportSubtitleFailure, reportUnsupportedSu
 
 vi.mock('../client', () => ({ telemetry: { capture: vi.fn(), captureException: vi.fn() } }))
 beforeEach(() => vi.clearAllMocks())
-it('worker 降级显式上报，诊断不携带字幕正文和本地路径', () => {
-  reportSubtitleFailure('renderer', new Error('/Users/private/secret.ass blob:secret 字幕正文'))
+it('worker 降级显式上报：标题稳定，原始说明与调用栈进 context 与 cause，不进产品事件', () => {
+  const original = new Error('/Users/private/secret.ass worker 运行失败')
+  reportSubtitleFailure('renderer', original)
   expect(telemetry.capture).toHaveBeenCalledWith('subtitle_failed', { stage: 'renderer', error_code: 'SUBTITLE_RENDERER_FAILED', reason: 'unknown' })
   const [error, context] = vi.mocked(telemetry.captureException).mock.calls[0]
-  expect((error as Error).message).not.toContain('secret')
-  expect(JSON.stringify(context)).not.toContain('private')
+  expect((error as Error).message).toBe('字幕renderer阶段失败')
+  expect((error as Error).cause).toBe(original)
+  expect(context?.contexts?.subtitle).toMatchObject({ message: original.message, stack: original.stack })
+  expect(context?.fingerprint).toEqual(['subtitle', 'renderer', 'unknown'])
+  expect(JSON.stringify(context?.tags)).not.toContain('secret')
   expect(context?.handled).toBe(true)
+})
+it('非 Error 的失败也记录原始说明', () => {
+  reportSubtitleFailure('renderer', 'worker crashed')
+  const [error, context] = vi.mocked(telemetry.captureException).mock.calls[0]
+  expect((error as Error).cause).toBeUndefined()
+  expect(context?.contexts?.subtitle).toMatchObject({ message: 'worker crashed' })
 })
 it('用户取消不计为字幕故障', () => {
   reportSubtitleFailure('resolve', new DOMException('取消', 'AbortError'))
   expect(telemetry.captureException).not.toHaveBeenCalled()
 })
-it('上报低基数失败原因，不带原始文案', () => {
+it('tag、fingerprint 与产品事件只用低基数原因，原始文案只在 context', () => {
   reportSubtitleFailure('import', new SubtitleError('timestamp_invalid', 'C:\\Users\\secret.srt 时间无效'))
   expect(telemetry.capture).toHaveBeenCalledWith('subtitle_failed', {
     stage: 'import',
@@ -29,7 +39,7 @@ it('上报低基数失败原因，不带原始文案', () => {
   const [, context] = vi.mocked(telemetry.captureException).mock.calls[0]
   expect(context?.tags).toEqual({ subtitle_reason: 'timestamp_invalid' })
   expect(context?.fingerprint).toEqual(['subtitle', 'import', 'timestamp_invalid'])
-  expect(JSON.stringify(context)).not.toContain('secret')
+  expect(context?.contexts?.subtitle).toMatchObject({ message: 'C:\\Users\\secret.srt 时间无效' })
 })
 it('媒体源字幕读取失败归为 read_failed', () => {
   reportSubtitleFailure('resolve', new MediaSourceError('unreachable', '离线'))
@@ -77,7 +87,7 @@ it('位图字幕会话失败按会话原因码聚合', () => {
   })
   const [, context] = vi.mocked(telemetry.captureException).mock.calls[0]
   expect(context?.fingerprint).toEqual(['subtitle', 'bitmap', 'index_missing'])
-  expect(JSON.stringify(context)).not.toContain('secret')
+  expect(JSON.stringify(context?.tags)).not.toContain('secret')
 })
 
 it('位图字幕会话结束时上报汇总，Worker 未回报统计时标记缺失', () => {
@@ -119,5 +129,4 @@ it('内嵌字幕块错误带细分点与枚举化 codec，issue 仍按 stage + r
   const [, context] = vi.mocked(telemetry.captureException).mock.calls[0]
   expect(context?.fingerprint).toEqual(['subtitle', 'resolve', 'block_invalid'])
   expect(context?.tags).toEqual({ subtitle_reason: 'block_invalid', subtitle_detail: 'missing_duration', subtitle_codec: 'srt' })
-  expect(JSON.stringify(context)).not.toContain('secret')
 })
