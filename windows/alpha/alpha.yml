@@ -1,11 +1,11 @@
-version: 1.1.11
+version: 1.1.12
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-windows-x64-setup.exe
-    sha512: xiSLopr40gSPpffi0OOaMpvYVfK/jb9wIFZ+4AhoZa3orcKnPvXxMkDn+SfXjt5WIbMsptRLlKqOBBaV5Kuxcg==
-    size: 173534924
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-windows-x64-setup.exe
-sha512: xiSLopr40gSPpffi0OOaMpvYVfK/jb9wIFZ+4AhoZa3orcKnPvXxMkDn+SfXjt5WIbMsptRLlKqOBBaV5Kuxcg==
-releaseNotes: "# Marchen 1.1.11\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-windows-x64-setup.exe
+    sha512: v9rXddA2dz6Nx2IPsLK+oy54CCRo915PKpXeRFUo4GgxIlmZgjuvhTqRNdFap7YQT8XGwWGlX1rcCfeAy0HD+Q==
+    size: 173536862
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-windows-x64-setup.exe
+sha512: v9rXddA2dz6Nx2IPsLK+oy54CCRo915PKpXeRFUo4GgxIlmZgjuvhTqRNdFap7YQT8XGwWGlX1rcCfeAy0HD+Q==
+releaseNotes: "# Marchen 1.1.12\r
 
   \r
 
@@ -13,9 +13,15 @@ releaseNotes: "# Marchen 1.1.11\r
 
   \r
 
-  - 新增截图：按 S 或点右上角「截图」，可包含弹幕和字幕，截完自动复制。\r
+  - 修复截图中半透明弹幕颜色发黑的问题，截图里的弹幕现在与屏幕上一致。\r
 
-  - 左下角预览卡片可复制、保存，点开大图还能单独调整弹幕、字幕和黑边。\r
+  - Windows：播放器右上角的窗口按钮改得更紧凑，「截图」移到窗口按钮下方，与左侧「关闭」对齐。\r
 
-  - 默认选项可在「播放器设置 → 截图」中修改。\r\n"
-releaseDate: 2026-12-12T21:47:45.740Z
+  \r
+
+  ## 其他\r
+
+  \r
+
+  - 网页版：重置应用后立即重新加载页面，不再等待 3 秒。\r\n"
+releaseDate: 2026-12-15T16:10:13.489Z

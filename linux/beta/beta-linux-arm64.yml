@@ -1,20 +1,23 @@
-version: 1.1.11
+version: 1.1.12
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-arm64.AppImage
-    sha512: Ts/SKd/8LmA5OaTUao6w9EdjNOLCGSUukKjXocGv4zdHLATD0f1taFQtk2bljN2hyrQetxqKl7Lb4KRZLbCbQg==
-    size: 200749312
-    blockMapSize: 207948
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-arm64.deb
-    sha512: V7RQO545WajqZTDLUYZ4mH5MdhYHJRT80My9H3wpE1N+8In+Y24KCugr7v1GHAHuivx4EVl+xdvM2OseAYlaAg==
-    size: 151415924
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.11/Marchen-1.1.11-linux-arm64.AppImage
-sha512: Ts/SKd/8LmA5OaTUao6w9EdjNOLCGSUukKjXocGv4zdHLATD0f1taFQtk2bljN2hyrQetxqKl7Lb4KRZLbCbQg==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.AppImage
+    sha512: 9Xo8aBcU8ODCSxKx1YVExdRU3OHsGFOrfFE1pXdjRgIsDGKInXCAY/fbIa8dG0bU8Ta9Ta4w0SgrGoxdbPcXHg==
+    size: 200753580
+    blockMapSize: 208120
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.deb
+    sha512: cY1WBIAwgbddinw2VmjX/Jaf92GsvAMWJzJFMMmGtuK/1ojqWLFG+sIHGLqt87fD0YcxQi2+FydBitw8ZFRi4Q==
+    size: 151314768
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.AppImage
+sha512: 9Xo8aBcU8ODCSxKx1YVExdRU3OHsGFOrfFE1pXdjRgIsDGKInXCAY/fbIa8dG0bU8Ta9Ta4w0SgrGoxdbPcXHg==
 releaseNotes: |
-  # Marchen 1.1.11
+  # Marchen 1.1.12
 
   ## 截图
 
-  - 新增截图：按 S 或点右上角「截图」，可包含弹幕和字幕，截完自动复制。
-  - 左下角预览卡片可复制、保存，点开大图还能单独调整弹幕、字幕和黑边。
-  - 默认选项可在「播放器设置 → 截图」中修改。
-releaseDate: 2026-12-12T21:47:52.950Z
+  - 修复截图中半透明弹幕颜色发黑的问题，截图里的弹幕现在与屏幕上一致。
+  - Windows：播放器右上角的窗口按钮改得更紧凑，「截图」移到窗口按钮下方，与左侧「关闭」对齐。
+
+  ## 其他
+
+  - 网页版：重置应用后立即重新加载页面，不再等待 3 秒。
+releaseDate: 2026-12-15T16:11:11.019Z
