@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 
 import { initializeApp } from './initialize'
 import { initializeI18n } from './initialize/i18n'
+import { showResetNoticeIfNeeded } from './lib/ns'
 import { reactRouter } from './router'
 import { writeRendererSnapshot } from './services/telemetry/diagnostic-snapshot'
 import { createReactRootErrorHandlers } from './services/telemetry/react-errors'
@@ -30,6 +31,9 @@ export const mountRenderer = () => {
       <ClickToComponent />
     </>,
   )
+
+  // Web 重置应用后刷新回来，补上「重置成功」的提示
+  showResetNoticeIfNeeded()
 
   // 界面语言有对应的翻译模型时，在空闲时预下载翻译资源；不影响首屏
   startTranslationPreload()

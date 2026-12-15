@@ -39,7 +39,7 @@ export default {
   },
   reset: {
     successTitle: '重置成功',
-    successDescription: '网页将在 3 秒后重新加载',
+    successDescription: '已清除本地数据，设置已恢复默认',
   },
   /** 「在系统文件管理器中定位文件」，各平台叫法不同 */
   revealInFileManager: {

@@ -35,7 +35,7 @@ export default {
   },
   reset: {
     successTitle: 'Reset complete',
-    successDescription: 'The page will reload in 3 seconds',
+    successDescription: 'Local data has been cleared and settings are back to their defaults',
   },
   revealInFileManager: {
     mac: 'Show in Finder',
