@@ -36,8 +36,12 @@ export const PlayerWindowChrome = ({
   const windowState = useWindowState()
   const settingsPanelOpen = useAtomValue(playerSettingsPanelAtom).open
 
-  // Windows 窗口模式下右上角是窗口按钮（3 × 48px），截图按钮排在它们左边
+  // 侧栏打开时隐藏窗口按钮，避免跟随顶部拖动区左移到画面中间
   const windowButtonsVisible = !isWeb && !fullscreen && isWindows && !settingsPanelOpen
+  // 桌面窗口模式下顶部第一行留给系统按钮（macOS 红绿灯 / Windows 自绘窗口按钮），
+  // 「关闭」与「截图」统一排在第二行，左右对称；Linux 使用系统原生标题栏，不需要让位。
+  // 不随侧栏开关变化，避免打开设置时按钮上下跳动。
+  const belowWindowButtons = !isWeb && !fullscreen && (isMac || isWindows)
 
   // 全屏时必须保留系统红绿灯，由 macOS 在顶部悬停时展示退出入口；窗口模式才跟随控制栏。
   useEffect(() => {
@@ -68,7 +72,7 @@ export const PlayerWindowChrome = ({
         className={cn(
           'no-drag-region bg-player-popover player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-lg px-2 text-xs font-semibold text-white/85 transition-colors',
           'hover:text-white hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none',
-          isMac && !fullscreen ? 'top-9 left-2' : 'top-4 left-4',
+          belowWindowButtons ? 'top-9 left-2' : 'top-4 left-4',
         )}
         onClick={onClose}
       >
@@ -88,8 +92,7 @@ export const PlayerWindowChrome = ({
             'no-drag-region bg-player-popover player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-lg px-2 text-xs font-semibold text-white/85 transition-colors',
             'hover:text-white hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none',
             'disabled:pointer-events-none disabled:opacity-40',
-            isMac && !fullscreen ? 'top-9' : 'top-4',
-            windowButtonsVisible ? 'right-[160px]' : isMac && !fullscreen ? 'right-2' : 'right-4',
+            belowWindowButtons ? 'top-9 right-2' : 'top-4 right-4',
           )}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => screenshot.take('button')}
@@ -99,9 +102,9 @@ export const PlayerWindowChrome = ({
         </button>
       )}
 
-      {/* 侧栏打开时隐藏窗口按钮，避免跟随顶部拖动区左移到画面中间。 */}
+      {/* 贴住窗口右上角：最大化时鼠标甩到屏幕角落仍能点中关闭 */}
       {windowButtonsVisible && (
-        <div className="no-drag-region pointer-events-auto absolute top-0 right-0 flex h-12 items-start">
+        <div className="no-drag-region pointer-events-auto absolute top-0 right-0 flex items-start">
           <WindowButton
             label={t('app:titlebar.minimize')}
             icon="icon-[mingcute--minimize-line]"
@@ -147,7 +150,8 @@ const WindowButton = ({
     type="button"
     aria-label={label}
     className={cn(
-      'no-drag-region pointer-events-auto flex h-9 w-12 items-center justify-center text-white/75 transition-colors hover:bg-white/10 hover:text-white',
+      // 比主界面标题栏紧凑（40 × 28），给下方一行的「关闭」「截图」让出位置
+      'no-drag-region pointer-events-auto flex h-7 w-10 items-center justify-center text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white',
       danger && 'hover:bg-red-500',
     )}
     onClick={onClick}
