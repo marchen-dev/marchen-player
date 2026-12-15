@@ -2,6 +2,7 @@ import type { ScreenshotDrawContext } from '../screenshot/compose'
 import type { ScreenshotGeometry, ScreenshotLayers } from '../screenshot/types'
 import { describe, expect, it } from 'vitest'
 import { drawScreenshot } from '../screenshot/compose'
+import { paintDanmaku } from '../screenshot/danmaku-painter'
 import { fitVideoRect, hasLetterbox, planScreenshot, SCREENSHOT_MAX_DIMENSION } from '../screenshot/geometry'
 
 const geometryOf = (
@@ -82,7 +83,7 @@ function createRecorder() {
     drawImage: (image: { name: string }, x: number, y: number, w: number, h: number) =>
       calls.push(`drawImage ${image.name} ${x} ${y} ${w} ${h}`),
     fillText: (text: string) => calls.push(`fillText ${text}`),
-    measureText: () => ({ fontBoundingBoxAscent: 20, fontBoundingBoxDescent: 6 }),
+    measureText: () => ({ width: 52, fontBoundingBoxAscent: 20, fontBoundingBoxDescent: 6 }),
   }
   return context as unknown as ScreenshotDrawContext & { calls: string[] }
 }
@@ -134,5 +135,46 @@ describe('截图绘制', () => {
     expect(context.calls).toContain('translate 540 960')
     expect(context.calls).toContain(`rotate ${(Math.PI / 2).toFixed(3)}`)
     expect(context.calls).toContain('drawImage video -960 -540 1920 1080')
+  })
+})
+
+describe('半透明弹幕', () => {
+  const shot = { text: '弹幕', x: 10, y: 20, width: 52, color: '#fff', fontSize: 26, fontFamily: 'sans-serif', fontWeight: '600' }
+  const transform = { scale: 1, offsetX: 0, offsetY: 0 }
+
+  it('先不透明地画进临时画布，再整体按透明度贴到输出上', () => {
+    const output = createRecorder()
+    const layer = createRecorder()
+    const canvas = { name: 'scratch', width: 1, height: 1 }
+    const alphas: number[] = []
+    const drawImage = output.drawImage
+    output.drawImage = ((...args: Parameters<typeof drawImage>) => {
+      alphas.push(output.globalAlpha)
+      return drawImage(...args)
+    }) as typeof drawImage
+    paintDanmaku(output, [{ ...shot, opacity: 0.5 }], transform, undefined, () => ({
+      canvas: canvas as unknown as OffscreenCanvas,
+      context: layer,
+    }))
+    // 阴影与文字都在临时画布里以不透明方式绘制，输出画布上不直接画字
+    expect(layer.globalAlpha).toBe(1)
+    expect(layer.calls.filter((call) => call.startsWith('fillText'))).toHaveLength(3)
+    expect(output.calls.some((call) => call.startsWith('fillText'))).toBe(false)
+    expect(output.calls.filter((call) => call.startsWith('drawImage scratch'))).toHaveLength(1)
+    expect(alphas).toEqual([0.5])
+    // 临时画布覆盖文字与阴影余量
+    expect(canvas.width).toBeGreaterThan(52)
+    expect(canvas.height).toBeGreaterThan(26 * 1.35)
+  })
+
+  it('不透明弹幕直接画在输出画布上，不创建临时画布', () => {
+    const output = createRecorder()
+    let created = 0
+    paintDanmaku(output, [{ ...shot, opacity: 1 }], transform, undefined, () => {
+      created += 1
+      return null
+    })
+    expect(created).toBe(0)
+    expect(output.calls.filter((call) => call.startsWith('fillText'))).toHaveLength(3)
   })
 })
