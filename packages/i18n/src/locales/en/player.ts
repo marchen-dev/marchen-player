@@ -1,6 +1,7 @@
 export default {
   home: {
     dropHint: 'Click or drop a video here to play',
+    trySample: 'Try a sample video',
     openFromMediaSource: 'Open from media source',
     playFromUrl: 'Play from URL',
     history: 'History',
@@ -78,11 +79,13 @@ export default {
       loadFailed: "Matched, but danmaku couldn't be loaded",
       automatic: 'Danmaku matched automatically',
       updated: 'Danmaku match updated',
+      sample: 'Sample video',
     },
     hint: {
       unmatched: 'Click to match manually',
       playable: 'The video still plays normally',
       loaded: '{{total}} danmaku loaded',
+      sample: 'Drop in your own video to match danmaku automatically',
     },
     action: {
       unmatched: 'Match',
@@ -353,6 +356,18 @@ export default {
       skippedCues: 'Skipped {{total}} subtitles with invalid time formats',
     },
   },
+  samplePromo: {
+    title: 'Get the full experience on desktop',
+    highlights: {
+      library: 'A Library with posters and watch progress',
+      mediaSources: 'Connect Jellyfin, Emby, and WebDAV',
+      remote: 'Remote videos, plus magnet and BT downloads',
+    },
+    download: 'Get the app',
+    downloadAlt: 'Download the Marchen desktop app',
+    close: 'Close download notification',
+    viewportLabel: 'Desktop app notification',
+  },
   failure: {
     title: "This video can't be played",
     details: 'Show error details',
@@ -368,6 +383,7 @@ export default {
       provider:
         "The video from the media source couldn't be played. Check the server connection or retry.",
       remote: "The network video couldn't be played. Check the link or retry.",
+      sample: "Couldn't load the sample video. Check your network connection and retry.",
       openFailed: "This video couldn't be opened. Check the file format or choose another video.",
       unsupportedBrowser:
         "This browser can't play this video and doesn't support compatibility playback. Use desktop Chrome or Edge, or a video in another format.",

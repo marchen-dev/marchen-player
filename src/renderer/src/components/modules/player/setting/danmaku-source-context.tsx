@@ -1,4 +1,5 @@
 import type { DB_History } from '@renderer/database/schemas/history'
+import { isSampleHash } from '@marchen/shared/media'
 import { videoAtom } from '@renderer/atoms/player'
 import { db } from '@renderer/database/db'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
@@ -9,7 +10,10 @@ import { useTranslation } from 'react-i18next'
 
 export const danmakuSourceQueryKey = 'player-danmaku-source'
 
-const DanmakuSourceContext = createContext<DB_History | null>(null)
+/** 子组件只读取弹幕来源列表 */
+type DanmakuSourceConfig = Pick<DB_History, 'danmaku'>
+
+const DanmakuSourceContext = createContext<DanmakuSourceConfig | null>(null)
 
 export const DanmakuSourceProvider = ({ children }: React.PropsWithChildren) => {
   const { t } = useTranslation('player')
@@ -19,11 +23,19 @@ export const DanmakuSourceProvider = ({ children }: React.PropsWithChildren) => 
       ? state.danmaku
       : undefined,
   )
+  // 示例视频没有播放记录：来源列表直接用加载服务内存里的弹幕，不读数据库
+  const sample = isSampleHash(hash)
   const { data, error, isPending } = useQuery({
     queryKey: [danmakuSourceQueryKey, hash],
     queryFn: () => db.history.get(hash),
-    enabled: Boolean(hash),
+    enabled: Boolean(hash) && !sample,
   })
+
+  if (sample) {
+    return (
+      <DanmakuSourceContext value={{ danmaku: activeDanmaku }}>{children}</DanmakuSourceContext>
+    )
+  }
 
   if (isPending) {
     return (

@@ -23,6 +23,7 @@ import {
   usePlayerLoadingSelector,
   usePlayerLoadingService,
 } from '@renderer/services/player-loading/hooks'
+import { isSampleAvailable, playSample } from '@renderer/services/sample/play'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
 import { AnimatePresence } from 'framer-motion'
@@ -48,6 +49,8 @@ export default function VideoPlayer() {
   const showHistoryEntry = !isWeb && hasHistory
   // 媒体源只在桌面端提供
   const showMediaSourceEntry = !isWeb
+  // 示例视频只在 Web 端、且配置了示例存储桶时提供：新用户手边常常没有现成的动漫文件
+  const showSampleEntry = isSampleAvailable()
 
   // 标题随界面语言变化；对象引用保持稳定，避免页头反复更新
   const playerTitle = t('app:routes.player')
@@ -102,8 +105,18 @@ export default function VideoPlayer() {
         <div key="empty-player" className="flex flex-col items-center gap-5">
           <DragTips onClick={manualImport} />
           {/* 次级入口并排放在提示下方；都不满足条件时整行不渲染，空态与最初一致 */}
-          {(showRemoteEntry || showHistoryEntry || showMediaSourceEntry) && (
+          {(showRemoteEntry || showHistoryEntry || showMediaSourceEntry || showSampleEntry) && (
             <div className="flex items-center gap-3">
+              {showSampleEntry && (
+                <Button
+                  variant="secondary"
+                  className={SECONDARY_ENTRY_CLASS}
+                  onClick={() => playSample()}
+                >
+                  <i aria-hidden="true" className="icon-[mingcute--play-circle-line] text-base" />
+                  {t('home.trySample')}
+                </Button>
+              )}
               {showMediaSourceEntry && (
                 <Button
                   variant="secondary"
@@ -147,6 +160,7 @@ export default function VideoPlayer() {
       showRemoteEntry,
       showHistoryEntry,
       showMediaSourceEntry,
+      showSampleEntry,
       navigate,
       t,
     ],

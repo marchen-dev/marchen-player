@@ -2,6 +2,7 @@ import type { LoadingState } from '@marchen/player-loading'
 import type { TranslationTarget } from '@renderer/services/translation/assets/manifest'
 import { LANGUAGE_NATIVE_NAMES } from '@marchen/i18n'
 import { showPlayerSettingsPanel } from '@renderer/atoms/player'
+import { matchToastOpenAtom } from '@renderer/atoms/player-toast'
 import {
   appSettingAtom,
   markTranslationPromptAnswered,
@@ -42,6 +43,8 @@ type Notice = ReturnType<typeof getMatchInfo> & {
   id: number
   open: boolean
   automatic: boolean
+  /** 示例视频：按预设剧集加载，标题与说明引导用户换成自己的视频 */
+  sample: boolean
   hash: string
   /**
    * 这条提示里顺带问一次「要不要把弹幕翻译成界面语言」，值是要翻译成的语言。
@@ -105,6 +108,7 @@ const getNoticeTitle = (notice: Notice) => {
       ? t('player:matchToast.title.updateFailed')
       : t('player:matchToast.title.loadFailed')
   }
+  if (notice.sample) return t('player:matchToast.title.sample')
   return notice.automatic
     ? t('player:matchToast.title.automatic')
     : t('player:matchToast.title.updated')
@@ -120,6 +124,13 @@ export const MatchResultToast = () => {
   const portalContainer = usePlayerPortalContainer()
   const { select: selectTranslation, dialog: translationConfirm } =
     useTranslationDownloadConfirm(portalContainer)
+
+  // 对外公布提示是否在显示：示例视频的下载提示与它共用位置，等它收起后再出现
+  const open = Boolean(notice?.open)
+  useEffect(() => {
+    jotaiStore.set(matchToastOpenAtom, open)
+  }, [open])
+  useEffect(() => () => jotaiStore.set(matchToastOpenAtom, false), [])
 
   useEffect(() => {
     let previous: LoadingState | undefined
@@ -160,6 +171,7 @@ export const MatchResultToast = () => {
         id: ++sequence,
         open: true,
         automatic: state.matchOrigin === 'auto',
+        sample: state.matchOrigin === 'sample',
         hash: state.video.hash,
         translateTo,
       })
@@ -195,6 +207,9 @@ export const MatchResultToast = () => {
                 <span className="block truncate" title={notice.episode} lang={CONTENT_LANG}>
                   {notice.episode}
                 </span>
+              )}
+              {notice.sample && !notice.failed && (
+                <span className="block text-white">{t('matchToast.hint.sample')}</span>
               )}
               <span className="block">
                 {notice.unmatched

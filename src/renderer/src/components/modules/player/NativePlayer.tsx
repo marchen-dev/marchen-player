@@ -1,4 +1,5 @@
 import type { PlayerRotation } from './setting/PlayerSettingsPanel'
+import { isSampleKind } from '@marchen/shared/media'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { mediaFrameQueue } from '@renderer/services/media/frame-queue'
@@ -21,6 +22,7 @@ import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlayerControls } from './controls'
 import { MatchResultToast } from './loading/MatchResultToast'
+import { SampleSession } from './sample/SampleSession'
 import {
   DanmakuSurface,
   InteractionSurface,
@@ -50,6 +52,7 @@ export const NativePlayer = () => {
     state.step === 'ready' || state.step === 'reloading' ? state.video : null,
   )
   const title = preparedVideo?.name ?? ''
+  const sampleSource = isSampleKind(preparedVideo?.source) ? preparedVideo.source : undefined
   const playlistActions = usePlaybackSessionObservers({
     runtime,
     ports,
@@ -139,6 +142,15 @@ export const NativePlayer = () => {
               capabilities={ports.capabilities}
               onExit={() => getPlayerLoadingService().cancel()}
             />
+            {/* 示例视频的观看统计与下载提示：只有来源是示例时才挂载，其他视频不受影响 */}
+            {sampleSource && (
+              <SampleSession
+                key={preparedVideo?.hash}
+                sampleId={sampleSource.sampleId}
+                hash={sampleSource.hash}
+                url={sampleSource.url}
+              />
+            )}
           </>
         )}
       </PlayerPortalRoot>

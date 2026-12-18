@@ -2,6 +2,8 @@
 export default {
   home: {
     dropHint: '点击或拖拽视频到此处播放',
+    /** Web 空态的示例视频入口 */
+    trySample: '试试示例视频',
     openFromMediaSource: '从媒体源打开',
     playFromUrl: '通过 URL 播放',
     history: '播放记录',
@@ -85,12 +87,14 @@ export default {
       loadFailed: '已匹配，弹幕加载失败',
       automatic: '已自动匹配弹幕',
       updated: '已更新弹幕匹配',
+      sample: '示例视频',
     },
     hint: {
       unmatched: '点此手动匹配',
       playable: '视频可正常播放',
       /** total 是已经按界面语言加好千分位的数量 */
       loaded: '已加载 {{total}} 条弹幕',
+      sample: '拖入你自己的视频，会自动匹配弹幕',
     },
     action: {
       unmatched: '手动匹配',
@@ -377,6 +381,19 @@ export default {
     },
   },
   /** 播放中途失败时覆盖在画面上的说明 */
+  /** 示例视频观看中，右下角引导下载桌面客户端：固定一条，列出网页版没有的亮点 */
+  samplePromo: {
+    title: '下载桌面版，体验更完整',
+    highlights: {
+      library: '影视库，自动整理海报和观看进度',
+      mediaSources: '连接 Jellyfin / Emby / WebDAV',
+      remote: '远程视频，下载磁力与 BT',
+    },
+    download: '下载客户端',
+    downloadAlt: '下载 Marchen 桌面客户端',
+    close: '关闭下载提示',
+    viewportLabel: '下载客户端提示',
+  },
   failure: {
     title: '无法播放此视频',
     details: '查看错误详情',
@@ -390,6 +407,7 @@ export default {
     feedbackPrefillWithDetail: '播放失败：{{description}}\n错误详情：{{detail}}\n',
     description: {
       provider: '媒体源视频播放失败，请检查服务器连接或重试。',
+      sample: '示例视频暂时无法加载，请检查网络后重试。',
       remote: '网络视频播放失败，请检查链接或重试。',
       openFailed: '无法打开此视频，请检查文件格式或重新选择视频。',
       unsupportedBrowser:

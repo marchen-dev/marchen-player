@@ -1,4 +1,4 @@
-import { isRemoteKind } from '@marchen/shared/media'
+import { isRemoteKind, isStreamedKind } from '@marchen/shared/media'
 import { ipcClient } from '@renderer/lib/client'
 import { activeRemoteLeaseAtom, formatMediaBytes } from '@renderer/services/media/remote-progress'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
@@ -10,6 +10,10 @@ export function MediaTransferRows() {
   const { t } = useTranslation('player')
   const remote = usePlayerLoadingSelector(
     (state) => 'video' in state && isRemoteKind(state.video.source),
+  )
+  // 示例视频也是网络来源，但由浏览器直接读取，没有主进程的传输统计
+  const streamed = usePlayerLoadingSelector(
+    (state) => 'video' in state && isStreamedKind(state.video.source),
   )
   const lease = useAtomValue(activeRemoteLeaseAtom)?.id
   const [sample, setSample] = useState<{ lease: string; received: number; speed: number } | null>(
@@ -39,7 +43,7 @@ export function MediaTransferRows() {
   const rows: Array<{ label: string; value: string }> = [
     {
       label: t('mediaInfo.source'),
-      value: remote ? t('mediaInfo.remote') : t('mediaInfo.local'),
+      value: streamed ? t('mediaInfo.remote') : t('mediaInfo.local'),
     },
   ]
   if (remote)

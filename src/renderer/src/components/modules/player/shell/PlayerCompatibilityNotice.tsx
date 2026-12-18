@@ -7,6 +7,7 @@ import {
 } from '@renderer/services/player-loading/hooks'
 import { usePlaybackViewModel } from '@renderer/services/player-runtime'
 import { getCompatSupport } from '@renderer/services/player-runtime/compat-support'
+import { playSample } from '@renderer/services/sample/play'
 import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import { openRemoteVideoDialog } from '../loading/RemoteVideoDialog'
@@ -39,6 +40,15 @@ export const PlayerCompatibilityNotice = ({
         detail={detail}
         onExit={onExit}
         onRetry={() => service.loadFromProvider(source.sourceId, source.itemRef)}
+      />
+    )
+  if (source?.kind === 'sample' && (state.status === 'error' || engine?.error))
+    return (
+      <PlaybackFailure
+        description={t('failure.description.sample')}
+        detail={detail}
+        onExit={onExit}
+        onRetry={() => playSample()}
       />
     )
   if (source?.kind === 'remote-url' && (state.status === 'error' || engine?.error))
