@@ -1,21 +1,29 @@
-version: 1.1.12
+version: 1.1.13
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-windows-x64-setup.exe
-    sha512: v9rXddA2dz6Nx2IPsLK+oy54CCRo915PKpXeRFUo4GgxIlmZgjuvhTqRNdFap7YQT8XGwWGlX1rcCfeAy0HD+Q==
-    size: 173536862
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-windows-x64-setup.exe
-sha512: v9rXddA2dz6Nx2IPsLK+oy54CCRo915PKpXeRFUo4GgxIlmZgjuvhTqRNdFap7YQT8XGwWGlX1rcCfeAy0HD+Q==
-releaseNotes: "# Marchen 1.1.12\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-windows-x64-setup.exe
+    sha512: 0qtXRxOoaAjqOTHhi9HXda8IpLnyW11EPTz4sM0BYnT41rPKgjGJDbemJBtQ/FHBfYzZuLqS9YbHx5RCP2tNvw==
+    size: 173602471
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-windows-x64-setup.exe
+sha512: 0qtXRxOoaAjqOTHhi9HXda8IpLnyW11EPTz4sM0BYnT41rPKgjGJDbemJBtQ/FHBfYzZuLqS9YbHx5RCP2tNvw==
+releaseNotes: "# Marchen 1.1.13\r
 
   \r
 
-  ## 截图\r
+  ## 打开失败\r
 
   \r
 
-  - 修复截图中半透明弹幕颜色发黑的问题，截图里的弹幕现在与屏幕上一致。\r
+  - 视频打不开时会说明原因（找不到文件、没有权限、还没下载完），并显示是哪个文件；失败页也能直接拖入其他视频。\r
 
-  - Windows：播放器右上角的窗口按钮改得更紧凑，「截图」移到窗口按钮下方，与左侧「关闭」对齐。\r
+  - 网络视频链接打不开时，不再显示一长串内部错误。\r
+
+  \r
+
+  ## 弹幕\r
+
+  \r
+
+  - 修复调大弹幕字号后单行弹幕占两行、行距变大的问题。\r
 
   \r
 
@@ -23,5 +31,11 @@ releaseNotes: "# Marchen 1.1.12\r
 
   \r
 
-  - 网页版：重置应用后立即重新加载页面，不再等待 3 秒。\r\n"
-releaseDate: 2026-12-15T16:10:13.489Z
+  - 「设置 → 关于」新增 QQ 交流群入口，可扫码或一键加群。\r
+
+  - 点击切回播放器窗口时，不再误触暂停或播放。\r
+
+  - 网页版：空白页新增「播放示例番剧」，没有视频也能先体验弹幕播放。\r
+
+  - 网页版：修复打开失败后点「重新选择视频」没有反应的问题。\r\n"
+releaseDate: 2026-12-18T21:34:36.014Z

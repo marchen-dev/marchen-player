@@ -1,23 +1,30 @@
-version: 1.1.12
+version: 1.1.13
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.AppImage
-    sha512: 9Xo8aBcU8ODCSxKx1YVExdRU3OHsGFOrfFE1pXdjRgIsDGKInXCAY/fbIa8dG0bU8Ta9Ta4w0SgrGoxdbPcXHg==
-    size: 200753580
-    blockMapSize: 208120
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.deb
-    sha512: cY1WBIAwgbddinw2VmjX/Jaf92GsvAMWJzJFMMmGtuK/1ojqWLFG+sIHGLqt87fD0YcxQi2+FydBitw8ZFRi4Q==
-    size: 151314768
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.12/Marchen-1.1.12-linux-arm64.AppImage
-sha512: 9Xo8aBcU8ODCSxKx1YVExdRU3OHsGFOrfFE1pXdjRgIsDGKInXCAY/fbIa8dG0bU8Ta9Ta4w0SgrGoxdbPcXHg==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.AppImage
+    sha512: YnBeUeEcY1S7VJvYUS+k7zejBiztpEpMYKBugTCgHSDHwzljK7AZtfh7zO1z7+xzUjTVENc1wLSz4wP3Bpdefw==
+    size: 200798588
+    blockMapSize: 208072
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.deb
+    sha512: CFnNpZaAqIYCcy7puYefH2rv34aQ/5dv2l8ov7yp/NphcIX9SfQi6Km53c+t2rjWQ6GuYOnWMHm/OiuN4YvE8Q==
+    size: 151383140
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.AppImage
+sha512: YnBeUeEcY1S7VJvYUS+k7zejBiztpEpMYKBugTCgHSDHwzljK7AZtfh7zO1z7+xzUjTVENc1wLSz4wP3Bpdefw==
 releaseNotes: |
-  # Marchen 1.1.12
+  # Marchen 1.1.13
 
-  ## 截图
+  ## 打开失败
 
-  - 修复截图中半透明弹幕颜色发黑的问题，截图里的弹幕现在与屏幕上一致。
-  - Windows：播放器右上角的窗口按钮改得更紧凑，「截图」移到窗口按钮下方，与左侧「关闭」对齐。
+  - 视频打不开时会说明原因（找不到文件、没有权限、还没下载完），并显示是哪个文件；失败页也能直接拖入其他视频。
+  - 网络视频链接打不开时，不再显示一长串内部错误。
+
+  ## 弹幕
+
+  - 修复调大弹幕字号后单行弹幕占两行、行距变大的问题。
 
   ## 其他
 
-  - 网页版：重置应用后立即重新加载页面，不再等待 3 秒。
-releaseDate: 2026-12-15T16:11:11.019Z
+  - 「设置 → 关于」新增 QQ 交流群入口，可扫码或一键加群。
+  - 点击切回播放器窗口时，不再误触暂停或播放。
+  - 网页版：空白页新增「播放示例番剧」，没有视频也能先体验弹幕播放。
+  - 网页版：修复打开失败后点「重新选择视频」没有反应的问题。
+releaseDate: 2026-12-18T21:35:02.056Z
