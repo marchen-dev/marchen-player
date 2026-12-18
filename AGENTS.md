@@ -128,6 +128,14 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 引擎只在开关开启、资源就绪且播放页确有需要翻译的弹幕时加载；关闭翻译、离开播放页、清除资源时终止 Worker 释放内存。引擎出错后不自动重启。清除「翻译模型」会同时关闭开关；重置应用在 `resetApp` 里显式清空 OPFS。
 - 服务层只产出状态码（`status.ts`）与数值，不写面向用户的字符串；状态说明由 `services/translation/status-text.ts` 按当前界面语言生成，文案在 `packages/i18n` 的 `danmaku` 命名空间。新增目标语言时扩展 `assets/manifest.ts` 的语言对与 `TranslationTarget`。
 
+### 示例视频（仅 Web）
+
+- Web 空态的「试试示例视频」播放一整集番剧，帮第一次打开网页、手边没有视频的用户看到弹幕播放的效果。基址 `VITE_SAMPLE_ASSETS_URL` 可选，不配置就不显示入口；桌面端不显示。
+- 来源是独立类型 `{ kind: 'sample', url, sampleId }`（`@marchen/shared/media`），由浏览器按 HTTPS 地址原生边下边播，不经过主进程租约；播放策略（首帧超时、不扫描内嵌字幕）用 `isStreamedKind`；界面与普通 Web 视频一致，不隐藏入口（播放列表只有示例这一集，上一集 / 下一集置灰），需要主进程租约的判断仍用 `isRemoteKind`。
+- 清单在 `services/sample/manifest.ts`：版本、文件名、大小与弹弹play 剧集。加载用 `loadSample` 命令跳过识别与匹配，直接按 episodeId 拉弹幕。存储桶路径 `<基址>/<版本>/<文件>` 不可变，换片子新建版本目录，不覆盖旧文件；size 必须与文件一致（开播前 HEAD 核对）。
+- 示例不进入 HISTORY：hash 是固定的 `sample:<版本>:<id>`，加载服务的写入边界（`operation.ts`）、HistoryStore、弹幕缓存提交与播放进度观察者都按它跳过；切换弹幕来源、重新匹配、导入本地弹幕都可用，只在本次播放的内存状态里生效。
+- 观看中右下角按 `promo-policy.ts` 的规则提示下载桌面客户端（只在播放示例时挂载 `SampleSession`），与匹配提示共用位置、同一时间只显示一条，全屏时延后；埋点口径见 `docs/observability-runbook.md`。
+
 ### 界面多语言
 
 - 支持简体中文（源语言）与 English。基于 i18next + react-i18next，文案、语言解析规则与实例配置集中在 `packages/i18n`，main 与 renderer 共用同一份。i18next 由根 `package.json` 提供，`packages/i18n` 不单独声明这个依赖（否则会装出第二份，类型扩展只对其中一份生效）。纯逻辑包（`player-loading`、`playback-core`、`danmaku-engine`、`shared`）不得引用 `@marchen/i18n`，它们只产出状态码与错误码。
@@ -251,6 +259,7 @@ docs/                     # 发布、部署、可观测性文档
 | `VITE_API_CLOUDFLARE_URL` / `VITE_API_EDGEONE_URL` | API 主备 HTTPS 基址（含 `/api/v2`），构建时注入 |
 | `VITE_API_SIGN_KID` / `VITE_API_SIGN_KEY` | API 请求签名的密钥编号与密钥（Web `w1`、桌面 `d1`），正式构建必填，会随客户端公开 |
 | `VITE_TRANSLATION_ASSETS_URL` | 弹幕翻译的引擎与模型存储桶基址（HTTPS）；Web 正式构建与桌面发行必填，本地开发与 PR 检查可留空（弹幕翻译显示为不支持），格式非法时构建失败 |
+| `VITE_SAMPLE_ASSETS_URL` | Web 空态示例视频的存储桶基址（HTTPS，如 `https://assets.suemor.com/marchen/samples`）；可选，留空则不显示示例入口，格式非法时构建失败 |
 | `VITE_SENTRY_DSN`                                     | Sentry DSN                                                       |
 | `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST`              | PostHog 客户端配置                                               |
 | `VITE_TELEMETRY_DEBUG`                                | 开发态是否上报遥测，默认 false                                   |

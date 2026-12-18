@@ -92,6 +92,16 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `feature_used(desktop_promo, action)`：网页端首次访问时右下角的「下载桌面客户端」卡片。`shown` 为展示（播放器空闲 3 秒后出现），`download` 为点击下载，`dismiss` 为关闭或「以后再说」。
 - 点击下载或关闭后在 localStorage 写入 `marchen:desktop-promo-seen`，不再出现；展示中开始播放会暂时收起，不算看过，所以同一安装可能出现多次 `shown`，转化率按唯一 install_id 去重计算。
 
+## 网页端示例视频
+
+只在 Web 端、配置了 `VITE_SAMPLE_ASSETS_URL` 时出现，入口是空态的「试试示例视频」。示例的加载与播放沿用常规链路：`video_import_started.source = sample`、`video_import_completed.media_kind = sample`、`danmaku_match_completed.match_origin = sample`，之后的 `playback_*`（开播、卡顿、失败、结束时的观看时长）按 `operation_id` 关联。
+
+- `sample_requested`：点击入口。
+- `sample_load_failed`：示例打不开。`stage = resource` 为开播前核对文件（HEAD）失败，`playback` 为播放内核报错；`http_status` 来自失败后补发的 HEAD（0 表示请求本身失败），用来区分 CDN 回源失败（如海外节点 522）与浏览器解码问题。
+- `sample_progress`：实际观看（只计播放中，不含暂停、拖动、卡顿）到 1 / 5 / 10 分钟及播完各报一次；关闭页面时 `playback_ended` 可能丢失，用它看用户看到哪里离开。
+- `sample_converted`：看过示例后，同一次打开页面里第一次加载了自己的视频；`watched_ms` 为此前示例累计观看时长。
+- `feature_used(sample_promo, action)`：观看中右下角的下载客户端提示。`shown` 的 value 为 `触发方式:第几次`（触发方式 first / interval / pause），`download` / `dismiss` / `auto_hide` 的 value 为第几次出现。提示内容固定为一条，列出桌面版的三个亮点。出现规则集中在 `services/sample/promo-policy.ts` 的 `SAMPLE_PROMO`，调参前先看各触发方式、各次出现的点击率。
+
 ## 播放记录事件
 
 - 从播放记录或影视库续播失败（来源已移除、记录无可用路径等）按 `player` 域的 `history.resume.history` / `history.resume.library` 上报；记录缺少路径标记为已恢复，媒体源环境类错误按上条降为 warning。
