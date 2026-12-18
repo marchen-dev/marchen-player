@@ -12,6 +12,41 @@ const config: DanmakuConfig = {
 const scroll: DanmakuItem = { id: 's', time: 0, text: 'scroll', mode: 'scroll', color: '#fff' }
 
 describe('danmaku lane allocator', () => {
+  it('100% 调到 110% 后单行仍只占一轨，跳转重建保持相同行距', () => {
+    const allocator = new DanmakuLaneAllocator({ ...config, fontSize: 26 })
+    allocator.resize({ width: 1850, height: 1100 })
+    const next = { ...config, fontSize: 29, displayArea: 0.5 }
+    allocator.updateConfig(next, false)
+    for (const target of [allocator, allocator.forkEmpty(next)]) {
+      for (let lane = 0; lane < 14; lane++) {
+        const result = target.allocate(
+          { ...scroll, id: String(lane) },
+          { width: 100, height: 39.15625 },
+          0,
+        )
+        expect(result).toMatchObject({ lane, laneSpan: 1 })
+        expect(result?.y).toBeCloseTo(lane * 39.15625)
+      }
+      expect(target.allocate(scroll, { width: 100, height: 39.15625 }, 0)).toBeNull()
+    }
+  })
+
+  it.each(['scroll', 'top'] as const)('%s 缩小字号后仍避开暂停的大字弹幕', (mode) => {
+    const allocator = new DanmakuLaneAllocator({ ...config, fontSize: 40 })
+    allocator.resize({ width: 400, height: 135 })
+    const item = { ...scroll, mode }
+    const large = { width: 100, height: 54 }
+    allocator.allocate(item, large, 0)
+    allocator.allocate({ ...item, id: 'old' }, large, 0)
+    allocator.pause('old', 0)
+    allocator.updateConfig(config, false)
+    expect(allocator.getMotionSnapshot('old', 11)).toMatchObject({ top: 54, bottom: 108 })
+    for (const y of [0, 27, 108]) {
+      const result = allocator.allocate({ ...item, id: String(y) }, { width: 100, height: 27 }, 11)
+      expect(result?.y).toBe(y)
+    }
+  })
+
   it('窄屏单轨会拒绝仍可能碰撞的滚动弹幕', () => {
     const allocator = new DanmakuLaneAllocator(config)
     allocator.resize({ width: 100, height: 27 })

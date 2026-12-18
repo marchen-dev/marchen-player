@@ -215,7 +215,7 @@ describe('danmaku engine commands', () => {
     const next = engine.placeCandidates([
       { item: item('new', 0), metrics: { width: 80, height: 54 } },
     ])[0]
-    expect(next).toMatchObject({ lane: 0, laneSpan: 2, y: 0 })
+    expect(next).toMatchObject({ lane: 0, laneSpan: 1, y: 0 })
     expect(engine.revision).toBe(revision)
   })
 })

@@ -7,11 +7,9 @@ import type {
   DanmakuRect,
 } from './types'
 
-interface ActiveDanmaku {
+interface ActiveDanmaku extends LaneAllocation {
   item: DanmakuItem
   metrics: DanmakuMetrics
-  lane: number
-  laneSpan: number
   enteredAt: number
   duration: number
   pausedAt: number | null
@@ -28,19 +26,12 @@ export interface LaneAllocation {
 export class DanmakuLaneAllocator {
   private layout: DanmakuLayout = { width: 0, height: 0 }
   private active = new Map<string, ActiveDanmaku>()
-  private readonly laneHeight: number
 
-  constructor(
-    private config: DanmakuConfig,
-    laneHeight = config.fontSize * 1.35,
-  ) {
-    // 虚拟轨道是稳定的空间量化单位；字号变化由真实高度跨轨表达，不重排旧节点。
-    this.laneHeight = Math.max(1, laneHeight)
-  }
+  constructor(private config: DanmakuConfig) {}
 
-  /** 临时重建沿用同一个轨道空间基准，不继承历史活动条目。 */
+  /** 跳转重建时按当前字号重新排布。 */
   forkEmpty(config: DanmakuConfig): DanmakuLaneAllocator {
-    const allocator = new DanmakuLaneAllocator(config, this.laneHeight)
+    const allocator = new DanmakuLaneAllocator(config)
     allocator.resize(this.layout)
     return allocator
   }
@@ -95,8 +86,7 @@ export class DanmakuLaneAllocator {
       this.active.set(item.id, {
         item,
         metrics: safeMetrics,
-        lane,
-        laneSpan,
+        ...allocation,
         enteredAt: at,
         duration: this.config.duration,
         pausedAt: null,
@@ -149,8 +139,8 @@ export class DanmakuLaneAllocator {
       laneSpan: record.laneSpan,
       elapsed,
       ...horizontal,
-      top: record.lane * this.getLaneHeight(),
-      bottom: record.lane * this.getLaneHeight() + record.metrics.height,
+      top: record.y,
+      bottom: record.y + record.metrics.height,
     }
   }
 
@@ -171,9 +161,8 @@ export class DanmakuLaneAllocator {
     for (const existing of this.active.values()) {
       // 两类弹幕允许同排穿过；固定弹幕之间仍互斥，滚动弹幕之间仍防追尾。
       if ((item.mode === 'scroll') !== (existing.item.mode === 'scroll')) continue
-      if (!spansOverlap(allocation.lane, allocation.laneSpan, existing.lane, existing.laneSpan)) {
-        continue
-      }
+      // 调整字号后，新旧轨道的编号不再可比。按出场时的实际纵向范围判断是否需要防碰撞。
+      if (bottom <= existing.y || top >= existing.y + existing.metrics.height) continue
       if (item.mode !== 'scroll' || existing.item.mode !== 'scroll') return false
       if (!this.isScrollSafe(existing, metrics, at)) return false
     }
@@ -224,7 +213,8 @@ export class DanmakuLaneAllocator {
   }
 
   private getLaneHeight() {
-    return this.laneHeight
+    // 新弹幕跟随当前字号。向上对齐到 1/64 CSS 像素，避免布局取整让单行文字多占一轨。
+    return Math.max(1, Math.ceil(this.config.fontSize * 1.35 * 64) / 64)
   }
 
   private getLaneCount() {
@@ -238,9 +228,6 @@ const normalizeMetrics = (metrics: DanmakuMetrics, fallbackHeight: number): Danm
   width: Math.max(1, Number.isFinite(metrics.width) ? metrics.width : 1),
   height: Math.max(1, Number.isFinite(metrics.height) ? metrics.height : fallbackHeight),
 })
-
-const spansOverlap = (first: number, firstSpan: number, second: number, secondSpan: number) =>
-  first < second + secondSpan && first + firstSpan > second
 
 const intersectsVertical = (top: number, bottom: number, rect?: DanmakuRect | null) =>
   Boolean(rect && top < rect.bottom && bottom > rect.top)
