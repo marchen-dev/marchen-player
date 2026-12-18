@@ -82,7 +82,7 @@ export default {
     messageLabel: 'What went wrong?',
     messagePlaceholder: "For example: an MKV video says it can't be decoded when opened…",
     contactLabel: 'Contact (optional)',
-    contactPlaceholder: 'Email or Telegram',
+    contactPlaceholder: 'Email, Discord, or any other way to reach you',
     attachLogs: 'Attach diagnostic logs',
     attachLogsDescription: 'Includes the app version, system information, and recent activity',
     send: 'Send',

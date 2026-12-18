@@ -88,7 +88,7 @@ export default {
     messageLabel: '遇到了什么问题？',
     messagePlaceholder: '例如：打开某个 MKV 视频时提示无法解码…',
     contactLabel: '联系方式（可选）',
-    contactPlaceholder: '邮箱或 Telegram',
+    contactPlaceholder: '邮箱、QQ 或其他联系方式',
     attachLogs: '附带诊断日志',
     attachLogsDescription: '包含应用版本、系统信息与最近的操作记录',
     send: '发送',
