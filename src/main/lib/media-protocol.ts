@@ -3,6 +3,7 @@ import type { WebContents } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
+import { UserError } from '@marchen/shared/errors'
 import { isVideoFile } from '@marchen/shared/media'
 import { SOURCE_IMAGE_HOST } from '@marchen/shared/media-sources'
 import { openRemoteRangeSource, REMOTE_LIMITS } from '@marchen/shared/media/remote'
@@ -103,7 +104,11 @@ async function openRemoteLease(
     controller.abort()
     // 媒体源需要区分「不支持范围读取」「登录失效」等，由调用方映射错误码
     if (sourceId) throw error
-    throw new Error('视频链接无法访问或不支持按需读取')
+    // 带错误码抛出：普通 Error 穿过 IPC 会被加上「Error invoking remote method …」前缀并丢掉错误码，
+    // UserError 由 electron-ipc 编码传递，页面端还原后按界面语言显示
+    throw new UserError('remoteMedia.access', '视频链接无法访问或不支持按需读取', undefined, {
+      cause: error,
+    })
   }
 }
 
