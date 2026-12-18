@@ -16,9 +16,9 @@ const SHOW_DELAY_MS = 3000
  * 文字在渲染时按 id 取 `desktopPromo.advantages.<id>`，不放在这个模块顶层的常量里。
  */
 const ADVANTAGES = [
+  { id: 'library', icon: 'icon-[mingcute--movie-line]' },
   { id: 'mediaSources', icon: 'icon-[mingcute--server-line]' },
   { id: 'remote', icon: 'icon-[mingcute--link-line]' },
-  { id: 'local', icon: 'icon-[mingcute--folder-open-line]' },
 ] as const
 
 const hasSeen = () => {

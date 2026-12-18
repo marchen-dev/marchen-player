@@ -64,10 +64,11 @@ export default {
   desktopPromo: {
     title: '下载桌面客户端',
     subtitle: 'macOS、Windows、Linux 均可免费使用，比网页版多出：',
+    /** 与示例视频观看中的下载提示（player:samplePromo.highlights）保持同样的三个亮点 */
     advantages: {
-      mediaSources: '连接 Jellyfin、Emby、WebDAV，直接浏览播放',
-      remote: '通过 URL 播放视频直链，下载磁力与 BT 资源',
-      local: '自动发现同目录的字幕和下一集，记录可直接续播',
+      library: '影视库，自动整理海报和观看进度',
+      mediaSources: '连接 Jellyfin / Emby / WebDAV，直接浏览播放',
+      remote: '远程视频，下载磁力与 BT 资源',
     },
     later: '以后再说',
     download: '下载客户端',

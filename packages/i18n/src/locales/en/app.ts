@@ -60,9 +60,9 @@ export default {
     title: 'Get the desktop app',
     subtitle: 'Free on macOS, Windows, and Linux. Compared with the web version, it adds:',
     advantages: {
-      mediaSources: 'Connect to Jellyfin, Emby, and WebDAV to browse and play directly',
-      remote: 'Play direct video links by URL, and download magnet and BT resources',
-      local: 'Finds subtitles and the next episode in the same folder, and resumes from history',
+      library: 'A Library with posters and watch progress',
+      mediaSources: 'Connect Jellyfin, Emby, and WebDAV to browse and play directly',
+      remote: 'Remote videos, plus magnet and BT downloads',
     },
     later: 'Maybe later',
     download: 'Download',
