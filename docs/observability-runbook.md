@@ -94,7 +94,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 
 ## 网页端示例视频
 
-只在 Web 端、配置了 `VITE_SAMPLE_ASSETS_URL` 时出现，入口是空态的「试试示例视频」。示例的加载与播放沿用常规链路：`video_import_started.source = sample`、`video_import_completed.media_kind = sample`、`danmaku_match_completed.match_origin = sample`，之后的 `playback_*`（开播、卡顿、失败、结束时的观看时长）按 `operation_id` 关联。
+只在 Web 端、配置了 `VITE_SAMPLE_ASSETS_URL` 时出现，入口是空态的「播放示例番剧」。示例的加载与播放沿用常规链路：`video_import_started.source = sample`、`video_import_completed.media_kind = sample`、`danmaku_match_completed.match_origin = sample`，之后的 `playback_*`（开播、卡顿、失败、结束时的观看时长）按 `operation_id` 关联。
 
 - `sample_requested`：点击入口。
 - `sample_load_failed`：示例打不开。`stage = resource` 为开播前核对文件（HEAD）失败，`playback` 为播放内核报错；`http_status` 来自失败后补发的 HEAD（0 表示请求本身失败），用来区分 CDN 回源失败（如海外节点 522）与浏览器解码问题。

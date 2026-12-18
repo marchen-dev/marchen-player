@@ -7,7 +7,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 /**
  * 读取示例视频的存储桶基址（例如 https://assets.suemor.com/marchen/samples），构建脚本与 Renderer 共用。
  *
- * 可选：不配置时返回 null，Web 空态不显示「试试示例视频」，本地开发与 PR 检查不受影响。
+ * 可选：不配置时返回 null，Web 空态不显示「播放示例番剧」，本地开发与 PR 检查不受影响。
  * 配置了但格式非法时抛错，避免把打不开的地址带进正式包。本机回环地址允许 HTTP，便于本地验证。
  */
 export const readSampleAssetsBase = (env: SampleAssetsEnvironment): string | null => {

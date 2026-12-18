@@ -1,7 +1,7 @@
 export default {
   home: {
     dropHint: 'Click or drop a video here to play',
-    trySample: 'Try a sample video',
+    trySample: 'Play a sample anime',
     openFromMediaSource: 'Open from media source',
     playFromUrl: 'Play from URL',
     history: 'History',

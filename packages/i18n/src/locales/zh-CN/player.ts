@@ -3,7 +3,7 @@ export default {
   home: {
     dropHint: '点击或拖拽视频到此处播放',
     /** Web 空态的示例视频入口 */
-    trySample: '试试示例视频',
+    trySample: '播放示例番剧',
     openFromMediaSource: '从媒体源打开',
     playFromUrl: '通过 URL 播放',
     history: '播放记录',

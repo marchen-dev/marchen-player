@@ -1,7 +1,7 @@
 import type { MatchedVideo } from '@marchen/player-loading'
 
 /**
- * 示例视频清单：Web 空态「试试示例视频」播放的那一集。
+ * 示例视频清单：Web 空态「播放示例番剧」播放的那一集。
  *
  * 文件放在存储桶 `<VITE_SAMPLE_ASSETS_URL>/<version>/<file>`，带版本号的路径内容不可变
  * （CDN 与浏览器都缓存一年）。换片子或重新转码时新建版本目录并同时修改这里，不要覆盖旧文件。

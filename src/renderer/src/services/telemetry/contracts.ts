@@ -159,7 +159,7 @@ export interface TelemetryEventMap {
     hash_ms?: number
   }
   video_import_failed: { operation_id: string; error_code: string; duration_ms: number }
-  /** Web 空态点击「试试示例视频」 */
+  /** Web 空态点击「播放示例番剧」 */
   sample_requested: { sample_id: string }
   /**
    * 示例视频打不开：resource 为开播前核对文件（HEAD）失败，playback 为播放内核报错。

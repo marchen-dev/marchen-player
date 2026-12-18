@@ -130,7 +130,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 
 ### 示例视频（仅 Web）
 
-- Web 空态的「试试示例视频」播放一整集番剧，帮第一次打开网页、手边没有视频的用户看到弹幕播放的效果。基址 `VITE_SAMPLE_ASSETS_URL` 可选，不配置就不显示入口；桌面端不显示。
+- Web 空态的「播放示例番剧」播放一整集番剧，帮第一次打开网页、手边没有视频的用户看到弹幕播放的效果。基址 `VITE_SAMPLE_ASSETS_URL` 可选，不配置就不显示入口；桌面端不显示。
 - 来源是独立类型 `{ kind: 'sample', url, sampleId }`（`@marchen/shared/media`），由浏览器按 HTTPS 地址原生边下边播，不经过主进程租约；播放策略（首帧超时、不扫描内嵌字幕）用 `isStreamedKind`；界面与普通 Web 视频一致，不隐藏入口（播放列表只有示例这一集，上一集 / 下一集置灰），需要主进程租约的判断仍用 `isRemoteKind`。
 - 清单在 `services/sample/manifest.ts`：版本、文件名、大小与弹弹play 剧集。加载用 `loadSample` 命令跳过识别与匹配，直接按 episodeId 拉弹幕。存储桶路径 `<基址>/<版本>/<文件>` 不可变，换片子新建版本目录，不覆盖旧文件；size 必须与文件一致（开播前 HEAD 核对）。
 - 示例不进入 HISTORY：hash 是固定的 `sample:<版本>:<id>`，加载服务的写入边界（`operation.ts`）、HistoryStore、弹幕缓存提交与播放进度观察者都按它跳过；切换弹幕来源、重新匹配、导入本地弹幕都可用，只在本次播放的内存状态里生效。
