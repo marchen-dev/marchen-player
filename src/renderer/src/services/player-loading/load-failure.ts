@@ -13,10 +13,36 @@ import { t } from '@renderer/lib/i18n'
 /** 第一个是主操作；「返回」由界面固定追加，不在此列 */
 export type LoadFailureAction = 'retry' | 'change_link' | 'reselect' | 'open_source'
 
+/** 本地文件打开失败的原因，决定标题、说明与文件卡片上的图标 */
+export type LocalFailureReason = 'not_found' | 'permission' | 'downloading' | 'unknown'
+
+/** 失败的本地文件：界面在标题下显示文件名，让用户知道是哪个视频打不开 */
+export interface LocalFailureFile {
+  name: string
+  reason: LocalFailureReason
+}
+
 export interface LoadFailureView {
   title: string
+  /**
+   * 标题之下的补充说明。本地文件失败时第二行显示文件名，标题已能说清的原因
+   * （找不到、读取失败）不再重复说明，为空字符串
+   */
   description: string
   actions: LoadFailureAction[]
+  /**
+   * 是否提供「反馈问题」。原因明确、用户自己能处理的失败（找不到文件、没有权限、
+   * 需要重新登录、连不上服务器）不是程序问题，不给反馈入口；原因不明的才可能是 bug
+   */
+  reportable: boolean
+  file?: LocalFailureFile
+}
+
+/** 本地导入链路上的稳定错误码与失败原因的对应；不在表里的都按笼统原因处理 */
+const LOCAL_REASONS: Record<string, LocalFailureReason> = {
+  'videoImport.file_moved': 'not_found',
+  'videoImport.permission_denied': 'permission',
+  'downloads.not_finished': 'downloading',
 }
 
 /**
@@ -44,13 +70,24 @@ export function describeLoadFailure(state: ErrorState, isWeb: boolean): LoadFail
       description: t('player:loadFailure.remote.description'),
       // Web 端没有网络视频能力，只能返回
       actions: isWeb ? [] : ['retry', 'change_link'],
+      // 链接打不开的原因无法细分，可能是格式或读取问题，允许反馈
+      reportable: true,
     }
   }
 
+  const reason = (state.error.code && LOCAL_REASONS[state.error.code]) || 'unknown'
+  const local = state.localRequest
   return {
-    title: t('player:loadFailure.local.title'),
-    description: t('player:loadFailure.local.description'),
-    actions: ['reselect'],
+    title: t(`player:loadFailure.local.${reason}.title`),
+    // 只有标题说不清下一步的原因才补一句：没有权限要去改权限，没下载完要等下载
+    description:
+      reason === 'permission' || reason === 'downloading'
+        ? t(`player:loadFailure.local.${reason}.description`)
+        : '',
+    // 还没下载完的文件重新选择也打不开，只能返回
+    actions: reason === 'downloading' ? [] : ['reselect'],
+    reportable: reason === 'unknown',
+    file: local && { name: local.name, reason },
   }
 }
 
@@ -61,6 +98,7 @@ function describeProviderFailure(code: string | undefined, isWeb: boolean): Load
       title: t('player:loadFailure.provider.unreachableTitle'),
       description: t('player:loadFailure.provider.unreachableDescription'),
       actions: isWeb ? [] : ['retry'],
+      reportable: false,
     }
   }
 
@@ -70,10 +108,16 @@ function describeProviderFailure(code: string | undefined, isWeb: boolean): Load
       title: t(`player:loadFailure.provider.titles.${code}`),
       description,
       actions: isWeb ? [] : ['open_source'],
+      reportable: false,
     }
   }
   if (UNRECOVERABLE.has(code)) {
-    return { title: t('player:loadFailure.provider.unplayableTitle'), description, actions: [] }
+    return {
+      title: t('player:loadFailure.provider.unplayableTitle'),
+      description,
+      actions: [],
+      reportable: true,
+    }
   }
   return {
     title:
@@ -82,5 +126,7 @@ function describeProviderFailure(code: string | undefined, isWeb: boolean): Load
         : t('player:loadFailure.provider.openFailedTitle'),
     description,
     actions: isWeb ? [] : ['retry'],
+    // 连不上服务器是网络或服务器的问题；其余打开失败原因不明，允许反馈
+    reportable: code !== 'unreachable',
   }
 }

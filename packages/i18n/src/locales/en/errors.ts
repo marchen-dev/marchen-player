@@ -74,6 +74,7 @@ export default {
   videoImport: {
     file_moved: "The video file may have been moved, so playback can't continue",
     info_failed: "Couldn't read the video information",
+    permission_denied: "You don't have permission to read this video file",
   },
   update: {
     save_timeout: 'Saving playback progress timed out. Please try again',

@@ -32,7 +32,7 @@ export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) 
   // 加载中：显示进度条
   // waiting_user：显示进度条 + 对话框
   // ready/idle：显示 children；reloading 时保持当前播放器可见
-  // error：加载阶段失败，同一进度界面原地切换为失败形态（进度条停在出错位置）
+  // error：加载阶段失败，同一位置原地切换为失败界面
   if (step === 'idle' || step === 'ready' || step === 'reloading') {
     return children
   }

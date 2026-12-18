@@ -1,5 +1,4 @@
 import type { VideoImporter, VideoInfo } from '@marchen/player-loading'
-import { calculateFileHash } from '@marchen/shared/lib/calc-file-hash'
 /**
  * VideoImporter adapter (Web)：浏览器环境的视频导入
  *
@@ -8,6 +7,7 @@ import { calculateFileHash } from '@marchen/shared/lib/calc-file-hash'
  */
 
 import { rememberWebFile } from '../file-playlist'
+import { hashLocalFile } from './local-file-hash'
 
 export class WebImporter implements VideoImporter {
   async importFromUrl(): Promise<VideoInfo> {
@@ -17,7 +17,7 @@ export class WebImporter implements VideoImporter {
    * 从 File 对象导入（浏览器拖拽/点击选择）
    */
   async importFromFile(file: File): Promise<VideoInfo> {
-    const hash = await calculateFileHash(file)
+    const hash = await hashLocalFile(file)
     rememberWebFile(file, hash)
 
     return {

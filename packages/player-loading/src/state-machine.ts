@@ -206,6 +206,7 @@ export function reduce(state: LoadingState, event: PipelineEvent): LoadingState 
         error: { message: event.message, previousStep: event.previousStep, code: event.code },
         remoteRequest: event.remoteRequest,
         providerRequest: event.providerRequest,
+        localRequest: event.localRequest,
       }
 
     case 'cancelled':

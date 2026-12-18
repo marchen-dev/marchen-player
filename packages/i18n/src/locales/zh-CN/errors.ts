@@ -81,6 +81,7 @@ export default {
   videoImport: {
     file_moved: '视频文件可能被移动，无法继续播放',
     info_failed: '获取视频信息失败',
+    permission_denied: '没有权限读取视频文件',
   },
   /** 安装更新前保存播放进度 */
   update: {

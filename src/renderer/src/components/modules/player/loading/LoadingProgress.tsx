@@ -28,7 +28,7 @@ import { AnimatePresence, m } from 'framer-motion'
 import { useAtomValue } from 'jotai'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadFailureActions } from './LoadFailureActions'
+import { LoadFailure } from './LoadFailure'
 
 /** 加载很快时（已匹配且有缓存）不闪出加载界面 */
 const SHOW_DELAY_MS = 300
@@ -55,7 +55,7 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
   const [reducedMotion] = useState(prefersReducedMotion)
 
   const failed = state.step === 'match_failed'
-  // 导入或识别阶段出错：界面原地切换为失败形态，进度条停在出错位置
+  // 导入或识别阶段出错：界面原地切换为失败界面（见下方提前返回）
   const failure = state.step === 'error' ? describeLoadFailure(state, isWeb) : null
   const errored = failed || Boolean(failure)
   const waiting = state.step === 'waiting_user'
@@ -80,9 +80,22 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
 
   // 需要用户处理的状态立即显示，不等延迟
   const visible = delayed || errored || waiting
-  const subtitle: Subtitle = failure
-    ? { kind: 'failure', text: failure.description }
-    : getSubtitle(state, remote)
+  const subtitle = getSubtitle(state, remote)
+
+  // 导入或识别阶段失败：换成失败界面，不再显示停住的进度条。
+  // 进度条的逐帧驱动在 barRef 为空时只是空转，切回加载（重试）会按新会话重新挂载
+  if (state.step === 'error' && failure) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center">
+        <LoadFailure
+          state={state}
+          failure={failure}
+          onReselect={onReselect}
+          reducedMotion={reducedMotion}
+        />
+      </div>
+    )
+  }
 
   return (
     <div
@@ -98,7 +111,7 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
           errored ? 'text-destructive' : 'text-foreground',
         )}
       >
-        {failure?.title ?? getStatusText(state, remote)}
+        {getStatusText(state, remote)}
       </p>
 
       <div
@@ -135,7 +148,7 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
             transition={{ duration: reducedMotion ? 0 : 0.18 }}
             className="text-muted-foreground absolute inset-x-0 truncate text-center text-sm tabular-nums"
             title={subtitle.text}
-            // 文件名与作品名是外部内容，按中文标注；读取进度、失败说明是界面文字，跟随界面语言
+            // 文件名与作品名是外部内容，按中文标注；读取进度是界面文字，跟随界面语言
             lang={subtitle.kind === 'file' || subtitle.kind === 'title' ? CONTENT_LANG : undefined}
           >
             {subtitle.text}
@@ -143,44 +156,35 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
         </AnimatePresence>
       </div>
 
-      {state.step === 'error' && failure ? (
-        <LoadFailureActions
-          state={state}
-          title={failure.title}
-          actions={failure.actions}
-          onReselect={onReselect}
-        />
-      ) : (
-        <div className="flex h-9 items-center gap-2">
-          {failed ? (
-            <>
-              <Button onClick={() => service.playNow()}>{t('loading.playNow')}</Button>
-              <Button variant="secondary" onClick={() => service.retryMatch()}>
-                {t('loading.retryMatch')}
-              </Button>
-              <Button variant="ghost" onClick={() => service.manualMatch()}>
-                {t('loading.manualMatch')}
-              </Button>
-            </>
-          ) : (
-            canPlayNow && (
-              // 相当于本次临时开启优先播放：先开播，未完成的匹配与弹幕在后台继续
-              <Button
-                variant="secondary"
-                onClick={() => service.playNow()}
-                tabIndex={playNowShown ? 0 : -1}
-                aria-hidden={!playNowShown}
-                className={cn(
-                  'transition-opacity duration-300',
-                  playNowShown ? 'opacity-100' : 'pointer-events-none opacity-0',
-                )}
-              >
-                {t('loading.playFirst')}
-              </Button>
-            )
-          )}
-        </div>
-      )}
+      <div className="flex h-9 items-center gap-2">
+        {failed ? (
+          <>
+            <Button onClick={() => service.playNow()}>{t('loading.playNow')}</Button>
+            <Button variant="secondary" onClick={() => service.retryMatch()}>
+              {t('loading.retryMatch')}
+            </Button>
+            <Button variant="ghost" onClick={() => service.manualMatch()}>
+              {t('loading.manualMatch')}
+            </Button>
+          </>
+        ) : (
+          canPlayNow && (
+            // 相当于本次临时开启优先播放：先开播，未完成的匹配与弹幕在后台继续
+            <Button
+              variant="secondary"
+              onClick={() => service.playNow()}
+              tabIndex={playNowShown ? 0 : -1}
+              aria-hidden={!playNowShown}
+              className={cn(
+                'transition-opacity duration-300',
+                playNowShown ? 'opacity-100' : 'pointer-events-none opacity-0',
+              )}
+            >
+              {t('loading.playFirst')}
+            </Button>
+          )
+        )}
+      </div>
     </div>
   )
 }
@@ -274,7 +278,7 @@ function getStatusText(state: LoadingState, remote: RemoteProgress): string {
 
 /** 副标题种类决定切换动画：同一种类内文本变化不播放动画 */
 interface Subtitle {
-  kind: 'none' | 'reading' | 'file' | 'title' | 'failure'
+  kind: 'none' | 'reading' | 'file' | 'title'
   text: string
 }
 

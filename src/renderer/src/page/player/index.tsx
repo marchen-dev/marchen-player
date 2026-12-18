@@ -16,7 +16,7 @@ import { Button } from '@renderer/components/ui/button'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
 import { ipcClient } from '@renderer/lib/client'
-import { checkIsVideoType, cn, isWeb } from '@renderer/lib/utils'
+import { checkIsVideoType, isWeb } from '@renderer/lib/utils'
 import { RouteName } from '@renderer/router/name'
 import { selectFileBatch, selectPathBatch } from '@renderer/services/player-loading/file-playlist'
 import {
@@ -56,6 +56,9 @@ export default function VideoPlayer() {
   const preparedVideo = usePlayerLoadingSelector((state) =>
     state.step === 'ready' || state.step === 'reloading' ? state.video : null,
   )
+  // 加载进行中不接受拖入（避免误触打断当前加载）；空态、播放中与加载失败时都可以直接拖入新视频
+  const loadStep = usePlayerLoadingSelector((state) => state.step)
+  const dropActive = ['idle', 'ready', 'reloading', 'error'].includes(loadStep)
 
   // 拖拽与 Web input 共用同一格式校验和加载入口。
   const importFile = useCallback(
@@ -152,25 +155,30 @@ export default function VideoPlayer() {
   return (
     <>
       {!isWeb && <RemoteVideoDialog />}
-      {/* 加载失败界面由 VideoProvider 内的进度界面原地呈现，本地文件可重新选择 */}
-      <VideoProvider onReselect={manualImport}>
-        <VideoDropZone
-          onFileDrop={(_file, files) => importFile(selectFileBatch(files)[0], 'drop')}
-          className={cn('flex size-full items-center justify-center')}
-        >
-          <AnimatePresence>{content}</AnimatePresence>
-          {!preparedVideo && (
-            <input
-              type="file"
-              multiple
-              accept={VIDEO_FILE_ACCEPT}
-              ref={fileInputRef}
-              onChange={handleInputChange}
-              className="hidden"
-            />
-          )}
-        </VideoDropZone>
-      </VideoProvider>
+      {/* 拖放区域包住加载界面：加载失败时也能直接拖入其他视频。
+          失败界面由 VideoProvider 内的进度界面原地呈现，本地文件可重新选择 */}
+      <VideoDropZone
+        active={dropActive}
+        onFileDrop={(_file, files) => importFile(selectFileBatch(files)[0], 'drop')}
+        className="size-full"
+      >
+        <VideoProvider onReselect={manualImport}>
+          <div className="flex size-full items-center justify-center">
+            <AnimatePresence>{content}</AnimatePresence>
+          </div>
+        </VideoProvider>
+        {/* Web 的文件选择 input 不随 VideoProvider 切换卸载：加载失败界面的「重新选择视频」也要用它 */}
+        {!preparedVideo && (
+          <input
+            type="file"
+            multiple
+            accept={VIDEO_FILE_ACCEPT}
+            ref={fileInputRef}
+            onChange={handleInputChange}
+            className="hidden"
+          />
+        )}
+      </VideoDropZone>
     </>
   )
 }

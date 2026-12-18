@@ -75,7 +75,16 @@ export const playerGroup = {
         fileHash,
         rawPath: animePath,
       }
-    } catch {
+    } catch (error) {
+      // 没有读取权限单独给错误码：界面据此提示「没有权限」，而不是笼统的读取失败
+      const code = (error as NodeJS.ErrnoException | null)?.code
+      if (code === 'EACCES' || code === 'EPERM') {
+        return {
+          ok: 0,
+          code: 'videoImport.permission_denied',
+          message: '没有权限读取视频文件',
+        }
+      }
       return {
         ok: 0,
         code: 'videoImport.info_failed',
@@ -230,7 +239,7 @@ export const playerGroup = {
    * directory 是上次保存的目录，不存在时退回系统"图片"文件夹。
    */
   saveScreenshot: t.procedure
-    .input<{ data: Uint8Array, fileName: string, directory?: string }>()
+    .input<{ data: Uint8Array; fileName: string; directory?: string }>()
     .action(async ({ context, input }) => {
       const directory =
         input.directory && (await isDirectory(input.directory))
@@ -257,7 +266,9 @@ export const playerGroup = {
           throw new UserError('screenshot.save_permission', '没有权限写入所选文件夹', undefined, {
             cause: error,
           })
-        throw new UserError('screenshot.save_failed', '截图写入文件失败', undefined, { cause: error })
+        throw new UserError('screenshot.save_failed', '截图写入文件失败', undefined, {
+          cause: error,
+        })
       }
       return { path: filePath }
     }),

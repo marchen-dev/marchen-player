@@ -38,7 +38,6 @@ export default {
       open_source: '前往媒体源',
     },
     back: '返回',
-    detail: '错误详情',
     feedback: '反馈问题',
     /** 预填进反馈弹窗的内容，用户可以继续编辑 */
     feedbackPrefill: '播放失败：{{title}}\n错误详情：{{detail}}\n',
@@ -46,9 +45,22 @@ export default {
       title: '无法打开视频链接',
       description: '链接可能已失效，请重试或更换链接',
     },
+    /** 本地文件按失败原因区分，键与 load-failure.ts 的 LocalFailureReason 一致 */
     local: {
-      title: '无法打开视频文件',
-      description: '文件可能已被移动、删除或无法读取',
+      not_found: {
+        title: '找不到这个视频文件',
+      },
+      permission: {
+        title: '没有权限读取这个视频文件',
+        description: '请检查文件权限后重新选择',
+      },
+      downloading: {
+        title: '这个视频还没下载完',
+        description: '下载完成后才能播放',
+      },
+      unknown: {
+        title: '无法打开视频文件',
+      },
     },
     provider: {
       unreachableTitle: '无法连接媒体源',

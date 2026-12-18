@@ -10,11 +10,43 @@ const base = (patch: Partial<ErrorState> = {}, code?: string): ErrorState => ({
 const provider = { providerRequest: { sourceId: 's1', itemRef: 'ep1' } }
 
 describe('加载失败文案与操作', () => {
-  it('本地文件提供重新选择', () => {
+  it('本地文件没有错误码时给笼统原因并提供重新选择', () => {
     expect(describeLoadFailure(base(), false)).toEqual({
       title: '无法打开视频文件',
-      description: '文件可能已被移动、删除或无法读取',
+      description: '',
       actions: ['reselect'],
+      reportable: true,
+    })
+  })
+
+  it('按路径打开的文件不存在时指明文件，标题已说清原因不再补充说明', () => {
+    const state = base(
+      { localRequest: { name: '第 03 集.mkv', path: '/Users/a/Anime/第 03 集.mkv' } },
+      'videoImport.file_moved',
+    )
+    expect(describeLoadFailure(state, false)).toEqual({
+      title: '找不到这个视频文件',
+      description: '',
+      actions: ['reselect'],
+      reportable: false,
+      file: { name: '第 03 集.mkv', reason: 'not_found' },
+    })
+  })
+
+  it('没有权限时补充下一步说明', () => {
+    const dropped = base({ localRequest: { name: 'a.mkv' } }, 'videoImport.permission_denied')
+    expect(describeLoadFailure(dropped, true)).toMatchObject({
+      title: '没有权限读取这个视频文件',
+      description: '请检查文件权限后重新选择',
+      file: { name: 'a.mkv', reason: 'permission' },
+    })
+  })
+
+  it('未下载完的文件不提供重新选择', () => {
+    const state = base({ localRequest: { name: 'a.mkv' } }, 'downloads.not_finished')
+    expect(describeLoadFailure(state, false)).toMatchObject({
+      actions: [],
+      file: { reason: 'downloading' },
     })
   })
 
@@ -29,6 +61,7 @@ describe('加载失败文案与操作', () => {
       title: '无法连接媒体源',
       description: '无法连接服务器，请检查地址和网络',
       actions: ['retry'],
+      reportable: false,
     })
   })
 
@@ -45,6 +78,7 @@ describe('加载失败文案与操作', () => {
       expect(describeLoadFailure(base(provider, code), false)).toMatchObject({
         title: '无法播放此媒体源视频',
         actions: [],
+        reportable: true,
       })
     },
   )
@@ -54,6 +88,7 @@ describe('加载失败文案与操作', () => {
       title: '无法连接媒体源',
       description: '请检查服务器是否在线后重试',
       actions: ['retry'],
+      reportable: false,
     })
     expect(describeLoadFailure(base(provider, 'ENOENT'), false).actions).toEqual(['retry'])
   })

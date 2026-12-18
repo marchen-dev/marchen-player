@@ -56,6 +56,9 @@ export class LocalDanmakuImportError extends Error {
   }
 }
 
+/** 路径末段作为文件名；兼容 Windows 反斜杠，不依赖 Node path */
+const basename = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path
+
 const localIdentity = (source: string) =>
   source.startsWith('local-file:') ? source.split('/')[0] : source
 
@@ -119,6 +122,12 @@ export class PlayerLoadingService {
                   cmd.type === 'loadFromProvider'
                     ? { sourceId: cmd.sourceId, itemRef: cmd.itemRef }
                     : undefined,
+                localRequest:
+                  cmd.type === 'loadFromFile'
+                    ? { name: cmd.file.name }
+                    : cmd.type === 'loadFromPath'
+                      ? { name: basename(cmd.path), path: cmd.path }
+                      : undefined,
               }),
             ),
           )

@@ -182,6 +182,13 @@ export interface ErrorState {
   remoteRequest?: { url: string; recordId?: string }
   /** 媒体源条目打开失败时保留请求，供界面重试 */
   providerRequest?: { sourceId: string; itemRef: string }
+  /** 本地文件打开失败时保留文件名与路径（拖入的 File 没有路径），供界面指明是哪个文件 */
+  localRequest?: LocalRequest
+}
+
+export interface LocalRequest {
+  name: string
+  path?: string
 }
 
 // ============================================================
@@ -298,6 +305,7 @@ export type PipelineEvent =
       code?: string
       remoteRequest?: { url: string; recordId?: string }
       providerRequest?: { sourceId: string; itemRef: string }
+      localRequest?: LocalRequest
     }
   | { type: 'cancelled' }
 

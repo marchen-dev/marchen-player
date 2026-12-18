@@ -7,9 +7,9 @@ import { errorFromFailure } from '@marchen/shared/errors'
  * 包括文件 hash 计算、播放列表获取等。
  */
 
-import { calculateFileHash } from '@marchen/shared/lib/calc-file-hash'
 import { ipcClient } from '@renderer/lib/client'
 import { releaseRemoteImport } from '@renderer/services/media/remote-handoff'
+import { hashLocalFile } from './local-file-hash'
 import { importProviderVideo } from './provider-importer'
 import { importRemoteVideo } from './remote-importer'
 
@@ -24,7 +24,7 @@ export class ElectronImporter implements VideoImporter {
   async importFromFile(file: File): Promise<VideoInfo> {
     const path = window.api.showFilePath(file)
     const playList = (await ipcClient?.player.getAnimeInSamePath({ path })) ?? []
-    const hash = await calculateFileHash(file)
+    const hash = await hashLocalFile(file)
 
     ipcClient?.app.addRecentDocument({ path })
 

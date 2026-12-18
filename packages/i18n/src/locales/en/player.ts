@@ -35,7 +35,6 @@ export default {
       open_source: 'Go to Media Sources',
     },
     back: 'Back',
-    detail: 'Error details',
     feedback: 'Send feedback',
     feedbackPrefill: 'Playback failed: {{title}}\nError details: {{detail}}\n',
     remote: {
@@ -43,8 +42,20 @@ export default {
       description: 'The link may have expired. Retry or change the link',
     },
     local: {
-      title: "Couldn't open the video file",
-      description: "The file may have been moved or deleted, or can't be read",
+      not_found: {
+        title: "Couldn't find this video file",
+      },
+      permission: {
+        title: "You don't have permission to read this video file",
+        description: 'Check the file permissions, then choose it again',
+      },
+      downloading: {
+        title: "This video hasn't finished downloading",
+        description: 'It can be played once the download is complete',
+      },
+      unknown: {
+        title: "Couldn't open the video file",
+      },
     },
     provider: {
       unreachableTitle: "Couldn't connect to the media source",
