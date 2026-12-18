@@ -13,6 +13,7 @@ import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsActionRow, SettingsGroup, SettingsPage, SettingsSection } from '../../components'
+import { CommunityRow } from './CommunityRow'
 
 const copyrightYear = new Date().getFullYear()
 
@@ -153,6 +154,7 @@ export const AboutView = () => {
               </Button>
             </SettingsActionRow>
           )}
+          <CommunityRow />
         </SettingsGroup>
         <div className="grid grid-cols-2 gap-2">
           {socialMediaList.map((item) => (

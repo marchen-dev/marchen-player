@@ -159,6 +159,16 @@ export default {
         description: 'Local diagnostic logs, up to about 15 MB',
         action: 'Open folder',
       },
+      community: {
+        label: 'QQ group',
+        description: 'Group {{number}} · Chat with the developer and hear about new versions first',
+        action: 'Join',
+        scan: 'Scan with QQ on your phone to join',
+        copy: 'Copy group number',
+        copied: 'Group number copied',
+        open: 'Open in QQ',
+        qrAlt: 'QQ group QR code',
+      },
     },
   },
 } as const

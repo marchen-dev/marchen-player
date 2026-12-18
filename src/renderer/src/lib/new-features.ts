@@ -17,6 +17,8 @@ export const NEW_FEATURES = {
   'danmaku-translation': { since: '1.1.8' },
   /** 截图：控制栏相机按钮与播放器设置的「截图」分组 */
   screenshot: { since: '1.1.11' },
+  /** QQ 交流群：设置「关于」页反馈分组里的一行（仅简体中文界面） */
+  'qq-group': { since: '1.1.13' },
 } as const satisfies Record<string, { since: string }>
 
 export type NewFeatureId = keyof typeof NEW_FEATURES

@@ -157,6 +157,17 @@ export default {
         description: '本地诊断日志，最多保留约 15 MB',
         action: '打开目录',
       },
+      /** QQ 交流群：只在简体中文界面显示；群号是插值，不写进文案 */
+      community: {
+        label: 'QQ 交流群',
+        description: '群号 {{number}} · 和开发者直接交流，抢先了解新版本',
+        action: '加入',
+        scan: '用手机 QQ 扫码加入',
+        copy: '复制群号',
+        copied: '群号已复制',
+        open: '打开 QQ 加群',
+        qrAlt: 'QQ 交流群二维码',
+      },
     },
   },
 } as const
