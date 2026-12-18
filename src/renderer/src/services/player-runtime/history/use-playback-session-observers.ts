@@ -1,6 +1,7 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
 import type { PlayerPorts, PlaylistEntry } from '../platform'
 import type { PlayerRuntime } from '../runtime'
+import { isSampleKind } from '@marchen/shared/media'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { db } from '@renderer/database/db'
 import { markEpisodeStarted, markEpisodeWatched } from '@renderer/database/lib/library-writer'
@@ -65,7 +66,8 @@ export const usePlaybackSessionObservers = ({
   )
 
   useEffect(() => {
-    if (!runtime || !hash || !source) return
+    // 示例视频不进入 HISTORY：不同步进度，也不截取历史缩略图
+    if (!runtime || !hash || !source || isSampleKind(source)) return
     const history = new PlaybackHistoryAdapter({
       runtime,
       hash,

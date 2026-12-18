@@ -1,7 +1,7 @@
 import type { MediaAudioTrack, PlaybackMediaRestoreState } from '@marchen/playback-core'
 import type { EnginePreference, PlayerEngine } from './engine-policy'
 import type { PlaybackResource } from './platform/media-resource'
-import { isRemoteKind } from '@marchen/shared/media'
+import { isSampleKind, isStreamedKind } from '@marchen/shared/media'
 import { REMOTE_LIMITS, RemoteMediaError } from '@marchen/shared/media/remote'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { playerSettingAtom } from '@renderer/atoms/settings/player'
@@ -56,7 +56,7 @@ export const useNativePlayerRuntime = (
     const adapter = new DualMediaAdapter(
       (engine) =>
         engine === 'native'
-          ? new HtmlVideoMediaAdapter(video, isRemoteKind(preparedRef.current?.source))
+          ? new HtmlVideoMediaAdapter(video, isStreamedKind(preparedRef.current?.source))
           : new CompatMediaAdapter(new VideoFramePresenter(compatVideo), async (id) => {
               const resource = bindingRef.current?.resource
               if (!resource || resource.id !== id) throw new Error('媒体来源已关闭')
@@ -105,6 +105,8 @@ export const useNativePlayerRuntime = (
     const compatSupport = getCompatSupport()
     let preference = jotaiStore.get(playerSettingAtom).enginePreference ?? 'auto'
     if (!compatSupport.supported && preference === 'compat') preference = 'auto'
+    // 示例视频是浏览器都能原生播放的 H.264：用户偏好兼容内核时也按自动处理，原生失败仍会回退兼容内核
+    if (isSampleKind(media.source) && preference === 'compat') preference = 'auto'
     let userIntent = 0
     let pendingRestore: PlaybackMediaRestoreState | undefined
     let activeRestore: PlaybackMediaRestoreState | undefined
@@ -197,7 +199,7 @@ export const useNativePlayerRuntime = (
             state.currentTime <= 0 && runtime.presentation?.firstFrame
               ? Promise.resolve()
               : waitForBrowserFirstFrame(video, {
-                  deadlineMs: isRemoteKind(media.source) ? REMOTE_LIMITS.playbackTimeout : 8000,
+                  deadlineMs: isStreamedKind(media.source) ? REMOTE_LIMITS.playbackTimeout : 8000,
                   signal,
                 })
           void firstFrame.catch(() => {})
@@ -490,7 +492,7 @@ export const useNativePlayerRuntime = (
       controller.signal.throwIfAborted()
       current.resource = resource
       // 远程文件先取得首帧，再进行可选的帧率采样，避免争抢启动带宽。
-      if (!isRemoteKind(media.source)) void resource.metadata.readVideoFrameRate()
+      if (!isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
       const [description, primaryAudio, history] = await Promise.all([
         resource.metadata.describe(),
         resource.input.getPrimaryAudioTrack(),
@@ -537,7 +539,7 @@ export const useNativePlayerRuntime = (
             ? 'native-incompatible'
             : 'native-trial',
       )
-      if (isRemoteKind(media.source)) void resource.metadata.readVideoFrameRate()
+      if (isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
       publish()
     })()
       .catch((error) => {

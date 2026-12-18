@@ -13,6 +13,7 @@ import {
   resolveTelemetryBuildMetadata,
 } from './src/main/build/telemetry-metadata'
 import { readApiRouteConfig, readApiSignConfig } from './src/renderer/src/request/api-route-config'
+import { readSampleAssetsBase } from './src/renderer/src/services/sample/config'
 import { readTranslationAssetsBase } from './src/renderer/src/services/translation/assets/config'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -27,6 +28,8 @@ const vite = ({ mode }: { mode: string }) => {
   readApiSignConfig(env)
   // 翻译资源基址可选：留空则弹幕翻译不可用，填了但格式非法才失败
   readTranslationAssetsBase(env)
+  // 示例视频基址可选：留空则 Web 空态不显示示例入口，填了但格式非法才失败
+  readSampleAssetsBase(env)
   const telemetryDefine = createTelemetryDefine(
     resolveTelemetryBuildMetadata({ target: 'web', version: packageJson.version, mode }),
   )

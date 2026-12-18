@@ -18,6 +18,7 @@ interface ImportMetaEnv {
   readonly VITE_TELEMETRY_DEBUG?: string
   /** 翻译引擎与模型的存储桶基址；未配置时弹幕翻译不可用 */
   readonly VITE_TRANSLATION_ASSETS_URL?: string
+  readonly VITE_SAMPLE_ASSETS_URL?: string
 }
 
 interface ImportMeta {

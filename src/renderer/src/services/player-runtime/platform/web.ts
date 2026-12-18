@@ -6,7 +6,7 @@ import type {
   SubtitleCatalogPort,
   SubtitleTrackDescriptor,
 } from './ports'
-import { isRemoteKind, SubtitleError } from '@marchen/shared/media'
+import { isStreamedKind, SubtitleError } from '@marchen/shared/media'
 import { t } from '@renderer/lib/i18n'
 import { mediaFrameQueue } from '../../media/frame-queue'
 import { parseTextSubtitles, textSubtitlesToAss } from '../../media/subtitles/text'
@@ -22,7 +22,13 @@ export const createWebPlayerPorts = (): PlayerPorts => {
     fullscreen: createBrowserFullscreenPort(),
     sourceLifecycle,
     playlist: {
-      list: async (source) => (isRemoteKind(source) ? [] : getWebPlaylist()),
+      // 示例视频只有一集：列表里显示它自己并标为正在播放，与普通视频一致
+      list: async (source) =>
+        source.kind === 'sample'
+          ? [{ id: source.hash, name: source.name, sample: source.sampleId }]
+          : isStreamedKind(source)
+            ? []
+            : getWebPlaylist(),
       play: (entry) => {
         if (entry.file)
           void import('../../player-loading').then(({ getPlayerLoadingService }) =>

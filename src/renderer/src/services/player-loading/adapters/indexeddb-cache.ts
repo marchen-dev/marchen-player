@@ -6,10 +6,13 @@
  */
 
 import type { DanmakuCache, DanmakuEntry } from '@marchen/player-loading'
+import { isSampleHash } from '@marchen/shared/media'
 import { db } from '@renderer/database/db'
 
 export class IndexedDBCache implements DanmakuCache {
   async commit(hash: string, data: DanmakuEntry[], isCurrent: () => boolean): Promise<void> {
+    // 示例视频没有播放记录：切换弹幕来源、导入本地弹幕只在本次播放的内存状态里生效
+    if (isSampleHash(hash)) return
     await db.transaction('rw', db.history, async () => {
       const check = () => {
         if (!isCurrent()) throw new Error('视频已切换或操作已取消')

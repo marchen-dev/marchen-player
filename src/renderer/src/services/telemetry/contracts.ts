@@ -33,7 +33,7 @@ export interface CommonTelemetryProperties {
 export type LoadMode = 'complete' | 'play_first' | 'play_now'
 
 /** 视频的实际来源类型，对应 HISTORY source.kind */
-export type MediaKind = 'local' | 'web_file' | 'remote_url' | 'media_source'
+export type MediaKind = 'local' | 'web_file' | 'remote_url' | 'media_source' | 'sample'
 /** 加载流程中可被跳过或取消的步骤；优先播放的后台阶段沿用 matching / loading_danmaku */
 export type LoadingExitStep =
   'hashing' | 'matching' | 'waiting_user' | 'match_failed' | 'loading_danmaku'
@@ -141,6 +141,7 @@ export interface TelemetryEventMap {
       | 'remote_url'
       | 'download'
       | 'media_source'
+      | 'sample'
   }
   video_import_completed: {
     operation_id: string
@@ -158,6 +159,29 @@ export interface TelemetryEventMap {
     hash_ms?: number
   }
   video_import_failed: { operation_id: string; error_code: string; duration_ms: number }
+  /** Web 空态点击「试试示例视频」 */
+  sample_requested: { sample_id: string }
+  /**
+   * 示例视频打不开：resource 为开播前核对文件（HEAD）失败，playback 为播放内核报错。
+   * http_status 来自失败后补发的 HEAD 请求，用来区分 CDN 回源失败（如 522）与浏览器解码问题
+   */
+  sample_load_failed: {
+    sample_id: string
+    operation_id?: string
+    stage: 'resource' | 'playback'
+    error_code: string
+    http_status?: number
+    elapsed_ms: number
+  }
+  /** 示例实际观看（不含拖动与卡顿）到达里程碑；关闭页面时结束事件可能丢失，按节点上报更可靠 */
+  sample_progress: {
+    sample_id: string
+    operation_id?: string
+    milestone: '1m' | '5m' | '10m' | 'end'
+    watched_ms: number
+  }
+  /** 看过示例后，同一次打开页面内导入了自己的视频 */
+  sample_converted: { sample_id: string; watched_ms: number; source: string }
   danmaku_match_completed: {
     operation_id: string
     load_mode: LoadMode
@@ -177,7 +201,7 @@ export interface TelemetryEventMap {
     /** 出现过非精确匹配候选时的候选数；0 通常说明弹弹play 不认识这个视频 */
     candidate_count?: number
     /** 弹幕匹配的来源：auto 自动匹配、history 播放记录、manual 用户选择 */
-    match_origin?: 'auto' | 'history' | 'manual'
+    match_origin?: 'auto' | 'history' | 'manual' | 'sample'
     /** 以下为各步骤停留耗时，用来把接口耗时与用户犹豫时间分开；未经过该步骤时不出现 */
     matching_ms?: number
     user_wait_ms?: number

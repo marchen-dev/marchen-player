@@ -7,12 +7,15 @@
  */
 
 import type { HistoryEntry, HistoryStore } from '@marchen/player-loading'
+import { isSampleHash } from '@marchen/shared/media'
 import { db } from '@renderer/database/db'
 import { upsertLibraryEntry } from '@renderer/database/lib/library-writer'
 import { assertPersistentMediaPath } from '@renderer/database/persistence/media-path'
 import { apiClient } from '@renderer/request'
 export class IndexedDBHistoryStore implements HistoryStore {
   async save(entry: HistoryEntry, isCurrent: () => boolean = () => true): Promise<void> {
+    // 示例视频不进入 HISTORY；加载服务的操作边界已跳过，这里再兜底一次
+    if (isSampleHash(entry.hash)) return
     assertPersistentMediaPath(entry)
     const { hash } = entry
     // 首次历史和用户来源一起落盘；切换/取消在事务内失败会回滚，不留下半条记录。

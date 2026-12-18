@@ -1,4 +1,5 @@
 import type { ServiceDeps } from './types'
+import { isSampleHash } from '@marchen/shared/media'
 
 /** 同一 hash 的写入按提交顺序完成，避免旧 Promise 较晚落盘覆盖新操作。 */
 export class LoadingOperations {
@@ -86,16 +87,19 @@ export class LoadingOperations {
       history: {
         get: (hash) => read(hash, () => deps.history.get(hash), null),
         save: (entry) =>
-          write(entry.hash, async () => {
-            try {
-              await deps.history.save(entry)
-              failedHistoryWrites.delete(entry.hash)
-            } catch (error) {
-              // 匹配元数据没有保存成功时，不能单独把新弹幕写到旧匹配记录中。
-              failedHistoryWrites.add(entry.hash)
-              throw error
-            }
-          }),
+          // 示例视频不进入 HISTORY：在所有自动写入的共同边界统一跳过，加载、重新匹配、重试都不会落库
+          isSampleHash(entry.hash)
+            ? Promise.resolve()
+            : write(entry.hash, async () => {
+                try {
+                  await deps.history.save(entry)
+                  failedHistoryWrites.delete(entry.hash)
+                } catch (error) {
+                  // 匹配元数据没有保存成功时，不能单独把新弹幕写到旧匹配记录中。
+                  failedHistoryWrites.add(entry.hash)
+                  throw error
+                }
+              }),
       },
       cache: {
         get: (hash) => read(hash, () => deps.cache.get(hash), null),

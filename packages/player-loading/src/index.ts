@@ -35,6 +35,7 @@ export type {
   MatchedVideo,
   MatchFailedState,
   MatchingState,
+  MatchOrigin,
   MatchResult,
   // 事件
   PipelineEvent,

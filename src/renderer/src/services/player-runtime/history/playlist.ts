@@ -56,6 +56,7 @@ export const subscribeAutomaticNext = (
 
 export const samePlaylistSource = (entry: PlaylistEntry, source?: DurableMediaSource) => {
   if (!source || source.kind === 'remote-url') return false
+  if (source.kind === 'sample') return entry.sample === source.sampleId
   if (source.kind === 'provider-item')
     return entry.provider?.sourceId === source.sourceId && entry.provider.itemRef === source.itemRef
   if (source.kind === 'web-file') return entry.file === source.file

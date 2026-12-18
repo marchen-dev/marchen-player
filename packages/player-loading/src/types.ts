@@ -57,18 +57,23 @@ export interface HistoryEntry {
   [key: string]: unknown
 }
 
-/** 媒体来源在加载时写入一次，后续弹幕更新不重写来源。 */
-export const getPersistentMediaSource = (video: VideoInfo): PersistentMediaSource =>
-  video.source.kind === 'remote-url' || video.source.kind === 'provider-item'
-    ? video.source
-    : video.source.kind === 'web-file'
-      ? {
-          kind: 'web-file',
-          name: video.name,
-          size: video.size,
-          lastModified: video.source.file.lastModified,
-        }
-      : { kind: 'electron-file', path: video.source.path, name: video.name, size: video.size }
+/**
+ * 媒体来源在加载时写入一次，后续弹幕更新不重写来源。
+ * 示例视频不进入 HISTORY，没有可持久化的来源；所有历史写入都在操作边界按示例 hash 跳过（见 operation.ts）。
+ */
+export const getPersistentMediaSource = (video: VideoInfo): PersistentMediaSource | undefined =>
+  video.source.kind === 'sample'
+    ? undefined
+    : video.source.kind === 'remote-url' || video.source.kind === 'provider-item'
+      ? video.source
+      : video.source.kind === 'web-file'
+        ? {
+            kind: 'web-file',
+            name: video.name,
+            size: video.size,
+            lastModified: video.source.file.lastModified,
+          }
+        : { kind: 'electron-file', path: video.source.path, name: video.name, size: video.size }
 
 // ============================================================
 // 状态机：LoadingState（discriminated union）
@@ -118,9 +123,12 @@ export interface MatchFailedState {
   error: { message: string }
 }
 
+/** 匹配来源；sample 表示示例视频按预设剧集加载，不经过匹配 */
+export type MatchOrigin = 'auto' | 'history' | 'manual' | 'sample'
+
 /** 仅用于本次加载的反馈，不写入历史记录。 */
 interface MatchFeedback {
-  matchOrigin?: 'auto' | 'history' | 'manual'
+  matchOrigin?: MatchOrigin
   danmakuLoadFailed?: boolean
   /** unmatched：优先播放（含手动提前开播）后没有精确匹配结果 */
   danmakuStatus?: 'loaded' | 'failed' | 'unmatched'
@@ -216,6 +224,8 @@ export type Command =
   | { type: 'loadFromUrl'; url: string; recordId?: string }
   /** 媒体源（WebDAV / Jellyfin / Emby）条目，地址与凭证由平台层解析 */
   | { type: 'loadFromProvider'; sourceId: string; itemRef: string }
+  /** 示例视频：来源与剧集都由宿主预设，跳过识别与匹配，直接加载这一集的弹幕 */
+  | { type: 'loadSample'; video: VideoInfo; match: MatchedVideo }
   | { type: 'selectMatch'; match: MatchedVideo }
   /** 加载中提前开播：本地数据先开播，未完成的匹配与弹幕转入后台 */
   | { type: 'playNow' }

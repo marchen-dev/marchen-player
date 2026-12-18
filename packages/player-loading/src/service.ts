@@ -19,6 +19,7 @@ import type {
   DanmakuEntry,
   LoadingState,
   MatchedVideo,
+  MatchOrigin,
   PipelineEvent,
   PlayNowStep,
   ServiceDeps,
@@ -101,9 +102,14 @@ export class PlayerLoadingService {
         filter((cmd) => this.canExecute(cmd)),
         switchMap((cmd) => {
           if (
-            ['loadFromUrl', 'loadFromProvider', 'loadFromFile', 'loadFromPath', 'cancel'].includes(
-              cmd.type,
-            )
+            [
+              'loadFromUrl',
+              'loadFromProvider',
+              'loadFromFile',
+              'loadFromPath',
+              'loadSample',
+              'cancel',
+            ].includes(cmd.type)
           )
             this.session++
           const state = this.currentState
@@ -171,6 +177,7 @@ export class PlayerLoadingService {
       case 'loadFromProvider':
       case 'loadFromFile':
       case 'loadFromPath':
+      case 'loadSample':
       case 'cancel':
         return true
       case 'playNow':
@@ -204,6 +211,14 @@ export class PlayerLoadingService {
       case 'loadFromFile':
       case 'loadFromPath':
         return this.executeFullLoad(cmd, deps)
+      case 'loadSample':
+        // 示例视频：跳过识别与匹配，按预设剧集直接加载弹幕；历史写入在操作边界按示例 hash 跳过
+        return concat(
+          of<PipelineEvent>({ type: 'started' }),
+          of<PipelineEvent>({ type: 'hashed', video: cmd.video }),
+          of<PipelineEvent>({ type: 'matched', match: cmd.match, matchOrigin: 'sample' }),
+          defer(() => this.loadDanmakuAndFinish(cmd.match, cmd.video, deps)),
+        )
       case 'cancel':
         return of({ type: 'cancelled' })
       case 'playNow':
@@ -278,6 +293,11 @@ export class PlayerLoadingService {
   /** 从 File 对象加载（拖拽/点击选择） */
   loadFromFile(file: File): void {
     this.command$.next({ type: 'loadFromFile', file })
+  }
+
+  /** 加载示例视频：来源与剧集由宿主预设，不识别、不匹配、不写入历史 */
+  loadSample(video: VideoInfo, match: MatchedVideo): void {
+    this.command$.next({ type: 'loadSample', video, match })
   }
 
   /** 从文件路径加载（IPC/历史记录/播放列表切换） */
@@ -647,7 +667,7 @@ export class PlayerLoadingService {
   private continueInBackground(
     phase: BackgroundPhase | undefined,
     known: MatchedVideo | undefined,
-    origin: 'auto' | 'history' | 'manual',
+    origin: MatchOrigin,
     video: VideoInfo,
     deps: ServiceDeps,
   ): Observable<PipelineEvent> {
@@ -689,7 +709,7 @@ export class PlayerLoadingService {
   /** 后台弹幕：请求失败沿用已有弹幕，结果统一经来源写入队列提交 */
   private backgroundDanmaku(
     match: MatchedVideo,
-    matchOrigin: 'auto' | 'history' | 'manual',
+    matchOrigin: MatchOrigin,
     video: VideoInfo,
     deps: ServiceDeps,
   ): Observable<PipelineEvent> {
@@ -717,7 +737,7 @@ export class PlayerLoadingService {
     session: number,
     video: VideoInfo,
     match: MatchedVideo,
-    matchOrigin: 'auto' | 'history' | 'manual',
+    matchOrigin: MatchOrigin,
     content: CommentsData | undefined,
   ): Promise<void> {
     this.sourceWriteCount++

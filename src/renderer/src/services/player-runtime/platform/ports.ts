@@ -19,10 +19,12 @@ export interface FullscreenPort {
 }
 
 export type PlaylistEntry = { id: string; name: string; fileHash?: string } & (
-  | { path: string; file?: never; provider?: never }
-  | { file: File; path?: never; provider?: never }
+  | { path: string; file?: never; provider?: never; sample?: never }
+  | { file: File; path?: never; provider?: never; sample?: never }
   /** 媒体源条目：同目录或同季视频，播放时由主进程重新解析地址 */
-  | { provider: { sourceId: string; itemRef: string }; path?: never; file?: never }
+  | { provider: { sourceId: string; itemRef: string }; path?: never; file?: never; sample?: never }
+  /** 示例视频：列表里只有它这一集，值为 sampleId */
+  | { sample: string; path?: never; file?: never; provider?: never }
 )
 
 export interface PlaylistPort {

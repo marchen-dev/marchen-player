@@ -37,8 +37,22 @@ export interface ProviderMediaSource extends DurableMediaIdentity {
   fingerprint?: { algorithm: 'md5-prefix-16m'; value: string }
 }
 
+/**
+ * Web 端的示例视频：浏览器直接按 HTTPS 地址边下边播，不经过主进程租约。
+ * 只在本次播放中存在，不写入 HISTORY；hash 是固定的示例标识（见 sampleHash），不是内容指纹。
+ */
+export interface SampleMediaSource extends DurableMediaIdentity {
+  kind: 'sample'
+  sampleId: string
+  url: string
+}
+
 export type DurableMediaSource =
-  ElectronDurableMediaSource | WebDurableMediaSource | RemoteMediaSource | ProviderMediaSource
+  | ElectronDurableMediaSource
+  | WebDurableMediaSource
+  | RemoteMediaSource
+  | ProviderMediaSource
+  | SampleMediaSource
 export type SerializableDurableMediaSource =
   ElectronDurableMediaSource | RemoteMediaSource | ProviderMediaSource
 
@@ -50,6 +64,28 @@ export const PROVIDER_HISTORY_PREFIX = 'provider:'
  */
 export const providerHistoryKey = (sourceId: string, itemRef: string): string =>
   `${PROVIDER_HISTORY_PREFIX}${sourceId}:${encodeURIComponent(itemRef)}`
+
+/** 示例视频的 hash 前缀：所有持久化写入都按它跳过 */
+export const SAMPLE_HASH_PREFIX = 'sample:'
+
+export const sampleHash = (sampleId: string, version: string): string =>
+  `${SAMPLE_HASH_PREFIX}${version}:${sampleId}`
+
+export const isSampleHash = (hash: string | undefined | null): boolean =>
+  Boolean(hash?.startsWith(SAMPLE_HASH_PREFIX))
+
+export const isSampleKind = (
+  source: { kind: string } | undefined | null,
+): source is SampleMediaSource => source?.kind === 'sample'
+
+/**
+ * 播放时经网络按需读取的来源（含示例视频）：首帧超时、内嵌字幕扫描、播放列表等播放策略按它区分。
+ * 需要主进程租约的判断仍用 isRemoteKind，示例视频不走主进程。
+ */
+export const isStreamedKind = (
+  source: { kind: string } | undefined | null,
+): source is RemoteMediaSource | ProviderMediaSource | SampleMediaSource =>
+  isRemoteKind(source) || isSampleKind(source)
 
 /** 需要经网络按需读取的来源；内嵌字幕提取、前缀复用等策略对两者一致。 */
 export const isRemoteKind = (

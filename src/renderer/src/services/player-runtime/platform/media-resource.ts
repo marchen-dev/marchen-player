@@ -38,6 +38,15 @@ export async function openPlaybackResource(
     release = range.close
     owner = new MediaSourceOwner({ kind: 'electron', source: range, release, remote: true })
     compatSource = { kind: 'url', url, remote: true }
+  } else if (source.kind === 'sample') {
+    // 示例视频：浏览器直接按 HTTPS 地址边下边播；分段读取（缩略图、诊断等）走同一地址的 Range 请求
+    const range = await openRangeSource(source.url, signal)
+    if (range.size !== source.size)
+      throw new RemoteMediaError('changed', '示例视频内容与配置不一致')
+    url = source.url
+    release = () => {}
+    owner = new MediaSourceOwner({ kind: 'electron', source: range, release, remote: true })
+    compatSource = { kind: 'url', url, remote: true }
   } else if (source.kind === 'web-file') {
     url = URL.createObjectURL(source.file)
     release = () => URL.revokeObjectURL(url)

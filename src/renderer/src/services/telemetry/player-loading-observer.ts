@@ -323,6 +323,12 @@ export const installPlayerLoadingTelemetry = (
     nextImportSource = undefined
     loadFromPath(path)
   }
+  const loadSample = service.loadSample.bind(service)
+  service.loadSample = (video, match) => {
+    observer.noteCommand('sample')
+    nextImportSource = undefined
+    loadSample(video, match)
+  }
   const loadFromProvider = service.loadFromProvider.bind(service)
   service.loadFromProvider = (sourceId, itemRef) => {
     observer.noteCommand(nextImportSource ?? 'media_source')
@@ -338,6 +344,7 @@ const MEDIA_KINDS: Record<string, MediaKind> = {
   'web-file': 'web_file',
   'remote-url': 'remote_url',
   'provider-item': 'media_source',
+  sample: 'sample',
 }
 
 /** 未知或缺失的来源类型不上报，避免把新类型误记成已有类型 */
