@@ -1,6 +1,23 @@
 # CHANGELOG
 
 
+## [1.1.13](https://github.com/marchen-dev/marchen-player/compare/v1.1.12...v1.1.13) (2026-12-18)
+
+
+### Bug Fixes
+
+* **danmaku-engine:** 轨道高度跟随当前字号，调整字号后单行弹幕不再多占一轨 ([413d726](https://github.com/marchen-dev/marchen-player/commit/413d72603697aa93959701d4963283108cd6ec28))
+* **player:** 点击激活窗口时不触发画面单击暂停 / 播放 ([cb143d8](https://github.com/marchen-dev/marchen-player/commit/cb143d87479e5c02d9b46d46423cfb8ff42a27ea))
+* **remote:** 网络链接打开失败时带错误码穿过 IPC ([d87a1ef](https://github.com/marchen-dev/marchen-player/commit/d87a1ef1948691e9daccd16f52ab4436a94c3625))
+
+
+### Features
+
+* **player:** 重做加载失败界面，按原因给出具体说明 ([ba9ec91](https://github.com/marchen-dev/marchen-player/commit/ba9ec9108153b7978e12297194433ce08df7f55f))
+* **sample:** 新增示例视频来源与加载链路 ([8a53ceb](https://github.com/marchen-dev/marchen-player/commit/8a53ceb60b248633efcd3989ac09e66d1add8fea))
+* **settings:** 关于页新增 QQ 交流群入口 ([ee3b226](https://github.com/marchen-dev/marchen-player/commit/ee3b2269d03d900e40fc95e8b64547f3198ff7d3))
+* **web:** 空态新增「试试示例视频」，观看中引导下载桌面客户端 ([cb222ee](https://github.com/marchen-dev/marchen-player/commit/cb222ee5f240f90c9119b1b32f002591888566cd))
+
 ## [1.1.12](https://github.com/marchen-dev/marchen-player/compare/v1.1.11...v1.1.12) (2026-12-15)
 
 
