@@ -255,7 +255,11 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         send({ ...token, type: 'seeked' })
       }
     } else if (request.type === 'video') {
-      const sample = await video?.next(() => generation === request.generation)
+      if (!video) throw new Error('视频解码器尚未就绪')
+      const { sample, dropped } = await video.readFrame(
+        () => generation === request.generation,
+        request.mediaTime,
+      )
       if (generation !== request.generation) {
         sample?.close()
         return
@@ -273,6 +277,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
             frame,
             rotation: sample.rotation,
             diagnostics,
+            dropped,
             timestamp: sample.timestamp,
             duration: sample.duration,
           },

@@ -382,15 +382,21 @@ export class CompatMediaAdapter implements MediaPort {
     await this.pullVideo(epoch)
   }
   private async pullVideo(epoch: number) {
-    if (!this.client || this.videoBusy || this.nextVideo || this.videoEnded) return
+    if (epoch !== this.epoch || !this.client || this.videoBusy || this.nextVideo || this.videoEnded)
+      return
     this.videoBusy = true
     try {
-      const reply = await this.client.request({ type: 'video' })
+      const reply = await this.client.request({
+        type: 'video',
+        mediaTime: this.snapshot.paused ? undefined : this.getSnapshot().currentTime,
+      })
       if (reply.type !== 'video') throw new Error('视频响应无效')
       if (epoch !== this.epoch) {
         reply.frame?.close()
         return
       }
+      if (reply.dropped)
+        this.presentation.droppedFrames = (this.presentation.droppedFrames ?? 0) + reply.dropped
       if (!reply.frame) this.videoEnded = true
       else {
         this.nextVideo = reply

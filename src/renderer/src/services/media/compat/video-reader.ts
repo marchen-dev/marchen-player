@@ -24,6 +24,28 @@ export class VideoReader {
     this.iterator = this.sink.samples(time)
   }
 
+  /** 每次最多追 5 帧。只跳过已解码的过期画面，保留 HEVC 参考帧和片尾最后一帧。 */
+  async readFrame(isCurrent: () => boolean, mediaTime?: number) {
+    let sample = await this.next(isCurrent)
+    let dropped = 0
+    if (mediaTime === undefined) return { sample, dropped }
+    try {
+      while (sample && dropped < 5 && isCurrent()) {
+        const duration = sample.duration > 0 ? sample.duration : 1 / 30
+        if (sample.timestamp + duration > mediaTime) break
+        const next = await this.next(isCurrent)
+        if (!next) break
+        sample.close()
+        sample = next
+        dropped++
+      }
+      return { sample, dropped }
+    } catch (error) {
+      sample?.close()
+      throw error
+    }
+  }
+
   async next(isCurrent: () => boolean): Promise<VideoSample | undefined> {
     const iterator = this.iterator
     if (!iterator) return

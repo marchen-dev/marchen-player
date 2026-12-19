@@ -15,7 +15,7 @@ export type CompatRequest = { id: number; generation: number } & (
     }
   | { type: 'prepare-audio'; audioTrackId: number }
   | { type: 'seek'; time: number; audioTrackId?: number }
-  | { type: 'video' }
+  | { type: 'video'; mediaTime?: number }
   | { type: 'audio' }
 )
 export type CompatReply = { id: number; generation: number } & (
@@ -40,6 +40,7 @@ export type CompatReply = { id: number; generation: number } & (
       duration: number
       rotation: number
       diagnostics?: HevcDiagnostics
+      dropped?: number
     }
   | {
       type: 'audio'

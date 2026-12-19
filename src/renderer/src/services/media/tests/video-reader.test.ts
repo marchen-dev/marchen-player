@@ -96,3 +96,57 @@ it('同名的外部错误、非 HEVC 和过期的请求不触发软解', async (
   expect(await stale.next(() => false)).toBeUndefined()
   expect(enable).not.toHaveBeenCalled()
 })
+
+it('高倍速在一次请求内追到覆盖媒体时间的帧，释放过期帧', async () => {
+  const frames = [0, 1, 2, 3].map((i) => frame(i / 30))
+  const reader = new VideoReader(
+    {
+      async *samples() {
+        yield* frames
+      },
+    },
+    new WeakSet(),
+  )
+  reader.seek(0)
+  const result = await reader.readFrame(current, 0.08)
+  expect(result.sample).toBe(frames[2])
+  expect(result.dropped).toBe(2)
+  expect(frames[0].close).toHaveBeenCalledOnce()
+  expect(frames[1].close).toHaveBeenCalledOnce()
+  expect(frames[2].close).not.toHaveBeenCalled()
+  expect((await reader.readFrame(current, 10)).sample).toBe(frames[3])
+})
+
+it('首帧不跳过，单次追帧至多丢弃五帧', async () => {
+  const frames = Array.from({ length: 10 }, (_, i) => frame(i / 30))
+  const reader = new VideoReader(
+    {
+      async *samples() {
+        yield* frames
+      },
+    },
+    new WeakSet(),
+  )
+  reader.seek(0)
+  expect((await reader.readFrame(current)).sample).toBe(frames[0])
+  const result = await reader.readFrame(current, 10)
+  expect(result.dropped).toBe(5)
+  expect(result.sample).toBe(frames[6])
+})
+
+it('追帧中断时释放尚未交给调用方的帧', async () => {
+  const first = frame(0)
+  const error = new Error('读取失败')
+  const reader = new VideoReader(
+    {
+      async *samples() {
+        yield first
+        throw error
+      },
+    },
+    new WeakSet(),
+  )
+  reader.seek(0)
+  await expect(reader.readFrame(current, 1)).rejects.toBe(error)
+  expect(first.close).toHaveBeenCalledOnce()
+})
