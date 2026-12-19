@@ -39,16 +39,19 @@ interface ActiveAnimation {
   node: HTMLSpanElement
   animation: Animation
   duration: number
+  paused: boolean
   /** 条目自身的文本。复制与屏蔽始终用它，而不是画面上可能已被替换的显示文本 */
   originalText: string
   /** 画面上实际显示的文本（开启弹幕翻译时可能是译文） */
   displayText: string
 }
 
+const MEASURE_BATCH_SIZE = 240
+
 interface MeasuredCandidate {
   item: DanmakuItem
-  metrics: DanmakuMetrics | null
-  node: HTMLSpanElement | null
+  metrics: DanmakuMetrics
+  displayText: string
 }
 
 /** 只维护一个播放 rAF；React 不参与逐帧弹幕调度。 */
@@ -57,17 +60,19 @@ export class DomDanmakuRenderer {
   private readonly engine: DanmakuEngineCore
   private readonly pool: DanmakuNodePool<HTMLSpanElement>
   private readonly animations = new Map<string, ActiveAnimation>()
+  private readonly measurePool = new DanmakuNodePool(
+    MEASURE_BATCH_SIZE,
+    createDanmakuNode,
+    resetNode,
+  )
   private readonly hoverPaused = new Set<string>()
   private readonly displayLayer: HTMLDivElement
   private readonly measurementLayer: HTMLDivElement
   private readonly hoverToolbar: DanmakuHoverToolbar
   private readonly metricsCache = new Map<string, DanmakuMetrics>()
   private resolveText: DanmakuTextResolver = (item) => item.text
-  /**
-   * 测量时为每条候选定下的显示文本，上屏时取用同一份。
-   * 译文可能在测量与上屏之间到达（seek 恢复是异步的），两处必须一致，否则宽度与文字对不上。
-   */
-  private readonly displayTexts = new Map<string, string>()
+  private playbackRate = 1
+  private diagnostics?: DanmakuDiagnostics
   private readonly resizeObserver: ResizeObserver
   private readonly resizeSettler: DanmakuResizeSettler
   private frameId: number | null = null
@@ -133,7 +138,9 @@ export class DomDanmakuRenderer {
     const recovering = this.cancelRecovery()
     this.clearNodes()
     this.engine.replaceItems(items, currentTime)
+    this.stopLoop()
     if (recovering) this.restoreAfterSeek(currentTime)
+    else this.startLoop()
     this.lastRevision = this.engine.revision
     this.refreshDiagnostics()
   }
@@ -147,9 +154,14 @@ export class DomDanmakuRenderer {
     this.engine.setBlockedIds(ids)
     if (recovering) this.restoreAfterSeek(this.clock.now())
     if (ids.size === 0) return
-    for (const id of [...this.animations.keys()]) {
-      if (ids.has(id)) this.releaseNode(id)
+    let resync = false
+    for (const id of this.animations.keys()) {
+      if (!ids.has(id)) continue
+      resync ||= this.engine.isPaused(id)
+      this.releaseNode(id)
     }
+    // 被移除的条目也可能是连接不同高度轨道的跟随者。
+    if (resync) this.syncPauseState()
     this.refreshDiagnostics()
   }
 
@@ -162,20 +174,30 @@ export class DomDanmakuRenderer {
   }
 
   play(): void {
-    if (this.destroyed) return
+    if (this.destroyed || this.playing) return
     this.playing = true
     this.engine.play()
-    this.animations.forEach(({ animation }, id) => {
-      if (!this.hoverPaused.has(id)) animation.play()
-    })
+    this.syncPauseState()
     this.startLoop()
   }
 
   pause(): void {
+    if (!this.playing) return
     this.playing = false
     this.engine.pause()
     this.stopLoop()
-    this.animations.forEach(({ animation }) => animation.pause())
+    this.syncPauseState()
+  }
+
+  /** 播放和缓冲事件控制全局暂停，悬停只暂停受影响的弹幕。运动进度交给 WAAPI。 */
+  private syncPauseState(): void {
+    for (const [id, active] of this.animations) {
+      const paused = !this.playing || this.engine.isPaused(id)
+      if (paused === active.paused || active.animation.playState === 'finished') continue
+      if (paused) active.animation.pause()
+      else active.animation.play()
+      active.paused = paused
+    }
   }
 
   /** 开始跳转时立即移除旧画面；最终落点由状态订阅调用 restoreAfterSeek。 */
@@ -236,11 +258,17 @@ export class DomDanmakuRenderer {
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         try {
+          // 恢复跨多个任务，显示文本必须与当时测得的宽度配套。
+          const texts = new Map<string, string>()
           const { restoration, through } = await prepareSeekRestoration(
             this.engine,
             target,
             () => this.clock.now(),
-            (items) => this.measureRestorationCandidates(items),
+            (items) => {
+              const measured = this.measureCandidates(items)
+              for (const candidate of measured) texts.set(candidate.item.id, candidate.displayText)
+              return measured
+            },
             signal,
           )
           signal.throwIfAborted()
@@ -253,7 +281,7 @@ export class DomDanmakuRenderer {
           for (const placement of placements) {
             const node = this.pool.acquire()
             if (!node) throw new Error('弹幕恢复节点容量不足')
-            this.renderPlacement(node, placement, placement.elapsed)
+            this.renderPlacement(node, placement, texts.get(placement.item.id)!, placement.elapsed)
           }
           this.refreshDiagnostics()
           return
@@ -286,42 +314,8 @@ export class DomDanmakuRenderer {
     } finally {
       if (this.recovery === controller) {
         this.recovery = null
-        // 恢复阶段测量过但没有上屏的候选不再需要
-        this.displayTexts.clear()
         this.startLoop()
       }
-    }
-  }
-
-  /** 历史测量只保留尺寸，每批最多 32 个节点，不占满活动池。 */
-  private measureRestorationCandidates(items: ReadonlyArray<DanmakuItem>) {
-    const pending: MeasuredCandidate[] = []
-    try {
-      for (const item of items) {
-        const text = this.resolveText(item)
-        this.displayTexts.set(item.id, text)
-        const metrics = this.metricsCache.get(this.getMetricsKey(item, text)) ?? null
-        const node = metrics ? null : this.pool.acquire()
-        pending.push({ item, metrics, node })
-        if (node) {
-          prepareMeasureNode(node, item, text, this.config.fontSize ?? 26)
-          this.measurementLayer.append(node)
-        }
-      }
-      return pending.map(({ item, metrics, node }) => {
-        if (metrics) return { item, metrics }
-        if (!node) throw new Error('弹幕恢复测量节点不足')
-        const text = this.displayTexts.get(item.id) ?? item.text
-        const measured = normalizeMeasuredMetrics(
-          node.getBoundingClientRect(),
-          text,
-          item.fontSize ?? this.config.fontSize ?? 26,
-        )
-        this.cacheMetrics(item, text, measured)
-        return { item, metrics: measured }
-      })
-    } finally {
-      for (const { node } of pending) if (node) this.releaseUnplacedNode(node)
     }
   }
 
@@ -333,6 +327,8 @@ export class DomDanmakuRenderer {
   }
 
   setRate(rate: number): void {
+    if (this.playbackRate === rate) return
+    this.playbackRate = rate
     this.engine.setRate(rate)
     this.animations.forEach(({ animation }) => {
       animation.playbackRate = rate
@@ -361,13 +357,19 @@ export class DomDanmakuRenderer {
       this.clearNodes()
       this.lastRevision = this.engine.revision
     } else {
-      if (durationChanged && next.duration) this.rebaseAnimationDurations(next.duration)
+      if (durationChanged && next.duration) {
+        this.rebaseAnimationDurations(next.duration)
+      }
       if (hoverPauseChanged) {
         this.animations.forEach((active, id) => this.bindHoverBehavior(id, active))
       }
     }
     if (opacityChanged) this.applyOpacity(next.opacity)
     if (recovering) this.restoreAfterSeek(this.clock.now())
+    if (requiresReset) {
+      this.stopLoop()
+      this.startLoop()
+    }
     this.refreshDiagnostics()
   }
 
@@ -401,6 +403,7 @@ export class DomDanmakuRenderer {
     this.stopLoop()
     this.resizeSettler.cancel()
     this.resizeObserver.disconnect()
+    this.engine.replaceItems([], 0)
     this.clearNodes()
     this.hoverToolbar.dispose()
     this.measurementLayer.remove()
@@ -452,6 +455,8 @@ export class DomDanmakuRenderer {
   private startLoop(): void {
     if (
       this.frameId !== null ||
+      this.config.enabled === false ||
+      !this.engine.hasPending ||
       !this.playing ||
       this.destroyed ||
       this.recovery ||
@@ -461,17 +466,18 @@ export class DomDanmakuRenderer {
     )
       return
     const frame = () => {
-      if (!this.playing || this.destroyed) {
-        this.frameId = null
-        return
-      }
+      this.frameId = null
+      if (!this.playing || this.destroyed) return
       if (this.lastRevision !== this.engine.revision) {
         this.clearNodes()
         this.lastRevision = this.engine.revision
       }
-      this.renderCandidates(this.engine.collectCandidates())
-      this.refreshDiagnostics()
-      this.frameId = requestAnimationFrame(frame)
+      const now = this.clock.now()
+      const items = this.engine.collectCandidates(now)
+      if (items.length) this.renderCandidates(items, now)
+      if (items.length || this.diagnostics?.active !== this.engine.activeCount)
+        this.refreshDiagnostics()
+      if (this.engine.hasPending) this.frameId = requestAnimationFrame(frame)
     }
     this.frameId = requestAnimationFrame(frame)
   }
@@ -482,67 +488,83 @@ export class DomDanmakuRenderer {
     this.frameId = null
   }
 
-  private renderCandidates(items: ReadonlyArray<DanmakuItem>): void {
-    if (items.length === 0) return
+  private renderCandidates(items: ReadonlyArray<DanmakuItem>, collectedAt?: number): void {
     const candidates = this.measureCandidates(items)
-    const placements = this.engine.placeCandidates(
-      candidates.map(({ item, metrics }) => ({ item, metrics })),
-    )
-    const placementById = new Map(placements.map((placement) => [placement.item.id, placement]))
-
-    for (const candidate of candidates) {
-      if (!candidate.node) continue
-      const placement = placementById.get(candidate.item.id)
-      if (placement) this.renderPlacement(candidate.node, placement)
-      else this.releaseUnplacedNode(candidate.node)
+    // 引擎只筛掉未放置的候选，保留相对顺序，顺次取回测量时的文本。
+    let index = 0
+    for (const placement of this.engine.placeCandidates(candidates, collectedAt)) {
+      const node = this.pool.acquire()
+      if (!node) {
+        this.engine.cancelItem(placement.item.id)
+        continue
+      }
+      while (candidates[index]!.item !== placement.item) index++
+      this.renderPlacement(node, placement, candidates[index++]!.displayText)
     }
-    // 没排上轨道的候选不会上屏，丢掉为它们记下的显示文本
-    this.displayTexts.clear()
   }
 
-  /** 先统一写 DOM，再集中读布局，避免逐条读写交错造成 layout thrashing。 */
+  /** 同批相同样式和文字只测量一次。缓存命中不接触 DOM，未命中分批先写后读。 */
   private measureCandidates(items: ReadonlyArray<DanmakuItem>): MeasuredCandidate[] {
-    const candidates = items.map<MeasuredCandidate>((item) => {
-      const node = this.pool.acquire()
-      if (!node) return { item, metrics: null, node: null }
-      const text = this.resolveText(item)
-      this.displayTexts.set(item.id, text)
-      prepareMeasureNode(node, item, text, this.config.fontSize ?? 26)
-      this.measurementLayer.append(node)
-      return { item, metrics: this.metricsCache.get(this.getMetricsKey(item, text)) ?? null, node }
+    const missing = new Map<string, MeasuredCandidate>()
+    const candidates = items.map((item) => {
+      const displayText = this.resolveText(item)
+      const key = this.getMetricsKey(item, displayText)
+      const metrics = this.metricsCache.get(key) ?? missing.get(key)?.metrics
+      if (metrics) return { item, displayText, metrics }
+      const candidate = { item, displayText, metrics: { width: 0, height: 0 } }
+      missing.set(key, candidate)
+      return candidate
     })
-
-    for (const candidate of candidates) {
-      if (!candidate.node || candidate.metrics) continue
-      const rect = candidate.node.getBoundingClientRect()
-      const fontSize = candidate.item.fontSize ?? this.config.fontSize ?? 26
-      const text = this.displayTexts.get(candidate.item.id) ?? candidate.item.text
-      const metrics = normalizeMeasuredMetrics(rect, text, fontSize)
-      this.cacheMetrics(candidate.item, text, metrics)
-      candidate.metrics = metrics
+    if (!missing.size) return candidates
+    const pending: Array<{ node: HTMLSpanElement; candidate: MeasuredCandidate }> = []
+    const flush = () => {
+      for (const { node, candidate } of pending) {
+        const { item, displayText, metrics } = candidate
+        Object.assign(
+          metrics,
+          normalizeMeasuredMetrics(
+            node.getBoundingClientRect(),
+            displayText,
+            item.fontSize ?? this.config.fontSize ?? 26,
+          ),
+        )
+        this.cacheMetrics(item, displayText, metrics)
+      }
+      for (const { node } of pending) {
+        node.remove()
+        this.measurePool.release(node)
+      }
+      pending.length = 0
     }
+    for (const candidate of missing.values()) {
+      if (pending.length === MEASURE_BATCH_SIZE) flush()
+      const node = this.measurePool.acquire()!
+      pending.push({ node, candidate })
+      prepareMeasureNode(node, candidate.item, candidate.displayText, this.config.fontSize ?? 26)
+      this.measurementLayer.append(node)
+    }
+    flush()
     return candidates
   }
 
   private renderPlacement(
     node: HTMLSpanElement,
     placement: DanmakuPlacement,
+    displayText: string,
     elapsed?: number,
   ): void {
     let animation: Animation | undefined
-    // 与测量时使用的文本保持一致；没有记录时（不应发生）退回当前解析结果
-    const displayText = this.displayTexts.get(placement.item.id) ?? this.resolveText(placement.item)
     try {
       prepareNode(
         node,
         placement,
         displayText,
-        this.container.clientWidth,
+        this.lastWidth,
         Boolean(this.config.hoverPause),
         this.config.fontSize ?? 26,
       )
       this.displayLayer.append(node)
-      animation = createAnimation(node, placement, this.container.clientWidth)
+      animation = createAnimation(node, placement, this.lastWidth)
       animation.playbackRate = placement.playbackRate
       if (elapsed !== undefined) {
         animation.pause()
@@ -554,35 +576,41 @@ export class DomDanmakuRenderer {
         node,
         animation,
         duration: placement.duration,
+        paused: !this.playing,
         originalText: placement.item.text,
         displayText,
       }
       this.animations.set(placement.item.id, active)
       this.bindHoverBehavior(placement.item.id, active)
-
+      // seek 后相同 id 可能已绑定新动画，旧动画的结束回调不能释放新节点。
       void animation.finished.then(
         () => {
-          if (this.animations.get(placement.item.id) === active)
-            this.releaseNode(placement.item.id, true)
+          if (this.animations.get(placement.item.id) !== active) return
+          this.releaseNode(placement.item.id, 'finished')
+          this.refreshDiagnostics()
         },
-        () => {},
+        () => {}, // 主动清屏或屏蔽会取消动画
       )
     } catch (error) {
       animation?.cancel()
       if (this.animations.has(placement.item.id)) this.releaseNode(placement.item.id)
-      else this.releaseUnplacedNode(node)
+      else {
+        this.engine.cancelItem(placement.item.id)
+        this.releaseUnplacedNode(node)
+      }
       throw error
     }
   }
 
-  private releaseNode(id: string, completed = false): void {
+  private releaseNode(id: string, reason: 'cancel' | 'finished' | 'reset' = 'cancel'): void {
     const active = this.animations.get(id)
     if (!active) return
     this.animations.delete(id)
     this.hoverPaused.delete(id)
     this.hoverToolbar.release(id)
-    if (completed) this.engine.completeItem(id)
-    else this.engine.cancelItem(id)
+    if (reason === 'finished') this.engine.completeItem(id)
+    else if (reason === 'cancel') this.engine.cancelItem(id)
+
     active.animation.cancel()
     active.node.remove()
     this.pool.release(active.node)
@@ -593,7 +621,7 @@ export class DomDanmakuRenderer {
     active.node.style.pointerEvents = 'auto'
     if (!this.config.hoverPause && this.hoverPaused.delete(id)) {
       this.engine.resumeItem(id)
-      if (this.playing) active.animation.play()
+      this.syncPauseState()
     }
     active.node.onmouseenter = (event) => {
       if (!this.config.hoverPause) return
@@ -601,7 +629,7 @@ export class DomDanmakuRenderer {
       if (!this.hoverPaused.has(id)) {
         this.engine.pauseItem(id)
         this.hoverPaused.add(id)
-        active.animation.pause()
+        this.syncPauseState()
       }
       // 显示的是译文时，工具条里附带原文
       this.hoverToolbar.attach(
@@ -629,8 +657,7 @@ export class DomDanmakuRenderer {
     this.hoverToolbar.release(id)
     if (!this.hoverPaused.delete(id)) return
     this.engine.resumeItem(id)
-    const active = this.animations.get(id)
-    if (active && this.playing) active.animation.play()
+    this.syncPauseState()
   }
 
   private copyText(text: string): void {
@@ -658,10 +685,10 @@ export class DomDanmakuRenderer {
   }
 
   private clearNodes(): void {
-    for (const id of [...this.animations.keys()]) this.releaseNode(id)
+    // 整体清空时引擎会统一重置，无需逐条重算跟随关系。
+    for (const id of this.animations.keys()) this.releaseNode(id, 'reset')
     this.hoverToolbar.hide()
     this.pool.releaseAll()
-    this.displayTexts.clear()
   }
 
   /**
@@ -729,9 +756,14 @@ export class DomDanmakuRenderer {
 
   private refreshDiagnostics(): void {
     const diagnostics = this.engine.getDiagnostics()
-    this.container.dataset.danmakuActive = String(diagnostics.active)
-    this.container.dataset.danmakuPeakActive = String(diagnostics.peakActive)
-    this.container.dataset.danmakuDropped = String(diagnostics.dropped)
+    const previous = this.diagnostics
+    if (previous?.active !== diagnostics.active)
+      this.container.dataset.danmakuActive = String(diagnostics.active)
+    if (previous?.peakActive !== diagnostics.peakActive)
+      this.container.dataset.danmakuPeakActive = String(diagnostics.peakActive)
+    if (previous?.dropped !== diagnostics.dropped)
+      this.container.dataset.danmakuDropped = String(diagnostics.dropped)
+    this.diagnostics = diagnostics
   }
 }
 
