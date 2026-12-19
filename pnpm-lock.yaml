@@ -24,8 +24,8 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       '@suemor/libav-hevc':
-        specifier: 0.1.1
-        version: 0.1.1
+        specifier: 0.2.0
+        version: 0.2.0
       '@tanstack/react-virtual':
         specifier: ^3.15.3
         version: 3.15.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3097,8 +3097,8 @@ packages:
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
 
-  '@suemor/libav-hevc@0.1.1':
-    resolution: {integrity: sha512-fHTIKsVFCwUVFRNgKxRag2dk/id/Oa+PeN9TUwehrXxdtOv+X+3Z65GcstJnqjTboT2fU95xQ4I0bWgJKnthdw==}
+  '@suemor/libav-hevc@0.2.0':
+    resolution: {integrity: sha512-2Bgwo2+z1YTRB+kOoRRYBjkBUDs6wbstPtx51zy94vNCDYaECMgWlJcqpY2nAtK/WCU8GZpPKezPcp9ALkNlVg==}
 
   '@swc/helpers@0.5.23':
     resolution: {integrity: sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==}
@@ -10147,7 +10147,7 @@ snapshots:
       estraverse: 5.3.0
       picomatch: 4.0.7
 
-  '@suemor/libav-hevc@0.1.1': {}
+  '@suemor/libav-hevc@0.2.0': {}
 
   '@swc/helpers@0.5.23':
     dependencies:

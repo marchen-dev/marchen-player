@@ -130,7 +130,7 @@ export class PlayerRuntime {
   }
 
   get playbackInfo() {
-    return this.media.getPresentation?.()
+    return this.media.getPresentation?.(import.meta.env.DEV)
   }
 
   fail(error: PlaybackError): void {

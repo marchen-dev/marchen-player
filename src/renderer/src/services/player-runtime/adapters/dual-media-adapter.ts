@@ -1,6 +1,7 @@
 import type { MediaEvent, MediaPort, PlaybackSource } from '@marchen/playback-core'
 import type { Subscription } from 'rxjs'
 import { Subject } from 'rxjs'
+import { DecodeRate } from '../../media/decode-rate'
 
 type Engine = 'native' | 'compat'
 export interface ReadyMediaPort extends MediaPort {
@@ -12,6 +13,7 @@ export interface ReadyMediaPort extends MediaPort {
 export class DualMediaAdapter implements ReadyMediaPort {
   private readonly subject = new Subject<MediaEvent>()
   readonly events$ = this.subject.asObservable()
+  private readonly renderRate = import.meta.env.DEV ? new DecodeRate() : undefined
   private active?: ReadyMediaPort
   private subscription?: Subscription
   private destroyed = false
@@ -24,6 +26,7 @@ export class DualMediaAdapter implements ReadyMediaPort {
   ) {}
 
   setSource(source: PlaybackSource | null, sessionId: number) {
+    if (import.meta.env.DEV) this.renderRate?.reset()
     this.subscription?.unsubscribe()
     this.subscription = undefined
     this.active?.destroy()
@@ -37,22 +40,31 @@ export class DualMediaAdapter implements ReadyMediaPort {
     media.setVolume(this.controls.volume)
     media.setMuted(this.controls.muted)
     media.setRate(this.controls.rate)
-    this.subscription = media.events$.subscribe((event) => this.subject.next(event))
+    this.subscription = media.events$.subscribe((event) => {
+      if (import.meta.env.DEV && event.type === 'seeking') this.renderRate?.reset()
+      this.subject.next(event)
+    })
     this.onEngine(engine)
     media.setSource(source, sessionId)
   }
 
-  getPresentation = () => ({
-    ...(this.active?.getPresentation?.() ?? {
-      engine: 'native' as const,
-      backend: 'unknown' as const,
-      firstFrame: false,
-      buffering: false,
-      width: 0,
-      height: 0,
-    }),
-    videoFrameRate: this.active ? this.getVideoFrameRate() : undefined,
-  })
+  getPresentation = (diagnostics = false) => {
+    const info = this.active?.getPresentation?.(diagnostics)
+    return {
+      ...(info ?? {
+        engine: 'native' as const,
+        backend: 'unknown' as const,
+        firstFrame: false,
+        buffering: false,
+        width: 0,
+        height: 0,
+      }),
+      videoFrameRate: this.active ? this.getVideoFrameRate() : undefined,
+      ...(import.meta.env.DEV && diagnostics
+        ? { renderFps: this.renderRate?.sample(info?.renderedFrames ?? Number.NaN) }
+        : undefined),
+    }
+  }
   getSnapshot = () =>
     this.active?.getSnapshot() ?? {
       ...this.controls,

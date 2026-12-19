@@ -1,5 +1,8 @@
 import type { VideoSample, VideoSampleSink } from 'mediabunny'
 
+// 追帧耗时达到约一个 24 fps 帧间隔后先交付已有画面，不再发起下一次读取。
+const CATCH_UP_BUDGET_MS = 40
+
 /** 一个媒体 Worker 对应一个读取器。仅替换视频解码器，音轨和容器时间轴保持不变。 */
 export class VideoReader {
   private iterator?: AsyncIterator<VideoSample, void>
@@ -26,13 +29,18 @@ export class VideoReader {
 
   /** 每次最多追 5 帧。只跳过已解码的过期画面，保留 HEVC 参考帧和片尾最后一帧。 */
   async readFrame(isCurrent: () => boolean, mediaTime?: number) {
+    const started = performance.now()
     let sample = await this.next(isCurrent)
     let dropped = 0
     if (mediaTime === undefined) return { sample, dropped }
     try {
       while (sample && dropped < 5 && isCurrent()) {
         const duration = sample.duration > 0 ? sample.duration : 1 / 30
-        if (sample.timestamp + duration > mediaTime) break
+        if (
+          sample.timestamp + duration > mediaTime ||
+          performance.now() - started >= CATCH_UP_BUDGET_MS
+        )
+          break
         const next = await this.next(isCurrent)
         if (!next) break
         sample.close()

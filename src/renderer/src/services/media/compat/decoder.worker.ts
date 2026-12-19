@@ -75,18 +75,20 @@ function audioSource(track: InputAudioTrack, trueHd: boolean) {
   return (time: number) => audioBlocks(sink.samples(time), trueHd)
 }
 
-function seek(time: number, token: number) {
+function seek(time: number, token: number, audioOnly = false) {
   const next = positioning
     .catch(() => {})
     .then(async () => {
       if (token !== generation) return
       const previousAudio = audio
       audio = undefined
-      await Promise.all([video?.reset(), previousAudio?.return?.()])
+      await Promise.all([audioOnly ? undefined : video?.reset(), previousAudio?.return?.()])
       if (token !== generation) return
-      decodeRate.reset()
-      decodedFrames = 0
-      video?.seek(time)
+      if (!audioOnly) {
+        decodeRate.reset()
+        decodedFrames = 0
+        video?.seek(time)
+      }
       audio = audioSink?.(time)
     })
   positioning = next
@@ -235,6 +237,10 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       const status = await audioProbe.check(track.id)
       if (status === 'present') await loadAudioDecoder(await track.getCodec())
       send({ ...token, type: 'audio-prepared', status })
+    } else if (request.type === 'seek-audio') {
+      // 不切换整条媒体的 generation，保留在途视频请求。和完整跳转共用串行定位队列。
+      await seek(request.time, request.generation, true)
+      if (generation === request.generation) send({ ...token, type: 'seeked' })
     } else if (request.type === 'seek') {
       generation = request.generation
       collectingDecodeRate = false

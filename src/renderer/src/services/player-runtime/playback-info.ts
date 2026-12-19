@@ -1,5 +1,5 @@
 import type { MediaPresentation } from '@marchen/playback-core'
-import { t } from '@renderer/lib/i18n'
+import { formatNumber, t } from '@renderer/lib/i18n'
 
 /** 解码说明的原因码：多线程运行时不可用，退回单线程。兼容内核的适配层写入，这里负责显示 */
 export const SINGLE_THREAD_FALLBACK = 'single-thread-fallback'
@@ -65,5 +65,48 @@ export const createPlaybackInfoRows = (info: MediaPresentation | undefined): Pla
           ? t('player:mediaInfo.singleThreadFallback')
           : info.fallbackReason,
     })
+  return rows
+}
+
+export function createPerformanceRows(info?: MediaPresentation): PlaybackInfoRow[] {
+  if (!info) return []
+  const empty = t('player:mediaInfo.noData')
+  const rows: PlaybackInfoRow[] = [
+    {
+      label: t('player:mediaInfo.renderFps'),
+      value:
+        info.renderFps !== undefined && Number.isFinite(info.renderFps)
+          ? `${info.renderFps.toFixed(1)} fps`
+          : empty,
+    },
+    {
+      label:
+        info.engine === 'compat' ? t('player:mediaInfo.skipped') : t('player:mediaInfo.dropped'),
+      value:
+        info.droppedFrames === undefined && info.engine === 'native'
+          ? empty
+          : formatNumber(info.droppedFrames ?? 0),
+    },
+  ]
+  if (info.engine !== 'compat') return rows
+  const ms = (value?: number) =>
+    value !== undefined && Number.isFinite(value) ? `${Math.round(value)} ms` : empty
+  rows.push({ label: t('player:mediaInfo.frameWait'), value: ms(info.frameWaitP95Ms) })
+  if (info.audioOutputChannels) {
+    const offset = Math.round(info.videoOffsetMs ?? Number.NaN)
+    rows.push(
+      { label: t('player:mediaInfo.ahead'), value: ms(info.audioAheadMs) },
+      {
+        label: t('player:mediaInfo.offset'),
+        value: !Number.isFinite(offset)
+          ? empty
+          : offset === 0
+            ? ms(0)
+            : offset > 0
+              ? t('player:mediaInfo.videoLeads', { ms: offset })
+              : t('player:mediaInfo.videoLags', { ms: -offset }),
+      },
+    )
+  }
   return rows
 }

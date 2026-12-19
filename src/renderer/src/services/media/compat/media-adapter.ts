@@ -16,6 +16,8 @@ import { requireAudioData } from '../../player-runtime/audio-probe'
 import { closeAudioStretch, createAudioStretch } from './audio-stretch'
 import { CompatDecoderClient } from './client'
 import { firstFramePair } from './first-frame'
+import { FrameWaitWindow } from './playback-timing'
+import { VideoQueue, videoQueueLimit } from './video-queue'
 
 type VideoReply = Extract<CompatReply, { type: 'video' }>
 type AudioReply = Extract<CompatReply, { type: 'audio' }>
@@ -48,9 +50,8 @@ export class CompatMediaAdapter implements MediaPort {
   private playIntent = 0
   private raf = 0
   private audioTimer?: ReturnType<typeof setTimeout>
-  private nextVideo?: VideoReply
+  private videoQueue = new VideoQueue()
   private nextAudio?: AudioReply
-  private videoBusy = false
   private audioBusy = false
   private audioTracks: MediaAudioTrack[] = []
   private selectedAudioTrackId?: number
@@ -58,8 +59,8 @@ export class CompatMediaAdapter implements MediaPort {
   private audioSelection = 0
   private hasAudio = false
   private startTime = 0
+  private readonly frameWait = import.meta.env.DEV ? new FrameWaitWindow() : undefined
   private audioEnded = false
-  private videoEnded = false
   private resetOnPlay = false
   private reusePausedAudio = false
   private pauseReady = Promise.resolve()
@@ -186,8 +187,8 @@ export class CompatMediaAdapter implements MediaPort {
     await this.ready
     if (this.requestedAudioTrackId !== id) throw new DOMException('音轨切换已取消', 'AbortError')
   }
-  getPresentation() {
-    return {
+  getPresentation(diagnostics = false) {
+    const info = {
       ...this.presentation,
       decodeFps: this.client?.decodeFps,
       colorOutput: this.presentation.firstFrame ? ('browser-managed' as const) : undefined,
@@ -196,6 +197,23 @@ export class CompatMediaAdapter implements MediaPort {
       renderedFrames: this.presenter.presentedFrames,
       sourceTransfer: this.presenter.sourceTransfer,
       sourcePrimaries: this.presenter.sourcePrimaries,
+    }
+    if (!import.meta.env.DEV || !diagnostics) return info
+    const playing = !this.snapshot.paused && !this.snapshot.seeking
+    const audio = playing && this.hasAudio ? this.getSnapshot() : undefined
+    const audioAheadMs =
+      audio && (!this.audioEnded || this.audioEnd > audio.currentTime)
+        ? Math.max(0, ((this.audioEnd - audio.currentTime) * 1000) / audio.rate)
+        : undefined
+    const videoOffsetMs =
+      audio && audioAheadMs && !this.presentation.buffering
+        ? this.presenter.timing?.offsetMs(audio.currentTime, audio.rate, performance.now())
+        : undefined
+    return {
+      ...info,
+      audioAheadMs,
+      videoOffsetMs,
+      frameWaitP95Ms: playing ? this.frameWait?.p95() : undefined,
     }
   }
   getSnapshot(): PlaybackMediaSnapshot {
@@ -316,6 +334,9 @@ export class CompatMediaAdapter implements MediaPort {
     this.emit('pause')
   }
   seek(time: number) {
+    this.reposition(time, false)
+  }
+  private reposition(time: number, keepVideo: boolean) {
     if (!Number.isFinite(time) || !this.client) return
     const playing = this.snapshot.seeking ? this.resumeAfterSeek : !this.snapshot.paused
     this.resumeAfterSeek = playing
@@ -328,10 +349,13 @@ export class CompatMediaAdapter implements MediaPort {
     this.reusePausedAudio = false
     this.stopScheduling()
     const epoch = ++this.epoch
-    this.videoBusy = false
     this.audioBusy = false
     this.emit('seeking')
-    this.ready = this.position(this.snapshot.currentTime, epoch)
+    this.ready = (
+      keepVideo
+        ? this.retimeAudio(this.snapshot.currentTime, epoch)
+        : this.position(this.snapshot.currentTime, epoch)
+    )
       .then(async () => {
         if (epoch !== this.epoch) return
         this.snapshot.seeking = false
@@ -349,15 +373,31 @@ export class CompatMediaAdapter implements MediaPort {
       })
     void this.ready.catch(() => {})
   }
+  // 倍速不改变视频的媒体时间戳。仅重建 DSP 和音频排程，保留正在解码的 GOP 与待显示帧。
+  private async retimeAudio(time: number, epoch: number) {
+    const client = this.client
+    if (!client || !this.hasAudio) return
+    this.nextAudio = undefined
+    this.audioEnded = false
+    this.audioEnd = time
+    await this.setupAudio(epoch)
+    if (epoch !== this.epoch) return
+    await client.request({ type: 'seek-audio', time })
+    if (epoch !== this.epoch) return
+    const audio = await client.request({ type: 'audio' })
+    if (epoch !== this.epoch) return
+    if (audio.type !== 'audio') throw new Error('音频响应无效')
+    this.nextAudio = audio
+  }
   private async position(time: number, epoch: number) {
     const client = this.client
     if (!client) return
+    if (import.meta.env.DEV) this.frameWait?.reset()
     this.presenter.resetQueue()
-    this.nextVideo?.frame?.close()
-    this.nextVideo = undefined
+    this.videoQueue.clear()
+    this.videoQueue = new VideoQueue()
     this.nextAudio = undefined
     this.audioEnded = false
-    this.videoEnded = false
     this.audioEnd = time
     if (this.hasAudio) await this.setupAudio(epoch)
     if (epoch !== this.epoch) return
@@ -379,32 +419,42 @@ export class CompatMediaAdapter implements MediaPort {
     this.recordFrame(video)
     this.selectedAudioTrackId = audioTrackId
     if (audio?.type === 'audio') this.nextAudio = audio
-    await this.pullVideo(epoch)
+    await this.pullVideo(this.videoQueue)
   }
-  private async pullVideo(epoch: number) {
-    if (epoch !== this.epoch || !this.client || this.videoBusy || this.nextVideo || this.videoEnded)
-      return
-    this.videoBusy = true
+  private async pullVideo(queue: VideoQueue) {
+    const client = this.client
+    if (queue !== this.videoQueue || !client || queue.reading || queue.ended) return
+    const limit = videoQueueLimit(this.presentation.width, this.presentation.height)
+    queue.reading = true
     try {
-      const reply = await this.client.request({
-        type: 'video',
-        mediaTime: this.snapshot.paused ? undefined : this.getSnapshot().currentTime,
-      })
-      if (reply.type !== 'video') throw new Error('视频响应无效')
-      if (epoch !== this.epoch) {
-        reply.frame?.close()
-        return
-      }
-      if (reply.dropped)
-        this.presentation.droppedFrames = (this.presentation.droppedFrames ?? 0) + reply.dropped
-      if (!reply.frame) this.videoEnded = true
-      else {
-        this.nextVideo = reply
-        this.presentation.videoQueuePeak = Math.max(this.presentation.videoQueuePeak ?? 0, 1)
+      // 同时只发一个请求。暂停时允许完成当前请求，首帧定位也只预留下一帧。
+      while (queue.length < limit && !queue.ended) {
+        const requestedAt = import.meta.env.DEV ? performance.now() : 0
+        const reply = await client.request({
+          type: 'video',
+          mediaTime: this.snapshot.paused ? undefined : this.getSnapshot().currentTime,
+        })
+        if (reply.type !== 'video') throw new Error('视频响应无效')
+        if (queue !== this.videoQueue) {
+          reply.frame?.close()
+          return
+        }
+        if (import.meta.env.DEV && !this.snapshot.paused)
+          this.frameWait?.add(performance.now() - requestedAt)
+        this.dropFrames(reply.dropped ?? 0)
+        queue.push(reply)
+        this.presentation.videoQueuePeak = Math.max(
+          this.presentation.videoQueuePeak ?? 0,
+          queue.length,
+        )
+        if (this.snapshot.paused) break
       }
     } finally {
-      if (epoch === this.epoch) this.videoBusy = false
+      queue.reading = false
     }
+  }
+  private dropFrames(count: number) {
+    if (count > 0) this.presentation.droppedFrames = (this.presentation.droppedFrames ?? 0) + count
   }
   private tick(epoch: number) {
     if (epoch !== this.epoch || this.snapshot.paused) return
@@ -418,35 +468,40 @@ export class CompatMediaAdapter implements MediaPort {
     this.lastTick = now
     const time = this.getSnapshot().currentTime
     this.lastMediaTime = time
-    if (this.nextVideo && this.nextVideo.timestamp <= time) {
-      const frame = this.nextVideo.frame!
-      const reply = this.nextVideo
-      const rotation = reply.rotation
-      this.nextVideo = undefined
-      if (reply.timestamp + Math.max(reply.duration, 1 / 30) < time - 0.1) {
-        frame.close()
-        this.presentation.droppedFrames = (this.presentation.droppedFrames ?? 0) + 1
-        void this.pullVideo(epoch).catch((error) => {
-          if (epoch === this.epoch) this.fail(error)
+    const queue = this.videoQueue
+    const queued = queue.length
+    const reply = queue.takeDue(time)
+    if (reply) {
+      this.dropFrames(queued - queue.length - 1)
+      queue.presenting = true
+      void this.presenter
+        .present(reply.frame!, () => queue === this.videoQueue, reply.rotation)
+        .then(() => {
+          if (queue === this.videoQueue) this.recordFrame(reply)
         })
-      } else
-        void this.presenter
-          .present(frame, () => epoch === this.epoch, rotation)
-          .then(() => {
-            if (epoch === this.epoch) this.recordFrame(reply)
-            return this.pullVideo(epoch)
-          })
-          .catch((error) => {
-            if (epoch === this.epoch) this.fail(error)
-          })
+        .catch((error) => {
+          if (queue === this.videoQueue) this.fail(error)
+        })
+        .finally(() => {
+          queue.presenting = false
+        })
     }
+    // 与呈现并行补帧，不能让 writer 的背压阻塞解码。
+    if (
+      !queue.reading &&
+      !queue.ended &&
+      queue.length < videoQueueLimit(this.presentation.width, this.presentation.height)
+    )
+      void this.pullVideo(queue).catch((error) => {
+        if (queue === this.videoQueue) this.fail(error)
+      })
     const buffering = this.hasAudio && !this.audioEnded && time >= this.audioEnd
     if (buffering !== this.presentation.buffering || now - this.lastTimeEvent >= 250) {
       this.presentation.buffering = buffering
       this.emit('time-update')
       this.lastTimeEvent = now
     }
-    if (time >= this.snapshot.duration && this.videoEnded) {
+    if (time >= this.snapshot.duration && queue.ended && !queue.length && !queue.presenting) {
       this.pause()
       this.snapshot.ended = true
       this.emit('ended')
@@ -493,8 +548,8 @@ export class CompatMediaAdapter implements MediaPort {
         (this.audioEnd - this.getSnapshot().currentTime) / this.snapshot.rate < AUDIO_AHEAD_SECONDS
       ) {
         const reply = this.nextAudio ?? (await this.client.request({ type: 'audio' }))
-        this.nextAudio = undefined
         if (epoch !== this.epoch) return
+        this.nextAudio = undefined
         if (this.snapshot.paused) {
           if (reply.type === 'audio') this.nextAudio = reply
           return
@@ -568,7 +623,10 @@ export class CompatMediaAdapter implements MediaPort {
     if (rate === this.snapshot.rate) return
     const time = this.getSnapshot().currentTime
     this.snapshot.rate = rate
-    if (this.client && this.presentation.firstFrame) this.seek(time)
+    if (this.client && this.presentation.firstFrame) {
+      const keepVideo = !this.snapshot.seeking && !this.snapshot.ended && !this.resetOnPlay
+      this.reposition(time, keepVideo)
+    }
     this.emit('rate-change')
   }
   private updateGain() {
@@ -611,6 +669,7 @@ export class CompatMediaAdapter implements MediaPort {
   }
   private clear() {
     this.epoch++
+    if (import.meta.env.DEV) this.frameWait?.reset()
     this.presenter.disconnect()
     this.playIntent++
     this.playing = undefined
@@ -618,8 +677,8 @@ export class CompatMediaAdapter implements MediaPort {
     this.stopScheduling()
     this.client?.close()
     this.client = undefined
-    this.nextVideo?.frame?.close()
-    this.nextVideo = undefined
+    this.videoQueue.clear()
+    this.videoQueue = new VideoQueue()
     this.nextAudio = undefined
     closeAudioStretch(this.stretch)
     this.stretch = undefined
@@ -628,7 +687,6 @@ export class CompatMediaAdapter implements MediaPort {
     this.gain = undefined
     this.resource?.release()
     this.resource = undefined
-    this.videoBusy = false
     this.audioBusy = false
     this.hasAudio = false
     this.startTime = 0

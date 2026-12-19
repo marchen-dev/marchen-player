@@ -1,7 +1,8 @@
 # 播放器部署与诊断
 
 开发分支使用 原生 H5 / compat 双内核，没有 Node 转码服务器。`pnpm media:prepare` 从固定依赖
-复制 HEVC 0.1.1、SoundTouch 2.1.1 的资源和许可证；提交 lockfile，部署完整构建目录。
+复制 HEVC 0.2.0、SoundTouch 2.1.1 的资源和许可证；提交 lockfile，部署完整构建目录。
+HEVC 软件解码要求 WebAssembly SIMD128，单线程回退也有此要求。
 禁止单独替换其中一个 Worker 或 WASM 文件。资源路径保留版本号，更新后避免旧页面混用新资源。
 
 ## Web

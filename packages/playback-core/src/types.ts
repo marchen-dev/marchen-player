@@ -39,6 +39,11 @@ export interface MediaPresentation {
   videoFrameRate?: number
   /** 最近约一秒实际解码输出速率；undefined 表示尚未采集或平台不支持。 */
   decodeFps?: number
+  /** 本地播放信息面板的采样值，不参与时钟或调度。 */
+  renderFps?: number
+  videoOffsetMs?: number
+  audioAheadMs?: number
+  frameWaitP95Ms?: number
   backend: 'native' | 'webcodecs' | 'hevc-wasm' | 'unknown'
   colorOutput?: 'sdr' | 'hdr-to-sdr' | 'browser-managed'
   presenter?: 'video'
@@ -146,7 +151,7 @@ export type MediaEvent = { sessionId: number } & (
  */
 export interface MediaPort {
   readonly events$: Observable<MediaEvent>
-  getPresentation?: () => MediaPresentation
+  getPresentation?: (diagnostics?: boolean) => MediaPresentation
   getAudioTracks?: () => { tracks: readonly MediaAudioTrack[]; selectedId?: number }
   selectAudioTrack?: (id: number) => Promise<void>
   setSource: (source: PlaybackSource | null, sessionId: number) => void

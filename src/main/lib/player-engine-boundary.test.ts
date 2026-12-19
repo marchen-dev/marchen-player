@@ -14,7 +14,7 @@ describe('播放内核的进程边界', () => {
     }
     const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
     expect(pkg.dependencies['hls.js']).toBeUndefined()
-    expect(pkg.dependencies['@suemor/libav-hevc']).toBe('0.1.1')
+    expect(pkg.dependencies['@suemor/libav-hevc']).toBe('0.2.0')
     const packaging = readFileSync(resolve(root, 'electron-builder.yml'), 'utf8')
     expect(packaging).toContain('!resources/ffmpeg/**')
   })

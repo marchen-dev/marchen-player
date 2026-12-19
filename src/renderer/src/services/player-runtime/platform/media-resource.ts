@@ -99,7 +99,7 @@ export async function openPlaybackResource(
       const lease = owner.acquire()
       return {
         source: compatSource,
-        assetBase: new URL(`${import.meta.env.BASE_URL}wasm/libav/0.1.1/`, globalThis.location.href)
+        assetBase: new URL(`${import.meta.env.BASE_URL}wasm/libav/0.2.0/`, globalThis.location.href)
           .href,
         release: lease.release,
       }

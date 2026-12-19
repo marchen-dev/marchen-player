@@ -1,11 +1,11 @@
 # HEVC 发布包资源
 
 活动入口为 `pnpm media:prepare`，开发和构建命令自动执行。依赖精确锁定为
-`@suemor/libav-hevc@0.1.1`，完整性由 pnpm-lock.yaml 固定；复制前逐个校验包内
+`@suemor/libav-hevc@0.2.0`，完整性由 pnpm-lock.yaml 固定；复制前逐个校验包内
 manifest 的文件体积及 SHA-256。保留原始文件名，资源、许可证及 sources 一起复制到
-`public/wasm/libav/0.1.1`，无需运行时 CDN 或本仓库编译 FFmpeg。
+`public/wasm/libav/0.2.0`，无需运行时 CDN 或本仓库编译 FFmpeg。
 
-0.1.1 提供 direct/threads 模式的同步内存诊断，固定 5 个 pthread Worker（含调度线程），
+0.2.0 的单线程和多线程软解均要求 WebAssembly SIMD128。解码器提供 direct/threads 模式的同步内存诊断，固定 5 个 pthread Worker（含调度线程），
 初始线性内存 24 MiB，上限 768 MiB，均按实例计算。播放器仍保留接口缺失时返回 null 的兼容处理。
 配置 4 个解码线程不等于只创建 4 个 Worker，线性内存不代表进程 RSS。
 必要库修复应在独立 libav.js 仓库发布后更新依赖。

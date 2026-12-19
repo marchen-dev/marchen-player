@@ -1,3 +1,5 @@
+import { DisplayTiming } from './playback-timing'
+
 type VideoGenerator = MediaStreamTrack & { writable: WritableStream<VideoFrame> }
 type GeneratorConstructor = new (options: { kind: 'video' }) => VideoGenerator
 
@@ -7,6 +9,7 @@ export const getVideoGenerator = () =>
 
 /** 仅负责显示已解码帧；音频和媒体时间属于兼容适配器。 */
 export class VideoFramePresenter {
+  readonly timing = import.meta.env.DEV ? new DisplayTiming() : undefined
   private generation = 0
   private track?: VideoGenerator
   private writer?: WritableStreamDefaultWriter<VideoFrame>
@@ -35,6 +38,7 @@ export class VideoFramePresenter {
 
   /** 同一影片内只取消旧任务。保留轨道和最后画面，已交给 writer 的帧必须按序写完。 */
   resetQueue() {
+    if (import.meta.env.DEV) this.timing?.reset()
     this.generation++
     this.cancel?.(new DOMException('视频呈现已取消', 'AbortError'))
     this.cancel = undefined
@@ -47,6 +51,7 @@ export class VideoFramePresenter {
   }
 
   private detach() {
+    if (import.meta.env.DEV) this.timing?.reset()
     this.removeStartListener?.()
     this.removeStartListener = undefined
     this.started = undefined
@@ -82,6 +87,7 @@ export class VideoFramePresenter {
       const target = this.confirmation
       // Chromium 复用底层帧时会回报源 PTS，也可能回报包装帧时间。不能用旧画面的回调确认新位置。
       const pts = Math.round(metadata.mediaTime * 1e6)
+      if (import.meta.env.DEV) this.timing?.observe(pts, metadata.expectedDisplayTime)
       if (target && (pts === target.sourceTime || pts === target.timestamp)) {
         this.observed = true
         this.confirmation = undefined
@@ -155,6 +161,7 @@ export class VideoFramePresenter {
       this.sourcePrimaries = frame.colorSpace.primaries ?? undefined
       const init: VideoFrameInit & { rotation: number } = { timestamp, rotation }
       const output = new VideoFrame(frame, init)
+      if (import.meta.env.DEV) this.timing?.submit(timestamp, frame.timestamp)
       // 取消等待不能提前关闭正在写入的包装帧，下一代在同一轨道上等待这次写入结束。
       const writing = this.write(writer, output)
       this.pendingWrite = writing

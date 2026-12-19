@@ -42,7 +42,7 @@ async function openFile(file: File) {
   presenter = new VideoFramePresenter(document.querySelector<HTMLVideoElement>('#video')!)
   adapter = new CompatMediaAdapter(presenter, async () => ({
     source: { kind: 'file', file },
-    assetBase: `${location.origin}/wasm/libav/0.1.1`,
+    assetBase: `${location.origin}/wasm/libav/0.2.0`,
     release() {},
     forceSoftware: document.querySelector<HTMLInputElement>('#software')!.checked,
   }))

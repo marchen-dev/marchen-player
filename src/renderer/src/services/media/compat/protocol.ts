@@ -15,6 +15,7 @@ export type CompatRequest = { id: number; generation: number } & (
     }
   | { type: 'prepare-audio'; audioTrackId: number }
   | { type: 'seek'; time: number; audioTrackId?: number }
+  | { type: 'seek-audio'; time: number }
   | { type: 'video'; mediaTime?: number }
   | { type: 'audio' }
 )

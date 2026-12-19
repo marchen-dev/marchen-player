@@ -150,3 +150,26 @@ it('追帧中断时释放尚未交给调用方的帧', async () => {
   await expect(reader.readFrame(current, 1)).rejects.toBe(error)
   expect(first.close).toHaveBeenCalledOnce()
 })
+
+it('单次解码已经很慢时优先交付画面，不继续积累五帧等待', async () => {
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+  const frames = [frame(0), frame(1)]
+  try {
+    const reader = new VideoReader(
+      {
+        async *samples() {
+          now.mockReturnValue(50)
+          yield* frames
+        },
+      },
+      new WeakSet(),
+    )
+    reader.seek(0)
+    const result = await reader.readFrame(current, 10)
+    expect(result.sample).toBe(frames[0])
+    expect(result.dropped).toBe(0)
+    expect(await reader.next(current)).toBe(frames[1])
+  } finally {
+    now.mockRestore()
+  }
+})

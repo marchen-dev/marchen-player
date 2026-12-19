@@ -2,7 +2,7 @@
 export function verifyPackageResources(entries) {
   const paths = entries.map((name) => name.replaceAll('\\', '/'))
   for (const token of [
-    '/wasm/libav/0.1.1/',
+    '/wasm/libav/0.2.0/',
     '/audio/soundtouch/2.1.1/processor.js',
     'subtitles-octopus-worker.wasm',
   ]) {
