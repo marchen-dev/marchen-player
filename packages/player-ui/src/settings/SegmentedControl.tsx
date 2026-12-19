@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { cn } from '@renderer/lib/utils'
 import { useRef } from 'react'
+import { cn } from '../lib/cn'
 
 import { panelChoiceClassName } from './panel-choice'
 

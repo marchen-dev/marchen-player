@@ -1,4 +1,5 @@
 import type { DanmakuListRow } from '@renderer/services/player-runtime/danmaku/danmaku-list'
+import { formatTime } from '@marchen/player-ui/lib/format-time'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
@@ -28,9 +29,8 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useTranslationLookup } from '@renderer/services/translation/use-translation-lookup'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { formatTime } from '../../../../controls/utils'
+import { useTranslation } from 'react-i18next'
 import { useDanmakuSourceConfig } from '../../../danmaku-source-context'
 import { EntryRow } from '../../../EntryRow'
 

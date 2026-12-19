@@ -2,6 +2,7 @@ import type { MediaPresentation } from '@marchen/playback-core'
 import type { PlayerSettingsSection } from '@renderer/atoms/player-settings-state'
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PictureInPictureControl } from '../usePictureInPicture'
+import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
 import {
   getAvailablePlayerSettingsSections,
@@ -26,18 +27,15 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtom, useSetAtom } from 'jotai'
 import { lazy, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { withControllerPosition } from '../controls/controller-position'
 import { AudioTrackSetting } from './items/AudioTrackSetting'
 
 import { Danmaku } from './items/damaku/Danmaku'
 import { Subtitle } from './items/subtitle/Subtitle'
 import { KeyboardShortcuts } from './KeyboardShortcuts'
 import { MediaTransferRows } from './MediaTransferRows'
-import { panelChoiceClassName } from './panel-choice'
 import { PanelCard, PanelSection } from './panel-layout'
 import { PanelSwitchRow } from './PanelSwitchRow'
 import { ScreenshotSettings } from './ScreenshotSettings'
-import { SegmentedControl } from './SegmentedControl'
 
 const PlayList = lazy(() => import('./items/playList/PlayList'))
 

@@ -1,1 +1,6 @@
-export * from './Tooltip'
+export {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@marchen/player-ui/Tooltip'

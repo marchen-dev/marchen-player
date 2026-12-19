@@ -1,4 +1,5 @@
 import { getStorageNS } from '@renderer/lib/ns'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 
 export const createSettingATom = <T extends object>(
@@ -6,7 +7,19 @@ export const createSettingATom = <T extends object>(
   createDefaultSettings: () => T,
   normalize: (value: T) => T = (value) => value,
 ) => {
-  const storage = createJSONStorage<T>()
+  // 官网页内的演示与独立 Web 播放器同源，不能互相改写偏好或订阅对方的设置变化。
+  let memory: string | null = null
+  const storage = sampleHost
+    ? createJSONStorage<T>(() => ({
+        getItem: () => memory,
+        setItem: (_key, value) => {
+          memory = value
+        },
+        removeItem: () => {
+          memory = null
+        },
+      }))
+    : createJSONStorage<T>()
   return atomWithStorage(
     getStorageNS(settingKey),
     createDefaultSettings(),

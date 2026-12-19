@@ -46,10 +46,10 @@ Mac 的显示版本仍是 `1.0.0-alpha.0`，内部 CFBundleVersion 为 `1.0.0a1`
 
 ### Windows / Linux 更新镜像（R2）
 
-大陆网络常连不上 `raw.githubusercontent.com`，GitHub Release 也慢。Windows 与 Linux AppImage 的客户端（1.1.14 起）先读 R2 镜像 `https://assets.suemor.cc/marchen/updates/`，检查或下载失败时切到上面的 GitHub 源重试一次（一次运行最多回退一次，用户取消不回退）。Mac 由 Sparkle 处理，只用 GitHub。
+大陆网络常连不上 `raw.githubusercontent.com`，GitHub Release 也慢。Windows 与 Linux AppImage 的客户端（1.1.14 起）先读 R2 镜像 `https://assets.suemor.cc/marchen/updates/`，检查或下载失败时切到上面的 GitHub 源重试一次（一次运行最多回退一次，用户取消不回退）。macOS 客户端更新仍由 Sparkle 通过 GitHub 处理。官网主下载按钮额外使用 R2 的稳定版 DMG。
 
 - 目录与 GitHub 一一对应：渠道文件在 `windows/<渠道>/`、`linux/<渠道>/`，安装包在 `releases/<tag>/<文件名>`。路径保留版本号，Windows 差分按版本号替换推算旧 blockmap 时才找得到。
-- 同步由 `update-channels.yml` 在 GitHub 渠道源发布后执行 `scripts/desktop/mirror-channels.mjs`：复用 `buildChannelFeeds` 的输出，只把下载地址换成镜像（`update-mirror.mjs`）。先上传安装包与 blockmap（缓存一年、不可变，按渠道文件的大小与 sha512 校验），再补传每个渠道往前 3 个版本的 Windows blockmap，全部就位后才上传渠道文件（`no-cache`），最后是 `channels.json`；已有渠道只允许前进。deb 不进镜像（不在应用内安装），Linux 渠道文件里 deb 的地址保留 GitHub。
+- 同步由 `update-channels.yml` 在 GitHub 渠道源发布后执行 `scripts/desktop/mirror-channels.mjs`：复用 `buildChannelFeeds` 的输出，只把下载地址换成镜像（`update-mirror.mjs`）。先上传安装包与 blockmap（缓存一年、不可变，按渠道文件的大小与 sha512 校验），再补传每个渠道往前 3 个版本的 Windows blockmap，全部就位后才上传渠道文件（`no-cache`），最后是 `channels.json`；已有渠道只允许前进。稳定版 DMG 随安装包同步，使用 GitHub 返回的 SHA-256 摘要（如有）校验。deb 不进镜像（不在应用内安装），Linux 渠道文件里 deb 的地址保留 GitHub。
 - 中途失败时镜像仍是上一个完整版本，客户端照常可用；修好后用 workflow_dispatch 重跑。未配置 R2 变量时跳过同步，不影响 GitHub 渠道源。
 - 配置：Repository Secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`（R2 API 令牌，只授予 `assets` 桶的对象读写），Repository Variables `R2_ACCOUNT_ID` / `R2_BUCKET=assets`。本地预演（不写 R2）：`NODE_USE_ENV_PROXY=1 GH_TOKEN=$(gh auth token) R2_ACCOUNT_ID=x R2_ACCESS_KEY_ID=x R2_SECRET_ACCESS_KEY=x R2_BUCKET=assets node scripts/desktop/mirror-channels.mjs`。
 - Cloudflare 缓存：`marchen/updates/` 下的 `.yml` / `.json` 不能被长时间缓存（脚本已设 `no-cache`，缓存规则不要覆盖）；404 的边缘缓存时间要短，否则同步完成前被访问过的地址会一直返回 404。

@@ -63,6 +63,7 @@ const vite = ({ mode }: { mode: string }) => {
         '@renderer': resolve('src/renderer/src'),
         '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
         '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src'),
+        '@marchen/player-ui': resolve('packages/player-ui/src'),
         '@marchen/shared': resolve('packages/shared/src'),
         '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
       },

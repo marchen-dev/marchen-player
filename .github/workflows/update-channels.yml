@@ -35,7 +35,7 @@ jobs:
       - name: Validate and atomically publish channel feeds
         run: node scripts/desktop/publish-channels.mjs --publish
       # Windows / Linux 更新镜像（R2）：GitHub 渠道源发布成功后再同步；未配置 R2 变量时跳过
-      - name: Mirror Windows / Linux updates to R2
+      - name: Mirror Windows / Linux updates and stable macOS DMG to R2
         env:
           R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}

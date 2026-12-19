@@ -17,6 +17,7 @@ import {
   normalizeScreenshotSettings,
 } from '@renderer/services/player-runtime/screenshot/settings'
 import { normalizeSubtitleScale } from '@renderer/services/player-runtime/subtitles/font-scale'
+import { sampleHost } from '@renderer/services/sample/embed'
 import {
   createDefaultDanmakuTranslationSettings,
   normalizeDanmakuTranslationSettings,
@@ -41,7 +42,7 @@ const createPlayerDefaultSettings = () => {
     enableClickToTogglePlay: true,
     controllerPosition: { xRatio: 0.5, yRatio: 0.72 },
     // 字号是百分比（100% = 26px）；旧版保存的像素字段 danmakuFontSize 在归一化时迁移
-    danmakuFontScale: DANMAKU_FONT_SCALE.default as number,
+    danmakuFontScale: (sampleHost ? 85 : DANMAKU_FONT_SCALE.default) as number,
     // 一条弹幕滚过屏幕的毫秒数，界面上按「弹幕速度」五档呈现
     danmakuDuration: DEFAULT_DANMAKU_DURATION as string,
     danmakuEndArea: DEFAULT_DANMAKU_DISPLAY_AREA as string,

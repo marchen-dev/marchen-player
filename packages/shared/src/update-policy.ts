@@ -5,7 +5,7 @@ export const RELEASE_REPOSITORY = 'marchen-dev/marchen-player'
 export const UPDATE_FEED_ROOT = `https://raw.githubusercontent.com/${RELEASE_REPOSITORY}/update-feeds`
 /**
  * Windows / Linux 的更新镜像（Cloudflare R2）。目录结构与 update-feeds 分支、GitHub Release 一一对应：
- * 渠道文件在 `<平台>/<渠道>/`，安装包在 `releases/<tag>/`。Mac 只用 GitHub。
+ * 渠道文件在 `<平台>/<渠道>/`，安装包在 `releases/<tag>/`。官网的稳定版 DMG 也在镜像中，Sparkle 更新仍只用 GitHub。
  */
 export const UPDATE_MIRROR_ROOT = 'https://assets.suemor.cc/marchen/updates'
 /** 镜像里安装包的地址；路径保留版本号，Windows 差分按版本号替换推算旧 blockmap 时才找得到 */

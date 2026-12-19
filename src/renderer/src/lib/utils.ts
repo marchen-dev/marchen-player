@@ -1,12 +1,6 @@
-import type { ClassValue } from 'clsx'
-import { clsx } from 'clsx'
 import { memoize } from 'lodash-es'
-import { twMerge } from 'tailwind-merge'
 import { t } from './i18n'
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
+export { cn } from '@marchen/player-ui/lib/cn'
 
 export type OS = 'macOS' | 'iOS' | 'Windows' | 'Android' | 'Linux' | ''
 export const getOS = memoize((): OS => {

@@ -1,5 +1,11 @@
 import type { DanmakuPlacement } from '@marchen/danmaku-engine'
 import { readFileSync } from 'node:fs'
+import { canStartControllerDrag } from '@marchen/player-ui/controls/controller-drag'
+import {
+  placePreviewBubble,
+  timelineTimeFromPointer,
+} from '@marchen/player-ui/controls/timeline-scrubber-math'
+import { volumeFromPointer } from '@marchen/player-ui/controls/volume-slider-math'
 import {
   closePlayerSettingsPanel,
   getAvailablePlayerSettingsSections,
@@ -7,13 +13,7 @@ import {
   normalizePlayerSettingsSection,
   openPlayerSettingsPanel,
 } from '@renderer/atoms/player-settings-state'
-import { canStartControllerDrag } from '@renderer/components/modules/player/controls/controller-drag'
 import { isIntentionalPointerMove } from '@renderer/components/modules/player/controls/controller-visibility-math'
-import {
-  placePreviewBubble,
-  timelineTimeFromPointer,
-} from '@renderer/components/modules/player/controls/timeline-scrubber-math'
-import { volumeFromPointer } from '@renderer/components/modules/player/controls/volume-slider-math'
 import {
   electronPlayerCapabilities,
   webPlayerCapabilities,
@@ -172,7 +172,7 @@ describe('播放器 UI 回归', () => {
       )
       const timelineSource = readFileSync(
         new URL(
-          '../../../components/modules/player/controls/TimelineScrubber.tsx',
+          '../../../../../../packages/player-ui/src/controls/TimelineScrubber.tsx',
           import.meta.url,
         ),
         'utf8',
@@ -222,7 +222,11 @@ describe('播放器 UI 回归', () => {
   })
 
   it('播放器设置只保留 backdrop-filter 技术降级，不响应减少透明度偏好', () => {
-    const playerCss = readFileSync(new URL('../../../styles/player.css', import.meta.url), 'utf8')
+    const playerCss =
+      readFileSync(
+        new URL('../../../../../../packages/player-ui/src/player.css', import.meta.url),
+        'utf8',
+      ) + readFileSync(new URL('../../../styles/player.css', import.meta.url), 'utf8')
     expect(playerCss).not.toContain('prefers-reduced-transparency')
     expect(playerCss).toContain('@supports not (backdrop-filter: blur(1px))')
     expect(playerCss).toContain('@utility player-glass')

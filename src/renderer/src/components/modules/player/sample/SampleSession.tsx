@@ -13,6 +13,7 @@ import {
 } from '@renderer/components/ui/toast/toast'
 import { DESKTOP_DOWNLOAD_URL } from '@renderer/constants'
 import { usePlaybackViewModel, usePlayerRuntime } from '@renderer/services/player-runtime'
+import { sampleHost } from '@renderer/services/sample/embed'
 import {
   applyPromoOutcome,
   markPromoShown,
@@ -117,7 +118,13 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
 
       pausedSince = status === 'paused' ? (pausedSince ?? now) : undefined
       // 提示已在显示、匹配提示还在、或处于全屏时先不出现，条件满足后下一次检查再补出
-      if (promoOpenRef.current || matchToastOpenRef.current || document.fullscreenElement) return
+      if (
+        sampleHost ||
+        promoOpenRef.current ||
+        matchToastOpenRef.current ||
+        document.fullscreenElement
+      )
+        return
       const state = getPromoState()
       const due = promoDueByWatch(state, watched)
       if (due) return show(due, now)

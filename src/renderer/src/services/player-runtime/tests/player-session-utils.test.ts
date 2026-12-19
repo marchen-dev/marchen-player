@@ -2,7 +2,7 @@ import {
   DEFAULT_CONTROLLER_POSITION,
   resolveControllerPosition,
   withControllerPosition,
-} from '@renderer/components/modules/player/controls/controller-position'
+} from '@marchen/player-ui/controls/controller-position'
 import { describe, expect, it } from 'vitest'
 import { resolvePlaylistNeighbors } from '../history/playlist'
 

@@ -1,3 +1,4 @@
+import { sampleHost } from '@renderer/services/sample/embed'
 import { ClickToComponent } from 'click-to-react-component'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
@@ -33,6 +34,7 @@ export const mountRenderer = () => {
   )
 
   // Web 重置应用后刷新回来，补上「重置成功」的提示
+  if (sampleHost) return
   showResetNoticeIfNeeded()
 
   // 界面语言有对应的翻译模型时，在空闲时预下载翻译资源；不影响首屏

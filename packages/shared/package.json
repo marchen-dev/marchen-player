@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "exports": {
+    "./sample-embed": "./src/sample-embed.ts",
     "./constants/protocol": "./src/constants/protocol.ts",
     "./constants/telemetry": "./src/constants/telemetry.ts",
     "./lib/calc-file-hash": "./src/lib/calc-file-hash.ts",

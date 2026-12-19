@@ -11,12 +11,14 @@ import { db } from '@renderer/database/db'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 import { usePlayerLoadingState } from '@renderer/services/player-loading/hooks'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { PlaybackTelemetryObserver } from '@renderer/services/telemetry/playback-observer'
 import { getPlayerOperationId } from '@renderer/services/telemetry/player-loading-observer'
 import { useEffect, useRef, useState } from 'react'
 import { CompatMediaAdapter } from '../media/compat/media-adapter'
 import { VideoFramePresenter } from '../media/compat/video-frame-presenter'
+import { SAMPLE_PREVIEW_SECONDS } from '../sample/manifest'
 import { HtmlVideoMediaAdapter } from './adapters'
 import { DualMediaAdapter } from './adapters/dual-media-adapter'
 import { restoreAudioPreference } from './audio-preference'
@@ -103,6 +105,7 @@ export const useNativePlayerRuntime = (
     let generation = 0
     let fallbackAttempted = false
     let actual: PlayerEngine = 'native'
+    const embeddedSample = Boolean(sampleHost) && isSampleKind(media.source)
     const compatSupport = getCompatSupport()
     let preference = jotaiStore.get(playerSettingAtom).enginePreference ?? 'auto'
     if (!compatSupport.supported && preference === 'compat') preference = 'auto'
@@ -170,6 +173,7 @@ export const useNativePlayerRuntime = (
       }
       actual = engine
       activeRestore = state
+      const muteDuringProbe = engine === 'native' && !compatSupport.supported && !embeddedSample
       runtime.load({
         ...(engine === 'compat'
           ? { engine, resourceId: resource.id }
@@ -181,9 +185,7 @@ export const useNativePlayerRuntime = (
       })
       runtime.restoreCommands(() => {
         runtime.commands.setVolume(state.volume)
-        runtime.commands.setMuted(
-          engine === 'native' && !compatSupport.supported ? true : state.muted,
-        )
+        runtime.commands.setMuted(muteDuringProbe || state.muted)
         runtime.commands.setRate(state.rate)
       })
       // 原生回执必须在可能同步出现首帧之前注册；兼容内核 ready 包含当前代次的实际呈现。
@@ -209,10 +211,24 @@ export const useNativePlayerRuntime = (
             runtime.restoreCommands(() => runtime.commands.seek(state.currentTime))
         }
         if (!state.paused) await runtime.restoreCommands(() => runtime.commands.play())
+        // 官网点击后才创建播放器。有声起播被浏览器拦截时，仅在初次加载静音重试一次。
+        if (
+          embeddedSample &&
+          token === 1 &&
+          !signal.aborted &&
+          !state.paused &&
+          !state.muted &&
+          runtime.shouldRetryAutoplay
+        ) {
+          state.muted = true
+          await runtime.restoreCommands(() => {
+            runtime.commands.setMuted(true)
+            return runtime.commands.play()
+          })
+        }
         await firstFrame
         signal.throwIfAborted()
-        if (engine === 'native' && !compatSupport.supported)
-          runtime.restoreCommands(() => runtime.commands.setMuted(state.muted))
+        if (muteDuringProbe) runtime.restoreCommands(() => runtime.commands.setMuted(state.muted))
         if (token !== generation) throw new DOMException('内核切换已取消', 'AbortError')
         if (runtime.presentation)
           observer.completeEnginePrepare(attemptId, runtime.presentation, reason)
@@ -586,7 +602,13 @@ export const useNativePlayerRuntime = (
       const finished = isCompleted(progress, history?.duration ?? 0)
       await activate(
         engine,
-        { currentTime: finished ? 0 : progress, volume: 1, muted: false, rate: 1, paused: false },
+        {
+          currentTime: embeddedSample ? SAMPLE_PREVIEW_SECONDS : finished ? 0 : progress,
+          volume: 1,
+          muted: false,
+          rate: 1,
+          paused: false,
+        },
         preference === 'compat'
           ? 'preference'
           : engine === 'compat'

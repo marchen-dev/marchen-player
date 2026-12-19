@@ -18,6 +18,7 @@ import {
   useNativePlayerRuntime,
   usePlaybackSessionObservers,
 } from '@renderer/services/player-runtime'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -107,7 +108,7 @@ export const NativePlayer = () => {
     <PlayerShell rootRef={rootRef} title={title}>
       <PlayerPortalRoot>
         <MatchResultToast />
-        <PlayerAnnouncementHost />
+        {!sampleHost && <PlayerAnnouncementHost />}
         {!sessionReady && <PlayerWindowChrome onClose={() => getPlayerLoadingService().cancel()} />}
         <VideoSurface videoRef={setVideo} rotation={rotation} />
         <VideoSurface
@@ -136,7 +137,9 @@ export const NativePlayer = () => {
               fullscreen={fullscreen}
               onRotationChange={setRotation}
               pictureInPicture={pictureInPicture}
-              onFullscreen={toggleFullscreen}
+              onFullscreen={
+                sampleHost && !document.fullscreenEnabled ? undefined : toggleFullscreen
+              }
               onExitFullscreen={fullscreen ? exitFullscreen : undefined}
               video={activeVideo}
             />

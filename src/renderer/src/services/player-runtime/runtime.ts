@@ -137,6 +137,10 @@ export class PlayerRuntime {
     this.session.failSourceSeek(error)
   }
 
+  get shouldRetryAutoplay(): boolean {
+    return this.session.shouldRetryAutoplay
+  }
+
   retryBlockedAutoplay(): void {
     if (this.session.shouldRetryAutoplay) void this.session.play()
   }

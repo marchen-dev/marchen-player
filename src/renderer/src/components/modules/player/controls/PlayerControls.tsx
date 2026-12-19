@@ -1,6 +1,14 @@
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PlayerRotation } from '../setting/PlayerSettingsPanel'
 import type { PictureInPictureControl } from '../usePictureInPicture'
+import {
+  FloatingController,
+  formatTime,
+  PlayerIconButton,
+  TimelineScrubber,
+  VolumeSlider,
+  withControllerPosition,
+} from '@marchen/player-ui'
 import { playerSettingsPanelAtom, showPlayerSettingsPanel } from '@renderer/atoms/player'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { TooltipProvider } from '@renderer/components/ui/Tooltip'
@@ -11,23 +19,23 @@ import {
   usePlaybackClock,
   usePlaybackCommands,
   usePlaybackViewModel,
+  usePlayerPortalContainer,
   usePlayerRuntime,
 } from '@renderer/services/player-runtime'
-import { usePlayerScreenshot, useScreenshotCard } from '@renderer/services/player-runtime/screenshot'
+import {
+  usePlayerScreenshot,
+  useScreenshotCard,
+} from '@renderer/services/player-runtime/screenshot'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScreenshotCard } from '../screenshot/ScreenshotCard'
 import { PlayerSettingsPanel } from '../setting/PlayerSettingsPanel'
 import { PlayerWindowChrome } from '../shell/PlayerWindowChrome'
-import { FloatingController } from './FloatingController'
-import { PlayerIconButton } from './PlayerIconButton'
-import { TimelineScrubber } from './TimelineScrubber'
 import { useControllerVisibility } from './useControllerVisibility'
 import { RIGHT_HOLD_RATE, usePlayerShortcuts } from './usePlayerShortcuts'
-import { formatTime } from './utils'
-import { VolumeSlider } from './VolumeSlider'
 
 export interface PlayerControlsProps {
   onClose: () => void
@@ -77,6 +85,14 @@ export const PlayerControls = ({
   const availability = resolvePlayerControlAvailability(capabilities)
   const [volume, setVolume] = useState(initialSnapshot.volume)
   const [muted, setMuted] = useState(initialSnapshot.muted)
+  // 嵌入示例被浏览器限制时，静音回退可能发生在控制栏挂载后。
+  useEffect(() => {
+    if (!sampleHost || !video) return
+    const syncMuted = () => setMuted(clock.snapshot().muted)
+    video.addEventListener('volumechange', syncMuted)
+    syncMuted()
+    return () => video.removeEventListener('volumechange', syncMuted)
+  }, [clock, video])
   const [dragging, setDragging] = useState(false)
   const [seeking, setSeeking] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -84,7 +100,9 @@ export const PlayerControls = ({
   const [focused, setFocused] = useState(false)
   const [rightHoldActive, setRightHoldActive] = useState(false)
   const settingsPanelOpen = useAtomValue(playerSettingsPanelAtom).open
-  const [{ enableMiniProgress, enableDanmaku }, setPlayerSettings] = usePlayerSettings()
+  const portalContainer = usePlayerPortalContainer()
+  const [{ controllerPosition, enableMiniProgress, enableDanmaku }, setPlayerSettings] =
+    usePlayerSettings()
   const hasDanmaku = usePlayerLoadingSelector(
     (loading) =>
       (loading.step === 'ready' || loading.step === 'reloading') &&
@@ -229,6 +247,17 @@ export const PlayerControls = ({
           screenshot={screenshot}
         />
         <FloatingController
+          className={
+            sampleHost
+              ? 'max-[520px]:[&>div.grid]:grid-cols-[1fr_auto_auto] max-[360px]:[&>div.grid_button]:size-7'
+              : undefined
+          }
+          label={t('controls.label')}
+          dragLabel={t('controls.drag')}
+          position={controllerPosition}
+          onPositionChange={(position) =>
+            setPlayerSettings((current) => withControllerPosition(current, position))
+          }
           visible={visible}
           onDraggingChange={setDragging}
           onHoverChange={setHovered}
@@ -236,6 +265,7 @@ export const PlayerControls = ({
           left={
             <>
               <PlayerIconButton
+                portalContainer={portalContainer}
                 label={muted ? t('controls.unmute') : t('controls.mute')}
                 icon={
                   muted || volume === 0
@@ -247,6 +277,8 @@ export const PlayerControls = ({
                 onClick={toggleMuted}
               />
               <VolumeSlider
+                className={sampleHost ? 'max-[520px]:hidden' : undefined}
+                label={t('controls.volume')}
                 value={muted ? 0 : volume}
                 onDraggingChange={setDragging}
                 onValueChange={(next) => {
@@ -262,6 +294,7 @@ export const PlayerControls = ({
             <>
               {availability.transport === 'playlist' && (
                 <PlayerIconButton
+                  portalContainer={portalContainer}
                   label={t('controls.previous')}
                   icon="icon-[mingcute--skip-previous-line]"
                   disabled={!onPrevious}
@@ -270,18 +303,23 @@ export const PlayerControls = ({
                 />
               )}
               <PlayerIconButton
+                portalContainer={portalContainer}
+                className={sampleHost ? 'max-[440px]:hidden' : undefined}
                 label={t('controls.back')}
                 icon="icon-[mingcute--rewind-backward-5-line]"
                 compact
                 onClick={() => seekBy(-5)}
               />
               <PlayerIconButton
+                portalContainer={portalContainer}
                 label={playing ? t('controls.pause') : t('controls.play')}
                 icon={playing ? 'icon-[mingcute--pause-fill]' : 'icon-[mingcute--play-fill]'}
                 className="size-9 bg-transparent text-white hover:bg-white/10 [&>i]:text-[1.9rem]"
                 onClick={() => (playing ? commands.pause() : void commands.play())}
               />
               <PlayerIconButton
+                portalContainer={portalContainer}
+                className={sampleHost ? 'max-[440px]:hidden' : undefined}
                 label={t('controls.forward')}
                 icon="icon-[mingcute--rewind-forward-5-line]"
                 compact
@@ -289,6 +327,7 @@ export const PlayerControls = ({
               />
               {availability.transport === 'playlist' && (
                 <PlayerIconButton
+                  portalContainer={portalContainer}
                   label={t('controls.next')}
                   icon="icon-[mingcute--skip-forward-line]"
                   disabled={!onNext}
@@ -301,6 +340,7 @@ export const PlayerControls = ({
           tools={
             <>
               <PlayerIconButton
+                portalContainer={portalContainer}
                 label={
                   !hasDanmaku
                     ? t('controls.noDanmaku')
@@ -321,6 +361,7 @@ export const PlayerControls = ({
                 onClick={toggleDanmaku}
               />
               <PlayerIconButton
+                portalContainer={portalContainer}
                 label={t('controls.settings')}
                 icon="icon-[mingcute--settings-3-line]"
                 compact
@@ -328,6 +369,7 @@ export const PlayerControls = ({
               />
               {availability.fullscreen && (
                 <PlayerIconButton
+                  portalContainer={portalContainer}
                   label={fullscreen ? t('controls.exitFullscreen') : t('controls.fullscreen')}
                   icon={
                     fullscreen
@@ -347,6 +389,7 @@ export const PlayerControls = ({
                 {formatTime(currentTime)}
               </time>
               <TimelineScrubber
+                label={t('controls.progress')}
                 onPreview={state.status === 'seeking' ? undefined : onPreview}
                 currentTime={currentTime}
                 duration={duration}

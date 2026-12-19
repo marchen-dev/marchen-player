@@ -1,4 +1,4 @@
-import { cn } from '@renderer/lib/utils'
+import { cn } from '../lib/cn'
 
 /** 侧栏选项按钮的外观，单独的按钮（PanelChoice）与分段按钮共用 */
 export const panelChoiceClassName = (active: boolean | undefined, className?: string) =>

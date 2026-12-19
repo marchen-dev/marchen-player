@@ -24,6 +24,7 @@ const windowsFiles = (version) => [
 const releases = [
   release('1.1.13', [
     ...windowsFiles('1.1.13'),
+    'Marchen-1.1.13-macos-arm64.dmg',
     'Marchen-1.1.13-linux-x86_64.AppImage',
     'Marchen-1.1.13-linux-amd64.deb',
   ]),
@@ -48,7 +49,7 @@ const files = {
   'channels.json': JSON.stringify({ stable: '1.1.13', beta: '1.1.13', alpha: '1.1.13' }),
 }
 
-it('镜像渠道文件只把下载地址换成镜像，Mac 不进镜像', () => {
+it('镜像渠道文件只把下载地址换成镜像，不改写 Sparkle 渠道', () => {
   const { feeds } = planMirror(files, releases)
   expect(Object.keys(feeds).sort()).toEqual([
     'channels.json',
@@ -69,6 +70,7 @@ it('上传安装包、本版 blockmap 与最近 3 个旧版本的 blockmap，不
   const { assets } = planMirror(files, releases)
   expect(assets.map((asset) => asset.key).sort()).toEqual(
     [
+      'marchen/updates/releases/v1.1.13/Marchen-1.1.13-macos-arm64.dmg',
       'marchen/updates/releases/v1.1.13/Marchen-1.1.13-windows-x64-setup.exe',
       'marchen/updates/releases/v1.1.13/Marchen-1.1.13-windows-x64-setup.exe.blockmap',
       'marchen/updates/releases/v1.1.13/Marchen-1.1.13-linux-x86_64.AppImage',
@@ -103,4 +105,16 @@ it('渠道文件引用了 GitHub Release 以外的地址或不存在的资产时
 it('镜像与 GitHub 的元数据除地址外不一致时拒绝', () => {
   const changed = stringify({ ...parse(files['windows/stable/latest.yml']), version: '1.1.12' })
   expect(() => assertSameMetadata(files['windows/stable/latest.yml'], changed)).toThrow()
+})
+
+it('官网只镜像稳定版 DMG，保留 GitHub 提供的摘要', () => {
+  const list = structuredClone(releases)
+  const dmg = list[0].assets.find((asset) => asset.name.endsWith('.dmg'))
+  dmg.digest = `sha256:${'ab'.repeat(32)}`
+  const { assets } = planMirror(files, list)
+  expect(assets.filter((a) => a.key.endsWith('.dmg'))).toMatchObject([
+    { source: dmg.browser_download_url, sha256: 'ab'.repeat(32) },
+  ])
+  dmg.digest = 'sha256:bad'
+  expect(() => planMirror(files, list)).toThrow('摘要格式错误')
 })

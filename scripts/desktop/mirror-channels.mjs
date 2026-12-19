@@ -5,7 +5,7 @@ import { createGitHubApi, listReleases, readMetadataAsset } from './github-relea
 import { assertSameMetadata, MIRROR_KEY_PREFIX, planMirror } from './update-mirror.mjs'
 
 /**
- * 把 Windows / Linux 的更新同步到 R2 镜像（assets.suemor.cc/marchen/updates）。
+ * 把 Windows / Linux 更新和官网稳定版 DMG 同步到 R2 镜像（assets.suemor.cc/marchen/updates）。
  *
  * 顺序：先上传安装包与 blockmap 并逐个校验，全部完成后才上传渠道文件，最后是 channels.json。
  * 中途失败时镜像仍是上一个完整版本，修好后重跑即可；GitHub 的渠道源不受影响。
@@ -75,6 +75,8 @@ for (const asset of plan.assets) {
   if (body.length !== asset.size) throw new Error(`发行资产长度不符：${asset.key}`)
   if (asset.sha512 && createHash('sha512').update(body).digest('base64') !== asset.sha512)
     throw new Error(`发行资产校验值不符：${asset.key}`)
+  if (asset.sha256 && createHash('sha256').update(body).digest('hex') !== asset.sha256)
+    throw new Error(`DMG 校验值不符：${asset.key}`)
   // 带版本号的路径不可变，缓存一年
   await put(asset.key, body, 'application/octet-stream', 'public, max-age=31536000, immutable')
   if ((await head(asset.key)) !== asset.size) throw new Error(`上传后长度不符：${asset.key}`)

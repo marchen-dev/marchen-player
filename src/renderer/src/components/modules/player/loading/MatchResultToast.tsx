@@ -25,6 +25,7 @@ import { CONTENT_LANG, formatNumber, getLanguage, t } from '@renderer/lib/i18n'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { getMatchInfo } from '@renderer/services/player-loading/match-info'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import {
   shouldAskDanmakuTranslation,
@@ -154,6 +155,8 @@ export const MatchResultToast = () => {
       )
         return
       const info = getMatchInfo(state)
+      // 官网演示没有本地视频导入入口，窄屏下成功提示还会遮挡控制器。失败仍提供重试。
+      if (sampleHost && state.matchOrigin === 'sample' && !info.failed && !info.matchFailed) return
       if (
         (!info.matched && !info.failed && !info.unmatched && !info.matchFailed) ||
         (state.matchOrigin === 'history' && !info.failed && before?.step !== 'reloading')

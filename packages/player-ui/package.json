@@ -1,0 +1,23 @@
+{
+  "name": "@marchen/player-ui",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./controls/*": "./src/controls/*.ts",
+    "./Tooltip": "./src/Tooltip.tsx",
+    "./player.css": "./src/player.css"
+  },
+  "peerDependencies": {
+    "framer-motion": "^13.1.1",
+    "radix-ui": "^1.7.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.7.0"
+  }
+}

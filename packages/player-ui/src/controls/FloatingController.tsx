@@ -1,23 +1,19 @@
 import type { PanInfo } from 'framer-motion'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { usePlayerSettings } from '@renderer/atoms/settings/player'
-import { cn } from '@renderer/lib/utils'
+import type { ControllerPositionPreset } from './controller-context'
+import type { PersistedControllerPosition } from './controller-position'
 import { m, useDragControls, useMotionValue } from 'framer-motion'
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import { useTranslation } from 'react-i18next'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { cn } from '../lib/cn'
+import { ControllerPositionContext } from './controller-context'
 import { canStartControllerDrag } from './controller-drag'
-import { resolveControllerPosition, withControllerPosition } from './controller-position'
+import { resolveControllerPosition } from './controller-position'
 
 export interface FloatingControllerProps {
+  position?: PersistedControllerPosition
+  onPositionChange: (value: PersistedControllerPosition) => void
+  label: string
+  dragLabel: string
   left?: ReactNode
   transport?: ReactNode
   tools?: ReactNode
@@ -36,22 +32,12 @@ interface SafeBounds {
   bottom: number
 }
 
-export type ControllerPositionPreset = 'top' | 'default' | 'bottom' | 'reset'
-
-interface ControllerPositionContextValue {
-  moveToPreset: (preset: ControllerPositionPreset) => void
-}
-
-const ControllerPositionContext = createContext<ControllerPositionContextValue | null>(null)
-
-export const useControllerPosition = () => {
-  const context = use(ControllerPositionContext)
-  if (!context) throw new Error('useControllerPosition 必须在 FloatingController 中使用')
-  return context
-}
-
 /** 桌面双行悬浮控制器，空白区域可拖动，交互控件保持原生点击行为。 */
 export const FloatingController = ({
+  position,
+  onPositionChange,
+  label,
+  dragLabel,
   left,
   transport,
   tools,
@@ -62,13 +48,12 @@ export const FloatingController = ({
   onHoverChange,
   onRectChange,
 }: FloatingControllerProps) => {
-  const { t } = useTranslation('player')
   const controllerRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLElement | null>(null)
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const dragControls = useDragControls()
-  const [settings, setSettings] = usePlayerSettings()
+
   const [bounds, setBounds] = useState<SafeBounds>({ left: 16, right: 16, top: 56, bottom: 16 })
   const [positioned, setPositioned] = useState(false)
 
@@ -99,13 +84,13 @@ export const FloatingController = ({
       top: 56,
       bottom: Math.max(56, root.clientHeight - controller.offsetHeight - 24),
     }
-    const saved = resolveControllerPosition(settings.controllerPosition)
+    const saved = resolveControllerPosition(position)
     setBounds(nextBounds)
     x.set(project(saved.xRatio, nextBounds.left, nextBounds.right))
     y.set(project(saved.yRatio, nextBounds.top, nextBounds.bottom))
     setPositioned(true)
     requestAnimationFrame(reportRect)
-  }, [reportRect, settings.controllerPosition, x, y])
+  }, [reportRect, position, x, y])
 
   useLayoutEffect(() => {
     rootRef.current = controllerRef.current?.closest<HTMLElement>('[data-player-root]') ?? null
@@ -145,9 +130,9 @@ export const FloatingController = ({
 
   const persistRatio = useCallback(
     (xRatio: number, yRatio: number) => {
-      setSettings((current) => withControllerPosition(current, { xRatio, yRatio }))
+      onPositionChange({ xRatio, yRatio })
     },
-    [setSettings],
+    [onPositionChange],
   )
 
   const moveToRatio = useCallback(
@@ -205,7 +190,7 @@ export const FloatingController = ({
         inert={!visible}
         aria-hidden={!visible}
         role="group"
-        aria-label={t('controls.label')}
+        aria-label={label}
         drag
         dragListener={false}
         dragControls={dragControls}
@@ -231,7 +216,7 @@ export const FloatingController = ({
       >
         <button
           type="button"
-          aria-label={t('controls.drag')}
+          aria-label={dragLabel}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Home"
           className="absolute top-1 left-1/2 flex h-3 w-24 -translate-x-1/2 cursor-default items-center justify-center rounded-full opacity-0 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none"
           onPointerDown={startDrag}

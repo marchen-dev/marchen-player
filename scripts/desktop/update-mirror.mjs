@@ -1,9 +1,11 @@
 import { parse, stringify } from 'yaml'
 import {
   acceptsChannel,
+  macArtifactNames,
   mirrorAssetURL,
   parseReleaseVersion,
   RELEASE_REPOSITORY,
+  releaseArtifactNaming,
   UPDATE_CHANNELS,
   UPDATE_MIRROR_ROOT,
 } from '../../packages/shared/src/update-policy.ts'
@@ -15,7 +17,7 @@ import { eligibleReleases } from './channel-feeds.mjs'
  *
  * - 渠道文件内容与 GitHub 那份一致，只把下载地址换成镜像地址
  * - 安装包路径保留 `releases/<tag>/<文件名>`：Windows 差分按版本号替换推算旧 blockmap 的地址
- * - Mac 只用 GitHub，不进镜像；deb 由用户去下载页手动下载，也不进镜像
+ * - 官网额外镜像稳定版 DMG，Sparkle 仍只用 GitHub；deb 由用户去下载页手动下载，也不进镜像
  */
 
 const GITHUB_PREFIX = `https://github.com/${RELEASE_REPOSITORY}/releases/download/`
@@ -41,7 +43,7 @@ const isWindowsInstaller = (name) => name.endsWith('-setup.exe')
 /**
  * @param {Record<string, string>} files buildChannelFeeds 的输出
  * @param {Array} releases GitHub 发行列表（用于查安装包大小与补传旧 blockmap）
- * @returns {{ feeds: Record<string, string>, assets: Array<{ key: string, source: string, size: number, sha512?: string }> }}
+ * @returns {{ feeds: Record<string, string>, assets: Array<{ key: string, source: string, size: number, sha512?: string, sha256?: string }> }} 镜像渠道与上传清单
  */
 export function planMirror(files, releases, { blockmapHistory = BLOCKMAP_HISTORY } = {}) {
   const releaseAssets = new Map(
@@ -51,7 +53,7 @@ export function planMirror(files, releases, { blockmapHistory = BLOCKMAP_HISTORY
     ]),
   )
   const assets = new Map()
-  const addAsset = (tag, name, sha512) => {
+  const addAsset = (tag, name, sha512, sha256) => {
     const asset = releaseAssets.get(tag)?.get(name)
     if (!asset || asset.state !== 'uploaded' || asset.size <= 0)
       throw new Error(`镜像需要的发行资产不存在：${tag}/${name}`)
@@ -62,6 +64,7 @@ export function planMirror(files, releases, { blockmapHistory = BLOCKMAP_HISTORY
       source: asset.browser_download_url,
       size: asset.size,
       sha512: sha512 ?? previous?.sha512,
+      sha256,
     })
   }
   const rewrite = (url, sha512) => {
@@ -87,8 +90,20 @@ export function planMirror(files, releases, { blockmapHistory = BLOCKMAP_HISTORY
   // 渠道版本索引最后上传，也用于下次同步时防止渠道回退
   feeds['channels.json'] = files['channels.json']
 
-  // 补传旧版本的 Windows blockmap：差分下载会把新版本地址里的版本号换成当前安装的版本，去取旧 blockmap
   const index = JSON.parse(files['channels.json'])
+  // DMG 不属于 Sparkle 更新源，仅提供给官网主下载按钮。
+  if (index.stable) {
+    const tag = `v${index.stable}`
+    const entries = releaseAssets.get(tag)
+    const naming = releaseArtifactNaming(index.stable, entries?.keys() ?? [])
+    const { dmg } = macArtifactNames(index.stable, naming)
+    const digest = entries?.get(dmg)?.digest
+    if (digest) {
+      if (!/^sha256:[a-f0-9]{64}$/.test(digest)) throw new Error(`DMG 摘要格式错误：${dmg}`)
+    }
+    addAsset(tag, dmg, undefined, digest?.slice(7))
+  }
+  // 补传旧版本的 Windows blockmap：差分下载会把新版本地址里的版本号换成当前安装的版本，去取旧 blockmap
   const sorted = eligibleReleases(releases)
   for (const channel of UPDATE_CHANNELS) {
     const current = index[channel]

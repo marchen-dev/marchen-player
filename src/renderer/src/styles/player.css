@@ -1,51 +1,4 @@
-/*
- * 播放器统一毛玻璃材质，参考 Infuse：半透明中性灰底 + 强模糊 + 提饱和，让画面颜色透出来。
- * 颜色注册为主题色（bg-player-surface / bg-player-popover），定义在全局：
- * 弹层 portal 到播放器根节点之外也有值，且 cn 能正确覆盖 shadcn 原件默认的 bg-popover。
- * static：弹幕悬停工具条在 TS 中以 var() 引用，不经类名扫描，必须始终输出变量。
- */
-@theme static {
-  /* 直接覆盖视频的大面（控制器、设置面板）；保留约一半不透明度，保证亮场景下白色图标可读 */
-  --color-player-surface: rgb(60 60 66 / 50%);
-  /* 叠在其他半透明层之上的下拉、气泡、提示；两层半透明叠加会发虚，因此更实一些 */
-  --color-player-popover: rgb(60 60 66 / 72%);
-}
-
-/* 只负责背景模糊，底色由 bg-player-* 决定；两档材质共用同一模糊参数 */
-@utility player-glass {
-  backdrop-filter: blur(48px) saturate(1.8);
-}
-
-[data-player-root] {
-  --player-surface: var(--color-player-surface);
-  --player-surface-solid: rgb(25 31 37 / 96%);
-  --player-fg: rgb(245 248 250 / 96%);
-  --player-fg-muted: rgb(220 230 236 / 72%);
-  --player-border: rgb(255 255 255 / 12%);
-  --player-shadow: 0 12px 40px rgb(0 0 0 / 22%), 0 1px 4px rgb(0 0 0 / 16%);
-  --player-focus: #8dd7ff;
-  --player-track: rgb(255 255 255 / 16%);
-  --player-buffered: rgb(255 255 255 / 30%);
-  --player-progress: rgb(238 246 250 / 92%);
-  /* 播放器设置与控制器共用 bg-player-surface 材质，不跟随应用 light/dark 主题。 */
-  --player-settings-raised: rgb(255 255 255 / 8%);
-  --player-settings-selected: rgb(255 255 255 / 14%);
-  --player-settings-border: rgb(255 255 255 / 11%);
-  --player-settings-fg: rgb(255 255 255 / 94%);
-  --player-settings-muted: rgb(255 255 255 / 58%);
-  /* 品牌蓝只有一个来源，播放器强调色直接引用 */
-  --player-settings-accent: var(--brand);
-  --player-settings-focus: #64b5ff;
-  --player-settings-width: clamp(380px, 25vw, 420px);
-}
-
-@supports not (backdrop-filter: blur(1px)) {
-  /* 无法模糊时半透明底会让画面细节干扰文字，统一退回实心底 */
-  .player-glass,
-  [data-player-mobile-dock] > div {
-    background: var(--player-surface-solid, rgb(25 31 37 / 96%));
-  }
-}
+@import '../../../../packages/player-ui/src/player.css';
 
 /* 播放器 ready 后由 fixed PlayerShell 接管窗口，普通应用框架不再占用画面。 */
 .root-layout:has([data-player-active]) {
@@ -156,4 +109,9 @@
   [data-player-screenshot-card]
   * {
   cursor: default !important;
+}
+
+/* 官网弹窗在手机上也可能窄于桌面端设置面板的最小宽度。 */
+[data-embedded-sample] [data-player-root] {
+  --player-settings-width: min(100vw, 400px);
 }

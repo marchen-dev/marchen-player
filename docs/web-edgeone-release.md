@@ -30,7 +30,7 @@ release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、d
 
 ## API 与资源
 
-- 共享 HTML 提供品牌元信息和分享卡片，正式地址固定为 `https://marchen.suemor.com/`。仅 `MARCHEN_DEPLOY_ENV=production` 的 Web 构建允许索引，preview 和未声明环境会注入 `noindex`；发布前核对 HTML，避免把预览产物直接复用到生产。不要用 robots.txt 阻止抓取这些页面，否则搜索引擎无法读取 noindex。
+- 共享 HTML 提供品牌元信息和分享卡片，正式地址固定为 `https://marchen-play.suemor.com/`。仅 `MARCHEN_DEPLOY_ENV=production` 的 Web 构建允许索引，preview 和未声明环境会注入 `noindex`；发布前核对 HTML，避免把预览产物直接复用到生产。不要用 robots.txt 阻止抓取这些页面，否则搜索引擎无法读取 noindex。
 - 分享封面为 `src/renderer/public/og-image.png`（1200×630），修改品牌后可用 `node scripts/web/generate-social-card.mjs` 重新生成；需要本机 Chrome，或通过 `CHROME_EXECUTABLE_PATH` 指定浏览器。字体和图标来自仓库及已安装依赖，构建不启动浏览器。部署后检查 `/og-image.png` 返回 PNG，分享平台缓存可能延迟更新。
 
 - Web / Electron / 本地开发均直连环境变量配置的 API：`VITE_API_CLOUDFLARE_URL` 为主、`VITE_API_EDGEONE_URL` 为备，不使用本地 Vite API 代理。修改本地 `.env` 后重启开发服务；线上修改 EdgeOne 构建变量后重新部署。Electron 地址在打包时注入，GitHub Actions 使用同名 Repository Secrets，不读取旧 `VITE_API_URL` Secret。请求按 dandan-proxy v1 规范签名（见 AGENTS.md「代理与签名」），Electron 同名 Secrets 使用 `d1`。两条线路须允许正式、预览和本地开发 Origin，以及 `marchen://app`；JSON POST 预检和最终响应均须通过浏览器跨域检查。设置 → 通用可选择自动、Cloudflare 或 EdgeOne；自动模式备用成功后会话内优先备用 5 分钟，再由下一正常请求尝试主线路，手动模式不自动降级。
@@ -67,3 +67,20 @@ release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、d
 - https://pages.edgeone.ai/document/edgeone-json
 - https://edgeone.cloud.tencent.com/pages/document/162936788693114880
 - https://edgeone.cloud.tencent.com/pages/document/162936866445025280
+
+## 官网和播放器分开发布
+
+| 入口 | 构建命令（仓库根目录） | 发布目录 |
+| --- | --- | --- |
+| 官网 `marchen.suemor.com` | `MARCHEN_DEPLOY_ENV=production pnpm build:site` | `out/site` |
+| 播放器 `marchen-play.suemor.com` | `pnpm build:web:release` | `out/web` |
+
+- 根目录的 `edgeone.json` 只供播放器项目使用。官网应作为独立静态站点发布构建产物，避免继承播放器项目的构建命令、隔离头和 SPA 回退。保留官网的 `/index.html` 和 `/en/index.html` 两个入口，检查直接刷新和语言切换。预览构建直接运行 `pnpm build:site`，默认禁止索引。
+- 先验证播放器新域名的 HTTPS、两条 API 的预检及最终响应、翻译资源 HEAD 和 Range、示例视频播放与跳转，再切换官网域名。官网弹幕画布只使用预设弹幕。点击播放后由播放器 iframe 请求示例视频和真实弹幕。旧域名的历史与设置不迁移。
+- 官网客户端从更新镜像读取版本，失败时回退至构建版本。上线前核对下载链接、镜像跨域和 GitHub Release 产物。官网不需要播放器签名密钥。播放器项目必须配置 `VITE_SAMPLE_ASSETS_URL` 才能提供官网演示。
+
+### 官网演示嵌入
+
+- 官网点击播放后加载 `https://marchen-play.suemor.com/?embed=sample&lang=zh-CN#/player`。顶层直接访问仍走普通播放器。嵌入双方校验来源和窗口，消息只负责就绪、开始和退出，片源固定来自播放器清单。演示的 Jotai 应用设置和播放器设置只保存在内存，不自动预加载翻译模型。示例本身不写入播放记录。
+- 播放器响应的 CSP `frame-ancestors` 应允许官网，检查 CDN 没有附加阻止跨域嵌入的 `X-Frame-Options`。如果官网使用 CSP，其 `frame-src` 需允许播放器域名。检查两边 Permissions Policy 没有禁用全屏等需要委派的能力。保留独立播放器现有的隔离头，嵌入页不依赖多线程 HEVC。
+- 本地同时启动 `pnpm dev:web` 和 `pnpm dev:site`，访问 `http://localhost:1107/`。来源配对见 `packages/shared/src/sample-embed.ts`，预览域名变更需要两边共同发布。上线前实测有声起播、浏览器拦截后的静音回退、解除静音、全屏、设置、Esc 逐层退出以及移除 iframe 后停止音频。

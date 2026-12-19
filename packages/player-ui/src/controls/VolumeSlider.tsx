@@ -1,9 +1,9 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { volumeFromPointer } from './volume-slider-math'
 
 export interface VolumeSliderProps {
+  label: string
   value: number
   onValueChange: (value: number) => void
   onDraggingChange?: (dragging: boolean) => void
@@ -15,12 +15,12 @@ export interface VolumeSliderProps {
  * 拖动期间以组件内的即时值渲染，媒体事件只负责最终同步音量。
  */
 export const VolumeSlider = ({
+  label,
   value,
   onValueChange,
   onDraggingChange,
   className,
 }: VolumeSliderProps) => {
-  const { t } = useTranslation('player')
   const [dragValue, setDragValue] = useState<number | null>(null)
   const visibleValue = clamp(dragValue ?? value, 0, 1)
 
@@ -73,7 +73,7 @@ export const VolumeSlider = ({
       data-no-controller-drag
       role="slider"
       tabIndex={0}
-      aria-label={t('controls.volume')}
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(visibleValue * 100)}

@@ -7,6 +7,7 @@ export default defineConfig({
     alias: {
       '@main': resolve('src/main'),
       '@marchen/sparkle-updater': resolve('packages/sparkle-updater/src/index.ts'),
+      '@marchen/player-ui': resolve('packages/player-ui/src'),
       '@marchen/shared': resolve('packages/shared/src'),
       '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
     },

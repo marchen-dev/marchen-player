@@ -2,6 +2,7 @@ import type { LanguagePreference } from '@marchen/i18n'
 import type { NewFeatureId } from '@renderer/lib/new-features'
 import { normalizeLanguagePreference, SYSTEM_PREFERENCE } from '@marchen/i18n'
 import { normalizeApiRouteMode } from '@renderer/request/api-route-client'
+import { sampleHost } from '@renderer/services/sample/embed'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { jotaiStore } from '../store'
@@ -10,7 +11,7 @@ import { createSettingATom } from './helper'
 const createAppDefaultSettings = () => {
   return {
     launchAtLogin: false,
-    firstOpen: true,
+    firstOpen: !sampleHost,
     apiRouteMode: normalizeApiRouteMode('auto'),
     /** 反馈时是否附带诊断日志，记住用户上次选择 */
     feedbackAttachLogs: true,
@@ -22,12 +23,12 @@ const createAppDefaultSettings = () => {
      * 用户是否对弹幕翻译做过选择（在加载提示里点了「翻译」或「不用」，或在设置里操作过下拉框）。
      * 还没选过、界面又不是中文时，弹幕加载完成的提示里会问一次。
      */
-    danmakuTranslationPrompt: 'pending' as 'pending' | 'answered',
+    danmakuTranslationPrompt: (sampleHost ? 'answered' : 'pending') as 'pending' | 'answered',
     /**
      * 不要自动预下载翻译资源：用户清除过翻译模型，或在询问里选了「不用」。
      * 用户主动开启翻译时清掉。
      */
-    translationPreloadOptOut: false,
+    translationPreloadOptOut: Boolean(sampleHost),
   }
 }
 

@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
-
+import { sampleHost } from '@renderer/services/sample/embed'
 import { AppHeader } from './components/layout/app-header/AppHeader'
+
 import { RootLayout } from './components/layout/root/RootLayout'
 import { Sidebar } from './components/layout/sidebar'
 import { AnnouncementRoot } from './components/modules/app/Announcement'
@@ -8,6 +9,7 @@ import { DesktopPromo } from './components/modules/app/DesktopPromo'
 import { MobileNotice } from './components/modules/app/MobileNotice'
 import { Prepare } from './components/modules/app/Prepare'
 import { PlaybackHistoryDialog } from './components/modules/history/PlaybackHistoryDialog'
+import { EmbeddedSample } from './components/modules/player/sample/EmbeddedSample'
 import { FeedbackDialog } from './components/modules/shared/FeedbackDialog'
 import AnimatedOutlet from './components/ui/animate/AnimatedOutlet'
 import { useNetworkToast } from './hooks/use-network-toast'
@@ -17,6 +19,12 @@ import { RootProviders } from './providers'
 import { IpcListener } from './providers/IpcListener'
 
 function App(): JSX.Element {
+  if (sampleHost)
+    return (
+      <RootProviders>
+        <EmbeddedSample host={sampleHost} />
+      </RootProviders>
+    )
   return (
     <RootProviders>
       <Prepare />

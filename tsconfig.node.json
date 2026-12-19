@@ -5,6 +5,8 @@
     "ignoreDeprecations": "6.0",
     "moduleResolution": "Bundler",
     "paths": {
+      "@marchen/player-ui": ["./packages/player-ui/src/index.ts"],
+      "@marchen/player-ui/*": ["./packages/player-ui/src/*"],
       "@pkg": ["./package.json"],
       "@marchen/sparkle-updater": ["./packages/sparkle-updater/src/index.ts"],
       "@main/*": ["./src/main/*"],

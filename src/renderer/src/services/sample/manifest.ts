@@ -16,6 +16,9 @@ export interface SampleManifest {
   match: MatchedVideo
 }
 
+/** 官网演示从角色镜头切入，独立播放器仍从片头开始。 */
+export const SAMPLE_PREVIEW_SECONDS = 195
+
 export const SAMPLE: SampleManifest = {
   id: 'bangdream-04',
   version: 'v1',

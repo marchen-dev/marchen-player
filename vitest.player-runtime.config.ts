@@ -7,6 +7,7 @@ export default defineConfig({
       '@renderer': resolve('src/renderer/src'),
       '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src/index.ts'),
       '@marchen/playback-core': resolve('packages/playback-core/src/index.ts'),
+      '@marchen/player-ui': resolve('packages/player-ui/src'),
       '@marchen/shared': resolve('packages/shared/src'),
       '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
     },
@@ -19,6 +20,7 @@ export default defineConfig({
       VITE_API_EDGEONE_URL: 'https://edgeone.example.invalid/api/v2',
     },
     include: [
+      'packages/player-ui/tests/**/*.test.ts',
       'src/renderer/src/lib/tests/**/*.test.ts',
       'src/renderer/src/services/history/tests/**/*.test.ts',
       'src/renderer/src/services/media/tests/**/*.test.ts',

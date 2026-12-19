@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://marchen.suemor.com">Try it online</a> | <a href="https://github.com/marchen-dev/marchen-player/releases/latest">Download</a>
+  <a href="https://marchen.suemor.com/en/">Website</a> | <a href="https://marchen-play.suemor.com">Try it online</a> | <a href="https://github.com/marchen-dev/marchen-player/releases/latest">Download</a>
 </p>
 
 <p align="center">

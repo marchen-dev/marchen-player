@@ -1,0 +1,109 @@
+import type { DesktopOS } from '../lib/release'
+import { m, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { format, useI18n } from '../i18n'
+import {
+  BUILD_VERSION,
+  detectOS,
+  fetchLatestVersion,
+  githubDownloadURL,
+  LATEST_RELEASE_URL,
+  OS_NAMES,
+  PLAYER_URL,
+  primaryDownloadURL,
+} from '../lib/release'
+
+const OS_ICONS: Record<DesktopOS, string> = {
+  mac: 'icon-[mingcute--apple-fill]',
+  windows: 'icon-[mingcute--windows-fill]',
+  linux: 'icon-[mingcute--linux-fill]',
+}
+
+export function Hero() {
+  const { messages } = useI18n()
+  // 预渲染时不知道访问者的系统，先按 macOS 输出，水合后再换成实际系统
+  const [download, setDownload] = useState(() => ({
+    os: 'mac' as DesktopOS,
+    version: BUILD_VERSION,
+    href: githubDownloadURL('mac', BUILD_VERSION),
+  }))
+  const { os, version, href } = download
+  useEffect(() => {
+    // 预渲染输出与首次水合必须一致，系统只能在挂载后再读；下一帧更新避免水合期间同步改状态
+    const platform = detectOS()
+    const controller = new AbortController()
+    const { signal } = controller
+    const frame = requestAnimationFrame(() => {
+      setDownload({
+        os: platform,
+        version: BUILD_VERSION,
+        href: githubDownloadURL(platform, BUILD_VERSION),
+      })
+      void fetchLatestVersion(signal).then(async (latest) => {
+        if (signal.aborted) return
+        const version = latest ?? BUILD_VERSION
+        const href = await primaryDownloadURL(platform, version, signal)
+        if (!signal.aborted) setDownload({ os: platform, version, href })
+      })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      controller.abort()
+    }
+  }, [])
+
+  const x = useSpring(0, { stiffness: 120, damping: 22 })
+  const y = useSpring(0, { stiffness: 120, damping: 22 })
+  const nearX = useTransform(x, (v) => v * 2.4)
+  const nearY = useTransform(y, (v) => v * 2.4)
+  const reduced = useReducedMotion()
+  const text = messages.site
+  return (
+    <section className="hero" id="download">
+      <div className="intro">
+        <img src="/screens/app.png" width="74" height="74" alt="" />
+        <h1>Marchen</h1>
+        <p>{text.slogan}</p>
+        <p>{text.intro}</p>
+        <div className="actions">
+          <a className="download" href={href}>
+            <i className={OS_ICONS[os]} />
+            {format(messages.hero.downloadFor, { os: OS_NAMES[os] })}
+          </a>
+          <a className="out" target="_blank" rel="noopener noreferrer" href={PLAYER_URL}>
+            {text.webLink}
+          </a>
+        </div>
+        <small>
+          v{version} · macOS / Windows / Linux ·{' '}
+          <a target="_blank" rel="noopener noreferrer" href={LATEST_RELEASE_URL}>
+            {text.more}
+          </a>
+        </small>
+      </div>
+      <a
+        href="#demo"
+        className="windows"
+        aria-label={text.preview}
+        onPointerMove={(e) => {
+          if (reduced || e.pointerType !== 'mouse') return
+          const box = e.currentTarget.getBoundingClientRect()
+          x.set(((e.clientX - box.left) / box.width) * 8 - 4)
+          y.set(((e.clientY - box.top) / box.height) * 8 - 4)
+        }}
+        onPointerLeave={() => {
+          x.set(0)
+          y.set(0)
+        }}
+      >
+        <m.img src="/screens/library-light.webp" alt="" style={{ x, y }} />
+        <m.img
+          src="/screens/playback.webp"
+          alt=""
+          fetchPriority="high"
+          style={{ x: nearX, y: nearY }}
+        />
+      </a>
+    </section>
+  )
+}

@@ -11,6 +11,7 @@ import { appSettingAtom } from '@renderer/atoms/settings/app'
 import { jotaiStore } from '@renderer/atoms/store'
 import { ipcClient } from '@renderer/lib/client'
 import { i18n, LANGUAGE_SWITCH_ENABLED, PSEUDO_ENABLED } from '@renderer/lib/i18n'
+import { sampleHost, sampleLanguage } from '@renderer/services/sample/embed'
 import dayjs from 'dayjs'
 
 /** dayjs 的语言包名与界面语言的对应 */
@@ -48,6 +49,7 @@ export async function initializeI18n(): Promise<void> {
   // 未放开时界面固定为简体中文：不读取系统语言，也不通知主进程（主进程同样固定）
   if (!LANGUAGE_SWITCH_ENABLED) return
 
+  if (sampleHost) return applyLanguage(sampleLanguage)
   const systemLanguages = await readSystemLanguages()
   const resolve = (preference: LanguagePreference) =>
     resolveLanguage(preference, systemLanguages, {

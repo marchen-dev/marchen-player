@@ -7,6 +7,8 @@
     "ignoreDeprecations": "6.0",
     "moduleResolution": "Bundler",
     "paths": {
+      "@marchen/player-ui": ["./packages/player-ui/src/index.ts"],
+      "@marchen/player-ui/*": ["./packages/player-ui/src/*"],
       "@renderer/*": ["./src/renderer/src/*"],
       "@main/*": ["./src/main/*"],
       "@pkg": ["./package.json"],
@@ -31,6 +33,7 @@
     "src/main/ipc/**/*",
     "packages/electron-ipc/src/**/*",
     "packages/shared/src/**/*",
+    "packages/player-ui/src/**/*",
     "packages/i18n/src/**/*",
     "packages/player-loading/src/**/*",
     "packages/playback-core/src/**/*",

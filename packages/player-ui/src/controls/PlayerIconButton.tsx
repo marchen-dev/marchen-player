@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes } from 'react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/Tooltip'
-import { cn } from '@renderer/lib/utils'
-import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { cn } from '../lib/cn'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 
 export interface PlayerIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  portalContainer?: HTMLElement | null
   label: string
   icon?: string
   active?: boolean
@@ -11,6 +11,7 @@ export interface PlayerIconButtonProps extends ButtonHTMLAttributes<HTMLButtonEl
 }
 
 export const PlayerIconButton = ({
+  portalContainer,
   label,
   icon,
   children,
@@ -20,8 +21,6 @@ export const PlayerIconButton = ({
   onMouseDown,
   ...props
 }: PlayerIconButtonProps) => {
-  const portalContainer = usePlayerPortalContainer()
-
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -55,7 +54,7 @@ export const PlayerIconButton = ({
         container={portalContainer}
         side="top"
         sideOffset={8}
-        className="border border-white/11 bg-player-popover player-glass text-white shadow-lg"
+        className="bg-player-popover player-glass border border-white/11 text-white shadow-lg"
       >
         {label}
       </TooltipContent>
