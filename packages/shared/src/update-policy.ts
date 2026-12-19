@@ -3,6 +3,16 @@ export type UpdateChannel = 'stable' | 'beta' | 'alpha'
 export const UPDATE_CHANNELS: readonly UpdateChannel[] = ['stable', 'beta', 'alpha']
 export const RELEASE_REPOSITORY = 'marchen-dev/marchen-player'
 export const UPDATE_FEED_ROOT = `https://raw.githubusercontent.com/${RELEASE_REPOSITORY}/update-feeds`
+/**
+ * Windows / Linux 的更新镜像（Cloudflare R2）。目录结构与 update-feeds 分支、GitHub Release 一一对应：
+ * 渠道文件在 `<平台>/<渠道>/`，安装包在 `releases/<tag>/`。Mac 只用 GitHub。
+ */
+export const UPDATE_MIRROR_ROOT = 'https://assets.suemor.cc/marchen/updates'
+/** 镜像里安装包的地址；路径保留版本号，Windows 差分按版本号替换推算旧 blockmap 时才找得到 */
+export function mirrorAssetURL(tag: string, name: string) {
+  return `${UPDATE_MIRROR_ROOT}/releases/${tag}/${encodeURIComponent(name)}`
+}
+export type UpdateSource = 'mirror' | 'github'
 const rank: Record<UpdateChannel, number> = { alpha: 0, beta: 1, stable: 2 }
 
 export function parseReleaseVersion(version: string) {
@@ -82,13 +92,21 @@ export function windowsSetupName(version: string) {
   return `Marchen-${version}-windows-x64-setup.exe`
 }
 /** 历史发行按 macOS dmg 判断命名：同一发行的所有平台安装包总是使用同一种命名 */
-export function releaseArtifactNaming(version: string, assetNames: Iterable<string>): ArtifactNaming {
+export function releaseArtifactNaming(
+  version: string,
+  assetNames: Iterable<string>,
+): ArtifactNaming {
   const names = new Set(assetNames)
   return names.has(macArtifactNames(version, 'platform').dmg) ? 'platform' : 'legacy'
 }
-export function updateFeedURL(platform: 'mac' | 'windows' | 'linux', channel: UpdateChannel) {
+export function updateFeedURL(
+  platform: 'mac' | 'windows' | 'linux',
+  channel: UpdateChannel,
+  source: UpdateSource = 'github',
+) {
   if (platform === 'mac') return `${UPDATE_FEED_ROOT}/mac/${channel}.xml`
-  return `${UPDATE_FEED_ROOT}/${platform}/${channel}/`
+  const root = source === 'mirror' ? UPDATE_MIRROR_ROOT : UPDATE_FEED_ROOT
+  return `${root}/${platform}/${channel}/`
 }
 
 /** 显示版本保持 SemVer，Mac 内部构建号使用 Sparkle/系统可比较的 a/b 后缀。 */

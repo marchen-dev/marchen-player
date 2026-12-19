@@ -34,6 +34,14 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Validate and atomically publish channel feeds
         run: node scripts/desktop/publish-channels.mjs --publish
+      # Windows / Linux 更新镜像（R2）：GitHub 渠道源发布成功后再同步；未配置 R2 变量时跳过
+      - name: Mirror Windows / Linux updates to R2
+        env:
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/desktop/mirror-channels.mjs --publish
       - name: Record published release deployment
         if: github.event_name == 'release'
         shell: bash
