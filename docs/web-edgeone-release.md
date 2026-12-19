@@ -75,13 +75,19 @@ release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、d
 | 官网 `marchen.suemor.com` | `apps/site` | `node scripts/build.mjs --edgeone` | `dist` |
 | 播放器 `marchen-play.suemor.com` | `./` | `npx --yes pnpm@11.24.0 run build:web:release` | `out/web` |
 
-- 新建官网项目 `marchen-site`，导入同一个 GitHub 仓库的 `main` 分支，框架选择 Other，根目录指定 `apps/site`。该目录的 `edgeone.json` 在仓库根目录安装共享依赖，跳过 Electron 安装脚本，再从官网目录构建。仅在生产环境设 `MARCHEN_DEPLOY_ENV=production`，预览默认禁止索引。无需复制播放器的环境变量。
+- 新建官网项目 `marchen-site`，导入同一个 GitHub 仓库的 `main` 分支，框架选择 Other，根目录指定 `apps/site`。该目录的 `edgeone.json` 在仓库根目录安装共享依赖，跳过 Electron 安装脚本，再从官网目录构建。仅在生产环境设 `MARCHEN_DEPLOY_ENV=production`，预览默认禁止索引。官网统计复用播放器的 `VITE_POSTHOG_KEY`，`VITE_POSTHOG_HOST` 填 `https://t.suemor.com`。二者任一缺失仍可构建，但不会启动统计。无需复制其他播放器变量。
 - 根目录的 `edgeone.json` 只供播放器项目使用。检查官网日志应出现 `apps/site/dist/en/index.html`，若出现 `build:web:release`，先核对项目根目录。使用临时域名验证官网中英文页面与静态资源，不启用 SPA 回退。若平台无法访问上层工作区，仓库根目录本地执行 `MARCHEN_DEPLOY_ENV=production pnpm build:site`，可直接上传 `out/site` 内的静态文件。
 - 先验证播放器新域名的 HTTPS、两条 API 的预检及最终响应、翻译资源 HEAD 和 Range、示例视频播放与跳转，再切换官网域名。官网弹幕画布只使用预设弹幕。点击播放后由播放器 iframe 请求示例视频和真实弹幕。旧域名的历史与设置不迁移。
 - 官网客户端从更新镜像读取版本，失败时回退至构建版本。上线前核对下载链接、镜像跨域和 GitHub Release 产物。官网不需要播放器签名密钥。播放器项目必须配置 `VITE_SAMPLE_ASSETS_URL` 才能提供官网演示。
 
+### 官网统计验收
+
+- 生产环境配置上述两个 PostHog 变量，官网不需要 Sentry 配置。预览和开发默认不上报。调试时可设 `VITE_TELEMETRY_DEBUG=true`，建议配独立测试 key，避免模拟访问进入正式项目。
+- 官网与播放器都要更新，建议先发播放器。旧官网的嵌入请求仍能识别为 `site_embed`，但没有 `demo_id`。核对英文和中文页面各产生一次 `$pageview` 和一次 `site_view`，检查来源、区块曝光、重试与下载点击。详见 [官网事件口径](observability-runbook.md#官网与试玩)。
+- 核对 PostHog 项目已启用 Session Replay，并检查代理对官网来源的事件、配置、回放和扩展脚本请求。用拦截器阻断 SDK 时应仍能点击下载、启动试玩。
+
 ### 官网演示嵌入
 
-- 官网点击播放后加载 `https://marchen-play.suemor.com/?embed=sample&lang=zh-CN#/player`。顶层直接访问仍走普通播放器。嵌入双方校验来源和窗口，消息只负责就绪、开始和退出，片源固定来自播放器清单。演示的 Jotai 应用设置和播放器设置只保存在内存，不自动预加载翻译模型。示例本身不写入播放记录。
+- 官网点击播放后加载 `https://marchen-play.suemor.com/?embed=sample&lang=zh-CN&demo_id=<id>&attempt=1#/player`。顶层直接访问仍走普通播放器。嵌入双方校验来源和窗口，消息只负责就绪、开始和退出，片源固定来自播放器清单。演示的 Jotai 应用设置和播放器设置只保存在内存，不自动预加载翻译模型。示例本身不写入播放记录。
 - 播放器响应的 CSP `frame-ancestors` 应允许官网，检查 CDN 没有附加阻止跨域嵌入的 `X-Frame-Options`。如果官网使用 CSP，其 `frame-src` 需允许播放器域名。检查两边 Permissions Policy 没有禁用全屏等需要委派的能力。保留独立播放器现有的隔离头，嵌入页不依赖多线程 HEVC。
 - 本地同时启动 `pnpm dev:web` 和 `pnpm dev:site`，访问 `http://localhost:1107/`。来源配对见 `packages/shared/src/sample-embed.ts`，预览域名变更需要两边共同发布。上线前实测有声起播、浏览器拦截后的静音回退、解除静音、全屏、设置、Esc 逐层退出以及移除 iframe 后停止音频。

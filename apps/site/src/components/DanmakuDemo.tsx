@@ -4,6 +4,7 @@ import { useInView, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { format, useI18n } from '../i18n'
 import { SITE_TOAST_EVENT } from '../shims/toast'
+import { openDemo } from '../telemetry'
 import { DemoPlayer } from './DemoPlayer'
 
 export function DanmakuDemo() {
@@ -15,10 +16,10 @@ export function DanmakuDemo() {
   const visible = useInView(ref)
   const near = useInView(ref, { once: true, margin: '150px' })
   const reduced = useReducedMotion()
-  const [open, setOpen] = useState(false)
+  const [demoId, setDemoId] = useState<string>()
   const [paused, setPaused] = useState(false)
   const [notice, setNotice] = useState('')
-  const active = visible && !open && !paused
+  const active = visible && !demoId && !paused
   useEffect(() => {
     if (!near) return
     let disposed = false
@@ -53,13 +54,14 @@ export function DanmakuDemo() {
     return () => document.removeEventListener('visibilitychange', sync)
   }, [active, reduced, showcase])
   return (
-    <section ref={ref} id="demo" className="panel demo">
-      <div className="stream upper" aria-hidden />
-      <div className="stream lower" aria-hidden />
+    <section ref={ref} id="demo" className="panel demo" data-section="demo">
+      {/* 运动弹幕持续增删节点，避免回放采集这些高频变化。 */}
+      <div className="stream upper" data-telemetry-replay-block="" aria-hidden />
+      <div className="stream lower" data-telemetry-replay-block="" aria-hidden />
       <h2>{site.headline}</h2>
       <p>{site.lead}</p>
       <div className="demo-action">
-        <button className="watch" onClick={() => setOpen(true)}>
+        <button className="watch" onClick={() => setDemoId(openDemo())}>
           <i className="icon-[mingcute--play-fill]" />
           {demo.watch}
         </button>
@@ -77,7 +79,7 @@ export function DanmakuDemo() {
           <i className={paused ? 'icon-[mingcute--play-fill]' : 'icon-[mingcute--pause-fill]'} />
         </button>
       )}
-      {open && <DemoPlayer anchor={ref} close={() => setOpen(false)} />}
+      {demoId && <DemoPlayer demoId={demoId} anchor={ref} close={() => setDemoId(undefined)} />}
     </section>
   )
 }

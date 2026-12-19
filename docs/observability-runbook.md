@@ -2,7 +2,7 @@
 
 ## 当前事件口径
 
-所有安装数按匿名 install_id 去重。Web 清除站点数据或重置会产生新 ID，不等于自然人身份。筛选 environment=production、app_target=web，避免混入预览。
+所有安装数按匿名 install_id 去重。Web 清除站点数据或重置会产生新 ID，不等于自然人身份。独立 Web 活跃筛选 environment=production、app_target=web，排除 entry_source=site_embed，历史缺失来源的事件保留。
 
 | 指标                  | 当前事件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,3 +284,30 @@ Web 端不持久化日志，只在内存保留最近 2000 条，刷新即清空�
 在等待选择时使用本地弹幕开播，`danmaku_match_completed.result` 为 `none`，不记为 `manual` 或 `automatic`；`load_mode` 保留 `complete`，不填写 `skip_from_step` 与 `match_origin`。`comment_count` 和 `playback_ready.has_danmaku` 仍反映实际本地弹幕。播放中追加来源不产生新的在线匹配成功事件。
 
 本地导入的非预期读取/保存失败经 `player.local_danmaku_import` 边界上报，稳定错误码为 `PLAYER_LOCAL_DANMAKU_READ_FAILED` / `PLAYER_LOCAL_DANMAKU_SAVE_FAILED`，原始错误保留在 cause。格式拒绝、零有效条目、重复来源、取消与过期会话不作为异常上报。
+
+## 官网与试玩
+
+官网复用播放器的 PostHog 项目，独立初始化 SDK，不加载 Sentry。筛选 `environment=production`。官网是 `app_target=site`，`entry_source=direct` 表示顶层官网，站外来源看 referrer 和 UTM。播放器的 `app_target` 保持 web / electron，渲染端事件增加以下来源，`platform` 仍表示系统平台。
+
+- `direct` 为默认入口，`site` 为带 `?entry_source=site` 的独立网页版链接，`site_embed` 为内嵌示例。来源参数只用于归因，不用于授权。复制带参数的链接或刷新页面会保留该来源。
+- 官网按 `$pageview` 统计 PV，按 `site_view` 分析业务漏斗，不能相加。自动采集点击也不要与业务点击相加。自动事件和业务事件都带 `ui_language`、`version` 和来源信息。官网开启自动异常捕获、Web Vitals、Session Replay，回放采样由项目配置决定。仅为性能排除上下两条高频弹幕运动层。
+- 官网分包异步加载 SDK，初始化期间暂存最多 100 个动作，不等待统计再导航。加载被拦截、初始化前离开或断网可能漏报。官网不持久化业务队列。播放器关键事件仍使用原有队列，在入队时固定来源，同一实例串行发送。
+
+| 事件 | 统计口径 |
+| --- | --- |
+| site_view | 每次页面初始化一次，带 referrer_host，系统和 UTM 由 SDK 采集 |
+| site_section_viewed | hero、demo、library、formats、web、community 各区块首次可见面积达到 25% |
+| site_download_resolved | 主按钮探测完成，os、download_version、version_source、channel、reason、duration_ms。耗时包括版本请求和镜像探测，版本源为 build 表示回退 |
+| site_download_clicked | 主按钮点击当时的版本、系统和渠道 r2 / github / release_page，demo_opened 表示本页打开过试玩。不是下载成功或安装完成 |
+| site_web_player_clicked | 独立网页版入口 hero / web / demo / footer |
+| site_demo_opened | 点击试玩，每次新建 demo_id，attempt 从 1 开始 |
+| site_demo_retried | 复用 demo_id，记录递增后的 attempt |
+| site_demo_ready | 当前尝试首次收到 ready，duration_ms 为握手耗时，不表示出画 |
+| site_demo_failed | 当前尝试 15 秒超时 timeout 或收到 unavailable，含耗时。用户提前退出不计失败 |
+| site_demo_closed | 弹窗主动退出一次，reason 为 button / escape / backdrop / player。duration_ms 含等待、重试和暂停，关页不保证有此事件 |
+| site_feature_switched | 实际切换到 library / media_sources / downloads，重复点击当前项不记 |
+| site_github_clicked | position 区分位置，target 为 repository / release / issues，包含其他下载入口 |
+| site_community_clicked | 打开 QQ 群二维码，不代表入群 |
+| site_language_changed | 点击切换语言，带 from 和 to |
+
+**关联分析**。官网和播放器分别保留原有身份，不能假设 distinct_id 相同。用 SQL 按非空 `demo_id` 关联一次试玩，按 `demo_id + attempt` 关联单次握手和播放器事件。先按尝试聚合再连接，避免多条进度事件放大点击量。播放器用 `sample_requested`、`playback_started`、`sample_progress`（1m / 5m / 10m / end）和 `sample_load_failed` 等区分请求、首帧、观看和失败。下载和网页版点击只携带本页最近一次打开的 demo_id，刷新和切换语言后重置。比较试玩后点击与未试玩点击只能描述相关性。

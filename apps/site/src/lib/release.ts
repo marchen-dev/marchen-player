@@ -22,7 +22,7 @@ export const GITHUB_REPO = `https://github.com/${RELEASE_REPOSITORY}`
 const GITHUB_RELEASES = `${GITHUB_REPO}/releases`
 export const LATEST_RELEASE_URL = `${GITHUB_RELEASES}/latest`
 /** 网页版播放器 */
-export const PLAYER_URL = 'https://marchen-play.suemor.com/'
+export const PLAYER_URL = 'https://marchen-play.suemor.com/?entry_source=site'
 
 export const OS_NAMES: Record<DesktopOS, string> = {
   mac: 'macOS',
@@ -41,28 +41,51 @@ function installerName(os: DesktopOS, version: string) {
   return null
 }
 
-export function githubDownloadURL(os: DesktopOS, version: string) {
+export interface DownloadLink {
+  href: string
+  channel: 'r2' | 'github' | 'release_page'
+}
+
+export type DownloadResolution = DownloadLink & {
+  reason: 'available' | 'unknown_arch' | 'timeout' | 'network' | 'http_error' | 'empty'
+}
+
+export function githubDownload(os: DesktopOS, version: string): DownloadLink {
   const name = installerName(os, version)
   return name
-    ? `${GITHUB_RELEASES}/download/v${version}/${encodeURIComponent(name)}`
-    : LATEST_RELEASE_URL
+    ? {
+        href: `${GITHUB_RELEASES}/download/v${version}/${encodeURIComponent(name)}`,
+        channel: 'github',
+      }
+    : { href: LATEST_RELEASE_URL, channel: 'release_page' }
 }
 
 /** 页面加载时只探测当前平台，不等到点击时再异步导航。 */
-export async function primaryDownloadURL(os: DesktopOS, version: string, signal: AbortSignal) {
+export async function resolveDownload(
+  os: DesktopOS,
+  version: string,
+  signal: AbortSignal,
+): Promise<DownloadResolution> {
   const name = installerName(os, version)
-  if (!name) return LATEST_RELEASE_URL
+  if (!name) return { href: LATEST_RELEASE_URL, channel: 'release_page', reason: 'unknown_arch' }
+  const fallback = githubDownload(os, version)
   const url = mirrorAssetURL(`v${version}`, name)
   try {
     const response = await fetch(url, {
       method: 'HEAD',
       signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
     })
-    if (response.ok && Number(response.headers.get('content-length')) > 0) return url
-  } catch {
-    // 镜像超时或未允许官网跨域时，保留同版本 GitHub 直链。
+    if (!response.ok) return { ...fallback, reason: 'http_error' }
+    if (!(Number(response.headers.get('content-length')) > 0))
+      return { ...fallback, reason: 'empty' }
+    return { href: url, channel: 'r2', reason: 'available' }
+  } catch (error) {
+    return {
+      ...fallback,
+      reason:
+        error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network',
+    }
   }
-  return githubDownloadURL(os, version)
 }
 
 /** 按 UA 猜访问者的系统；猜不出时按 macOS 处理（预渲染的默认值也是它） */

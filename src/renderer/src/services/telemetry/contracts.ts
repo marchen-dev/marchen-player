@@ -3,6 +3,7 @@ import type { SubtitleFailureDetail } from '@marchen/shared/media'
 import type { MediaSourceErrorCode, MediaSourceKind } from '@marchen/shared/media-sources'
 import type { ApiRequestResult, ApiRouteChange } from '@renderer/request/api-route-client'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
+import type { PlayerEntry } from './entry'
 import type {
   SubtitleFailureCode,
   SubtitleFailureStage,
@@ -12,7 +13,7 @@ import type {
 export type TelemetryRuntime = 'main' | 'preload' | 'renderer'
 export type TelemetryTarget = 'electron' | 'web'
 
-export interface CommonTelemetryProperties {
+export interface CommonTelemetryProperties extends Partial<PlayerEntry> {
   release: string
   dist: string
   version: string

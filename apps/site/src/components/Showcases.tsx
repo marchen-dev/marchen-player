@@ -2,6 +2,7 @@ import { m, useInView, useReducedMotion, useScroll, useTransform } from 'framer-
 import { useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { PLAYER_URL } from '../lib/release'
+import { track, trackWeb } from '../telemetry'
 
 function Library() {
   const {
@@ -9,17 +10,38 @@ function Library() {
   } = useI18n()
   const [active, setActive] = useState(0)
   const sections = [
-    [site.library, site.libraryText, 'library-light.webp', 'icon-[mingcute--film-line]'],
-    [site.sources, site.sourcesText, 'media-sources.png', 'icon-[mingcute--server-line]'],
-    [site.downloads, site.downloadsText, 'downloads.png', 'icon-[mingcute--download-2-line]'],
-  ]
+    ['library', site.library, site.libraryText, 'library-light.webp', 'icon-[mingcute--film-line]'],
+    [
+      'media_sources',
+      site.sources,
+      site.sourcesText,
+      'media-sources.png',
+      'icon-[mingcute--server-line]',
+    ],
+    [
+      'downloads',
+      site.downloads,
+      site.downloadsText,
+      'downloads.png',
+      'icon-[mingcute--download-2-line]',
+    ],
+  ] as const
   return (
-    <section className="panel library">
+    <section className="panel library" data-section="library">
       <div>
         <h2>{site.libraryTitle}</h2>
-        {sections.map(([title, description, , icon], i) => (
+        {sections.map(([feature, title, description, , icon], i) => (
           <div key={title}>
-            <button onClick={() => setActive(i)} aria-expanded={active === i}>
+            <button
+              onClick={() => {
+                if (active === i) return
+                setActive(i)
+                track('site_feature_switched', {
+                  feature,
+                })
+              }}
+              aria-expanded={active === i}
+            >
               <i className={icon} />
               {title}
             </button>
@@ -28,7 +50,7 @@ function Library() {
         ))}
       </div>
       <div className="slides">
-        {sections.map(([title, , src], i) => (
+        {sections.map(([, title, , src], i) => (
           <img
             key={src}
             src={`/screens/${src}`}
@@ -52,7 +74,7 @@ function Formats() {
   const near = useTransform(scrollYProgress, [0, 1], [32, -30])
   const far = useTransform(scrollYProgress, [0, 1], [14, -14])
   return (
-    <section ref={ref} className="panel formats">
+    <section ref={ref} className="panel formats" data-section="formats">
       <h2>{site.formats}</h2>
       <p>{site.formatsText}</p>
       <div className="tracks">
@@ -84,7 +106,7 @@ function Web() {
   const visible = useInView(ref, { once: true, amount: 0.45 })
   const [round, setRound] = useState(0)
   return (
-    <section className="panel web">
+    <section className="panel web" data-section="web">
       <div ref={ref} className="browser">
         <div className="address">
           <span />
@@ -103,7 +125,13 @@ function Web() {
       <div>
         <h2>{site.webTitle}</h2>
         <p>{site.webText}</p>
-        <a target="_blank" rel="noopener noreferrer" href={PLAYER_URL} className="out">
+        <a
+          target="_blank"
+          rel="noopener noreferrer"
+          href={PLAYER_URL}
+          onClick={() => trackWeb('web')}
+          className="out"
+        >
           {site.webLink}
         </a>
         <button onClick={() => setRound((n) => n + 1)} aria-label={site.replay} title={site.replay}>

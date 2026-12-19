@@ -20,6 +20,7 @@ export default defineConfig({
       VITE_API_EDGEONE_URL: 'https://edgeone.example.invalid/api/v2',
     },
     include: [
+      'apps/site/tests/**/*.test.ts',
       'packages/player-ui/tests/**/*.test.ts',
       'src/renderer/src/lib/tests/**/*.test.ts',
       'src/renderer/src/services/history/tests/**/*.test.ts',

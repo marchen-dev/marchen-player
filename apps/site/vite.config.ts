@@ -52,6 +52,7 @@ export default defineConfig({
     ],
   },
   define: {
+    __SITE_PRODUCTION__: JSON.stringify(process.env.MARCHEN_DEPLOY_ENV === 'production'),
     __SITE_VERSION__: JSON.stringify(packageJson.version),
   },
   server: { port: 1107, host: true },

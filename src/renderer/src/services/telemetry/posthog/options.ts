@@ -1,4 +1,6 @@
+import type { CaptureResult } from 'posthog-js'
 import { POSTHOG_HOST } from '@renderer/lib/env'
+import { playerEntry } from '../entry'
 
 export const createPostHogOptions = () => ({
   api_host: POSTHOG_HOST,
@@ -6,6 +8,13 @@ export const createPostHogOptions = () => ({
   ui_host: 'https://us.posthog.com',
   defaults: '2026-08-30' as const,
   autocapture: true,
+  before_send(event: CaptureResult) {
+    // 自动事件没有业务上下文；补发的业务事件始终沿用入队时的来源。
+    if (event.event.startsWith('$') && !event.properties.entry_source) {
+      Object.assign(event.properties, playerEntry, { app_target: __MARCHEN_TARGET__ })
+    }
+    return event
+  },
   capture_pageview: false,
   capture_pageleave: true,
   capture_performance: true,

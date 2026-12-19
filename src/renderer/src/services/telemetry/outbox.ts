@@ -54,6 +54,7 @@ const retryDelay = (attempts: number): number =>
 
 export class TelemetryOutbox {
   private droppedCount = 0
+  private drainQueue = Promise.resolve()
 
   constructor(
     private readonly storage: OutboxStorage,
@@ -79,7 +80,15 @@ export class TelemetryOutbox {
     return item
   }
 
-  async drain(send: (item: OutboxItem) => Promise<boolean>): Promise<void> {
+  drain(send: (item: OutboxItem) => Promise<boolean>): Promise<void> {
+    // 多个事件同时入队时，上一轮删除已发送记录后，下一轮才能读取快照。
+    const next = this.drainQueue.then(() => this.drainOnce(send))
+    // 存储错误仍返回给调用方，但不能阻塞之后的发送。
+    this.drainQueue = next.catch(() => {})
+    return next
+  }
+
+  private async drainOnce(send: (item: OutboxItem) => Promise<boolean>): Promise<void> {
     const now = this.now()
     await this.prune()
     const items = (await this.storage.list()).sort((a, b) => a.createdAt - b.createdAt)

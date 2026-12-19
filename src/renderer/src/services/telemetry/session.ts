@@ -2,6 +2,7 @@ import type { TelemetryClient } from './contracts'
 import { getLanguage } from '@renderer/lib/i18n'
 import { configureTelemetry, telemetry } from './client'
 import { createTelemetryContextStore } from './context'
+import { playerEntry } from './entry'
 import { getRendererTelemetryIdentity } from './identity'
 import { configurePlaybackSessionContext } from './playback-session'
 
@@ -22,7 +23,10 @@ export const startTelemetrySession = async (options: {
   let ended = false
 
   context.setInstallId(identity.installId)
-  configureTelemetry({ client: options.client, contextProvider: context.get })
+  configureTelemetry({
+    client: options.client,
+    contextProvider: () => ({ ...context.get(), ...playerEntry }),
+  })
   configurePlaybackSessionContext(context.setPlaybackSessionId)
   telemetry.identify({ installId: identity.installId, appSessionId: context.appSessionId })
   telemetry.capture('app_session_started', {

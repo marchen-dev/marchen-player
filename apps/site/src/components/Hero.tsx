@@ -6,12 +6,13 @@ import {
   BUILD_VERSION,
   detectOS,
   fetchLatestVersion,
-  githubDownloadURL,
+  githubDownload,
   LATEST_RELEASE_URL,
   OS_NAMES,
   PLAYER_URL,
-  primaryDownloadURL,
+  resolveDownload,
 } from '../lib/release'
+import { track, trackDownload, trackWeb } from '../telemetry'
 
 const OS_ICONS: Record<DesktopOS, string> = {
   mac: 'icon-[mingcute--apple-fill]',
@@ -25,9 +26,9 @@ export function Hero() {
   const [download, setDownload] = useState(() => ({
     os: 'mac' as DesktopOS,
     version: BUILD_VERSION,
-    href: githubDownloadURL('mac', BUILD_VERSION),
+    ...githubDownload('mac', BUILD_VERSION),
   }))
-  const { os, version, href } = download
+  const { os, version, href, channel } = download
   useEffect(() => {
     // 预渲染输出与首次水合必须一致，系统只能在挂载后再读；下一帧更新避免水合期间同步改状态
     const platform = detectOS()
@@ -37,13 +38,23 @@ export function Hero() {
       setDownload({
         os: platform,
         version: BUILD_VERSION,
-        href: githubDownloadURL(platform, BUILD_VERSION),
+        ...githubDownload(platform, BUILD_VERSION),
       })
+      const started = performance.now()
       void fetchLatestVersion(signal).then(async (latest) => {
         if (signal.aborted) return
         const version = latest ?? BUILD_VERSION
-        const href = await primaryDownloadURL(platform, version, signal)
-        if (!signal.aborted) setDownload({ os: platform, version, href })
+        const { href, channel, reason } = await resolveDownload(platform, version, signal)
+        if (signal.aborted) return
+        setDownload({ os: platform, version, href, channel })
+        track('site_download_resolved', {
+          os: platform,
+          download_version: version,
+          channel,
+          reason,
+          version_source: latest ? 'mirror' : 'build',
+          duration_ms: Math.round(performance.now() - started),
+        })
       })
     })
     return () => {
@@ -59,24 +70,45 @@ export function Hero() {
   const reduced = useReducedMotion()
   const text = messages.site
   return (
-    <section className="hero" id="download">
+    <section className="hero" data-section="hero" id="download">
       <div className="intro">
         <img src="/screens/app.png" width="74" height="74" alt="" />
         <h1>Marchen</h1>
         <p>{text.slogan}</p>
         <p>{text.intro}</p>
         <div className="actions">
-          <a className="download" href={href}>
+          <a
+            className="download"
+            href={href}
+            onClick={() =>
+              trackDownload({
+                os,
+                download_version: version,
+                channel,
+              })
+            }
+          >
             <i className={OS_ICONS[os]} />
             {format(messages.hero.downloadFor, { os: OS_NAMES[os] })}
           </a>
-          <a className="out" target="_blank" rel="noopener noreferrer" href={PLAYER_URL}>
+          <a
+            className="out"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={PLAYER_URL}
+            onClick={() => trackWeb('hero')}
+          >
             {text.webLink}
           </a>
         </div>
         <small>
           v{version} · macOS / Windows / Linux ·{' '}
-          <a target="_blank" rel="noopener noreferrer" href={LATEST_RELEASE_URL}>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href={LATEST_RELEASE_URL}
+            onClick={() => track('site_github_clicked', { position: 'hero', target: 'release' })}
+          >
             {text.more}
           </a>
         </small>

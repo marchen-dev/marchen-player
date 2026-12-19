@@ -319,6 +319,19 @@ describe('critical event outbox', () => {
     return { storage, values }
   }
 
+  it('同一实例连续触发发送时，每条试玩事件只提交一次', async () => {
+    const { storage } = memoryStorage()
+    const outbox = new TelemetryOutbox(storage)
+    const send = vi.fn(async (_item: OutboxItem) => true)
+    await outbox.enqueue('playback_failed', { entry_source: 'site_embed', demo_id: 'first' })
+    await outbox.enqueue('sample_load_failed', { entry_source: 'site_embed', demo_id: 'first' })
+    await Promise.all([outbox.drain(send), outbox.drain(send)])
+    expect(send.mock.calls.map(([item]) => item.name)).toEqual([
+      'playback_failed',
+      'sample_load_failed',
+    ])
+  })
+
   it('adds an insert id, retries without duplication and clears after success', async () => {
     let now = 1_000
     const { storage, values } = memoryStorage()

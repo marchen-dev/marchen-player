@@ -1,7 +1,6 @@
-/**
- * 替换播放器的遥测入口：官网的弹幕演示不上报功能使用与运行错误。
- * 只保留函数签名，错误仍输出到控制台方便排查。
- */
+import { reportSiteError } from '../telemetry'
+
+// 官网只接收演示异常，不混入播放器的功能使用统计。
 export function captureFeatureUsed(..._args: unknown[]): void {}
 
 export function reportOperationalError(
@@ -10,5 +9,6 @@ export function reportOperationalError(
   error: unknown,
   ..._rest: unknown[]
 ): void {
+  reportSiteError(error, operation)
   console.warn(`[site] ${operation}`, error)
 }
