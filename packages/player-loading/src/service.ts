@@ -212,12 +212,20 @@ export class PlayerLoadingService {
       case 'loadFromPath':
         return this.executeFullLoad(cmd, deps)
       case 'loadSample':
-        // 示例视频：跳过识别与匹配，按预设剧集直接加载弹幕；历史写入在操作边界按示例 hash 跳过
+        // 示例剧集已确定，直接开播，后台读取静态快照，避免等待弹幕阻塞首帧。
         return concat(
           of<PipelineEvent>({ type: 'started' }),
           of<PipelineEvent>({ type: 'hashed', video: cmd.video }),
-          of<PipelineEvent>({ type: 'matched', match: cmd.match, matchOrigin: 'sample' }),
-          defer(() => this.loadDanmakuAndFinish(cmd.match, cmd.video, deps)),
+          of<PipelineEvent>({
+            type: 'playFirstReady',
+            video: cmd.video,
+            match: cmd.match,
+            matchOrigin: 'sample',
+            danmaku: [],
+            mergedComments: [],
+            background: 'loading_danmaku',
+          }),
+          this.backgroundDanmaku(cmd.match, 'sample', cmd.video, deps),
         )
       case 'cancel':
         return of({ type: 'cancelled' })
@@ -261,6 +269,13 @@ export class PlayerLoadingService {
       case 'rematch':
       case 'retryDanmaku': {
         if (state.step !== 'ready') return EMPTY
+        // 快照失败只重读静态文件。用户主动重新匹配及其失败重试仍走在线接口。
+        if (cmd.type === 'retryDanmaku' && state.matchOrigin === 'sample' && !state.recovery) {
+          return concat(
+            of<PipelineEvent>({ type: 'backgroundStarted', phase: 'loading_danmaku' }),
+            this.backgroundDanmaku(state.match, 'sample', state.video, deps),
+          )
+        }
         const target = cmd.type === 'rematch' ? cmd.match : (state.recovery?.target ?? state.match)
         return createRematchPipeline(target, state.video, deps, state.danmaku).pipe(
           catchError((error) =>
@@ -717,7 +732,10 @@ export class PlayerLoadingService {
     return defer(async () => {
       let content: CommentsData | undefined
       try {
-        content = await deps.api.getDanmu(match.episodeId, { withRelated: true })
+        content = await deps.api.getDanmu(match.episodeId, {
+          withRelated: true,
+          sampleSnapshot: matchOrigin === 'sample',
+        })
       } catch (error) {
         // 被新命令切走时请求会被中止，此时不能把中止当成失败提交
         if (!this.isActive(deps, session)) return

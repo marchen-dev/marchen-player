@@ -1,5 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { SAMPLE } from '@renderer/services/sample/manifest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DandanplayAPI } from '../adapters/dandanplay-api'
+
+vi.mock('@renderer/services/telemetry/operational-errors', () => ({
+  reportOperationalError: vi.fn(),
+}))
 
 const api = vi.hoisted(() => ({ match: vi.fn(), comment: vi.fn() }))
 vi.mock('@renderer/request', () => ({
@@ -26,14 +33,43 @@ describe('加载请求的业务失败与取消', () => {
     await expect(adapter.getDanmu(1, { withRelated: true, signal })).rejects.toThrow(
       '弹幕服务暂不可用',
     )
-    expect(api.comment).toHaveBeenLastCalledWith(
-      1,
-      { withRelated: true },
-      { signal, silent: true },
-    )
+    expect(api.comment).toHaveBeenLastCalledWith(1, { withRelated: true }, { signal, silent: true })
     await expect(adapter.getDanmu(1, { withRelated: true })).resolves.toEqual({
       count: 0,
       comments: [],
     })
+  })
+})
+
+describe('示例弹幕快照', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([true, false])('读取项目中的快照，浏览器已解压=%s', async (decoded) => {
+    const file = readFileSync(`src/renderer/web-public/samples/${SAMPLE.id}.danmaku.json.gz`)
+    const request = vi
+      .fn()
+      .mockResolvedValue(new Response(new Uint8Array(decoded ? gunzipSync(file) : file)))
+    vi.stubGlobal('fetch', request)
+    api.comment.mockClear()
+    const result = await new DandanplayAPI().getDanmu(SAMPLE.match.episodeId, {
+      withRelated: true,
+      sampleSnapshot: true,
+    })
+    expect(request).toHaveBeenCalledWith(`/samples/${SAMPLE.id}.danmaku.json.gz`, expect.anything())
+    expect(result.count).toBeGreaterThan(0)
+    expect(result.comments).toHaveLength(result.count)
+    expect(api.comment).not.toHaveBeenCalled()
+  })
+
+  it('缺失快照时不回退到在线接口', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
+    api.comment.mockClear()
+    await expect(
+      new DandanplayAPI().getDanmu(SAMPLE.match.episodeId, {
+        withRelated: true,
+        sampleSnapshot: true,
+      }),
+    ).rejects.toThrow('404')
+    expect(api.comment).not.toHaveBeenCalled()
   })
 })

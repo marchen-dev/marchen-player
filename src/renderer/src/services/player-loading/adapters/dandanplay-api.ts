@@ -9,6 +9,7 @@ import type { CommentsData, DanmakuAPI, MatchResult } from '@marchen/player-load
 import { videoAtom } from '@renderer/atoms/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { apiClient } from '@renderer/request'
+import { loadSampleDanmaku } from '@renderer/services/sample/danmaku'
 import { getPlayerOperationId } from '@renderer/services/telemetry/player-loading-observer'
 
 export class DandanplayAPI implements DanmakuAPI {
@@ -39,8 +40,9 @@ export class DandanplayAPI implements DanmakuAPI {
 
   async getDanmu(
     episodeId: number,
-    opts: { withRelated: boolean; signal?: AbortSignal },
+    opts: Parameters<DanmakuAPI['getDanmu']>[1],
   ): Promise<CommentsData> {
+    if (opts.sampleSnapshot) return loadSampleDanmaku(episodeId, opts.signal)
     const data = await apiClient.comment.getDanmu(
       episodeId,
       { withRelated: opts.withRelated },

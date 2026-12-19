@@ -6,7 +6,7 @@ import type { MatchedVideo } from '@marchen/player-loading'
  * 文件放在存储桶 `<VITE_SAMPLE_ASSETS_URL>/<version>/<file>`，带版本号的路径内容不可变
  * （CDN 与浏览器都缓存一年）。换片子或重新转码时新建版本目录并同时修改这里，不要覆盖旧文件。
  * size 必须与存储桶里的文件一致：播放前用 HEAD 核对，不一致时按「内容已变化」失败。
- * match 是弹弹play 上这一集的信息，示例跳过识别与匹配，直接按 episodeId 拉取弹幕。
+ * match 是弹弹play 上这一集的信息，示例跳过识别与匹配，从 Web 静态资源加载同一集的弹幕快照。
  */
 export interface SampleManifest {
   id: string

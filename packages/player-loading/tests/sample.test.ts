@@ -43,7 +43,14 @@ describe('示例视频加载', () => {
     expect(ready.step === 'ready' && ready.matchOrigin).toBe('sample')
     expect(ready.step === 'ready' && ready.match.episodeId).toBe(42)
     expect(deps.api.match).not.toHaveBeenCalled()
-    expect(deps.api.getDanmu).toHaveBeenCalledWith(42, expect.anything())
+    expect(ready.step === 'ready' && ready.background?.phase).toBe('loading_danmaku')
+    expect(deps.api.getDanmu).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ sampleSnapshot: true }),
+    )
+    await vi.waitFor(() =>
+      expect(service.currentState).toMatchObject({ step: 'ready', danmakuStatus: 'loaded' }),
+    )
     expect(deps.importer.importFromFile).not.toHaveBeenCalled()
   })
 
@@ -58,7 +65,30 @@ describe('示例视频加载', () => {
         43,
       ),
     )
+    expect(deps.api.getDanmu).toHaveBeenLastCalledWith(
+      43,
+      expect.not.objectContaining({ sampleSnapshot: true }),
+    )
     expect(deps.history.save).not.toHaveBeenCalled()
+  })
+
+  it('静态快照失败后仍能播放，重试只读快照', async () => {
+    const deps = createMockDeps()
+    vi.mocked(deps.api.getDanmu).mockRejectedValueOnce(new Error('快照不可用'))
+    service = new PlayerLoadingService(deps)
+    service.loadSample(sampleVideo, match)
+    await vi.waitFor(() =>
+      expect(service.currentState).toMatchObject({ step: 'ready', danmakuStatus: 'failed' }),
+    )
+    service.retryDanmaku()
+    await vi.waitFor(() =>
+      expect(service.currentState).toMatchObject({ step: 'ready', danmakuStatus: 'loaded' }),
+    )
+    expect(deps.api.getDanmu).toHaveBeenCalledTimes(2)
+    expect(deps.api.getDanmu).toHaveBeenLastCalledWith(
+      42,
+      expect.objectContaining({ sampleSnapshot: true }),
+    )
   })
 
   it('示例来源没有可持久化的形式', () => {

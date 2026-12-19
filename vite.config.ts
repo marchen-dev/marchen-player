@@ -98,6 +98,8 @@ const vite = ({ mode }: { mode: string }) => {
       react(),
       viteStaticCopy({
         targets: [
+          // 示例快照仅供 Web 使用，不放进 Electron 共用的 public。
+          { src: 'web-public/samples/*.json.gz', dest: 'samples', rename: { stripBase: true } },
           {
             src: [
               '../../node_modules/@mediabunny/truehd/LICENSE',

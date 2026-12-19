@@ -333,7 +333,7 @@ export interface DanmakuAPI {
   /** 获取弹幕（withRelated=true 包含第三方源） */
   getDanmu: (
     episodeId: number,
-    opts: { withRelated: boolean; signal?: AbortSignal },
+    opts: { withRelated: boolean; signal?: AbortSignal; sampleSnapshot?: boolean },
   ) => Promise<CommentsData>
 }
 
