@@ -1,30 +1,25 @@
-version: 1.1.13
+version: 1.1.14
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-x86_64.AppImage
-    sha512: DYsHVx7Wl0PrJj1u2zAJMFDcf2VYbPeq65YsWzWklorLN3pvhoN+wAsN86H5tlQZVKMJ4uAmefTCNEoofbvg+w==
-    size: 199712160
-    blockMapSize: 208308
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-amd64.deb
-    sha512: Fz/1w1WbBVIJCsWLOCpQeuyqFHbX9hl4QNgWZjjMOrXjzbBtu1gIjIdne57TwawSP/XNviQP1zYa1BLb3jMpCg==
-    size: 156476492
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-x86_64.AppImage
-sha512: DYsHVx7Wl0PrJj1u2zAJMFDcf2VYbPeq65YsWzWklorLN3pvhoN+wAsN86H5tlQZVKMJ4uAmefTCNEoofbvg+w==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-x86_64.AppImage
+    sha512: YmaNrkXal90pSlzpu90T8HgSgUv0xrWuNEbHGBI8ylexQJ0HqQMs8beCtioSVCGRoct3pNXY6bvOKZJQzMxbbA==
+    size: 202598695
+    blockMapSize: 211259
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-amd64.deb
+    sha512: V+FV2hQlwmQulqeDFvF6V1AVSLbG2K6yFYvERNPsgALYfA0hvFdHUGCjQAeeQ/INeCRgwANo0TCkv09m6xZSOg==
+    size: 159562468
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-x86_64.AppImage
+sha512: YmaNrkXal90pSlzpu90T8HgSgUv0xrWuNEbHGBI8ylexQJ0HqQMs8beCtioSVCGRoct3pNXY6bvOKZJQzMxbbA==
 releaseNotes: |
-  # Marchen 1.1.13
+  # Marchen 1.1.14
 
-  ## 打开失败
+  ## 音频
 
-  - 视频打不开时会说明原因（找不到文件、没有权限、还没下载完），并显示是哪个文件；失败页也能直接拖入其他视频。
-  - 网络视频链接打不开时，不再显示一长串内部错误。
+  - 支持 Dolby TrueHD 音轨。
+  - 默认音轨没有声音时，自动换到其他有声音的音轨，并给出提示。
+  - 切换音轨时如果新音轨加载失败，不再中断正在播放的声音。
 
-  ## 弹幕
+  ## 更新
 
-  - 修复调大弹幕字号后单行弹幕占两行、行距变大的问题。
-
-  ## 其他
-
-  - 「设置 → 关于」新增 QQ 交流群入口，可扫码或一键加群。
-  - 点击切回播放器窗口时，不再误触暂停或播放。
-  - 网页版：空白页新增「播放示例番剧」，没有视频也能先体验弹幕播放。
-  - 网页版：修复打开失败后点「重新选择视频」没有反应的问题。
-releaseDate: 2026-12-18T21:33:44.578Z
+  - Windows 更新改为只下载有变化的部分，下载量通常只有完整安装包的四分之一左右。
+  - Windows 与 Linux 改用新的更新线路，国内检查和下载更新更快；新线路连不上时自动改用 GitHub。
+releaseDate: 2026-12-19T15:11:11.906Z

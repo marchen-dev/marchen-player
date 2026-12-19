@@ -1,30 +1,25 @@
-version: 1.1.13
+version: 1.1.14
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.AppImage
-    sha512: YnBeUeEcY1S7VJvYUS+k7zejBiztpEpMYKBugTCgHSDHwzljK7AZtfh7zO1z7+xzUjTVENc1wLSz4wP3Bpdefw==
-    size: 200798588
-    blockMapSize: 208072
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.deb
-    sha512: CFnNpZaAqIYCcy7puYefH2rv34aQ/5dv2l8ov7yp/NphcIX9SfQi6Km53c+t2rjWQ6GuYOnWMHm/OiuN4YvE8Q==
-    size: 151383140
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.13/Marchen-1.1.13-linux-arm64.AppImage
-sha512: YnBeUeEcY1S7VJvYUS+k7zejBiztpEpMYKBugTCgHSDHwzljK7AZtfh7zO1z7+xzUjTVENc1wLSz4wP3Bpdefw==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.AppImage
+    sha512: R2VEscSMB+9mV8RB3KtqFwiYhqFUZuAqYDQ5RbKNis406omB8WlXLTkcTHm05s1CRe9g8RDwN+bXklbMix6xGA==
+    size: 203550993
+    blockMapSize: 212061
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.deb
+    sha512: 6kg616Tg+NCZyl2K0MxDCrikM0AvHnPtLtTCEifUcB+eOJfNyx8s/F3PP5clKO6+xIsUS414D9ruu4yX48qw4g==
+    size: 154129660
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.AppImage
+sha512: R2VEscSMB+9mV8RB3KtqFwiYhqFUZuAqYDQ5RbKNis406omB8WlXLTkcTHm05s1CRe9g8RDwN+bXklbMix6xGA==
 releaseNotes: |
-  # Marchen 1.1.13
+  # Marchen 1.1.14
 
-  ## 打开失败
+  ## 音频
 
-  - 视频打不开时会说明原因（找不到文件、没有权限、还没下载完），并显示是哪个文件；失败页也能直接拖入其他视频。
-  - 网络视频链接打不开时，不再显示一长串内部错误。
+  - 支持 Dolby TrueHD 音轨。
+  - 默认音轨没有声音时，自动换到其他有声音的音轨，并给出提示。
+  - 切换音轨时如果新音轨加载失败，不再中断正在播放的声音。
 
-  ## 弹幕
+  ## 更新
 
-  - 修复调大弹幕字号后单行弹幕占两行、行距变大的问题。
-
-  ## 其他
-
-  - 「设置 → 关于」新增 QQ 交流群入口，可扫码或一键加群。
-  - 点击切回播放器窗口时，不再误触暂停或播放。
-  - 网页版：空白页新增「播放示例番剧」，没有视频也能先体验弹幕播放。
-  - 网页版：修复打开失败后点「重新选择视频」没有反应的问题。
-releaseDate: 2026-12-18T21:35:02.056Z
+  - Windows 更新改为只下载有变化的部分，下载量通常只有完整安装包的四分之一左右。
+  - Windows 与 Linux 改用新的更新线路，国内检查和下载更新更快；新线路连不上时自动改用 GitHub。
+releaseDate: 2026-12-19T15:12:56.236Z
