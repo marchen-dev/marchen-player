@@ -44,6 +44,17 @@ Mac 的显示版本仍是 `1.0.0-alpha.0`，内部 CFBundleVersion 为 `1.0.0a1`
 
 没有候选版本时 Mac 返回空 appcast，Windows 不生成虚构版本；Linux 是可选平台，渠道选中的版本缺少 Linux 元数据（如 Linux 恢复支持前的版本）时不生成该渠道的 Linux 文件，Linux 客户端把元数据 404 视为"已是最新"，mac / win 渠道照常发布；元数据存在但不完整或引用其他版本时整体拒绝发布。已有公开客户端所属渠道至少包含其自身版本。首个 Alpha Release 公开前固定源可能尚未创建，这是预期状态，不能当成生产更新已可用。
 
+### Windows / Linux 更新镜像（R2）
+
+大陆网络常连不上 `raw.githubusercontent.com`，GitHub Release 也慢。Windows 与 Linux AppImage 的客户端（1.1.14 起）先读 R2 镜像 `https://assets.suemor.cc/marchen/updates/`，检查或下载失败时切到上面的 GitHub 源重试一次（一次运行最多回退一次，用户取消不回退）。Mac 由 Sparkle 处理，只用 GitHub。
+
+- 目录与 GitHub 一一对应：渠道文件在 `windows/<渠道>/`、`linux/<渠道>/`，安装包在 `releases/<tag>/<文件名>`。路径保留版本号，Windows 差分按版本号替换推算旧 blockmap 时才找得到。
+- 同步由 `update-channels.yml` 在 GitHub 渠道源发布后执行 `scripts/desktop/mirror-channels.mjs`：复用 `buildChannelFeeds` 的输出，只把下载地址换成镜像（`update-mirror.mjs`）。先上传安装包与 blockmap（缓存一年、不可变，按渠道文件的大小与 sha512 校验），再补传每个渠道往前 3 个版本的 Windows blockmap，全部就位后才上传渠道文件（`no-cache`），最后是 `channels.json`；已有渠道只允许前进。deb 不进镜像（不在应用内安装），Linux 渠道文件里 deb 的地址保留 GitHub。
+- 中途失败时镜像仍是上一个完整版本，客户端照常可用；修好后用 workflow_dispatch 重跑。未配置 R2 变量时跳过同步，不影响 GitHub 渠道源。
+- 配置：Repository Secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`（R2 API 令牌，只授予 `assets` 桶的对象读写），Repository Variables `R2_ACCOUNT_ID` / `R2_BUCKET=assets`。本地预演（不写 R2）：`NODE_USE_ENV_PROXY=1 GH_TOKEN=$(gh auth token) R2_ACCOUNT_ID=x R2_ACCESS_KEY_ID=x R2_SECRET_ACCESS_KEY=x R2_BUCKET=assets node scripts/desktop/mirror-channels.mjs`。
+- Cloudflare 缓存：`marchen/updates/` 下的 `.yml` / `.json` 不能被长时间缓存（脚本已设 `no-cache`，缓存规则不要覆盖）；404 的边缘缓存时间要短，否则同步完成前被访问过的地址会一直返回 404。
+- 每个版本约 575 MB（Windows 安装包 + 两个 AppImage），旧版本暂不自动清理。手动清理时保留各渠道当前版本与最近几个版本的 blockmap。
+
 ### 安装包命名
 
 1.0.7 之后的安装包文件名带系统名，便于在 Release 页区分平台：`Marchen-<版本>-macos-arm64.{dmg,zip}`、`Marchen-<版本>-windows-x64-setup.exe`、`Marchen-<版本>-linux-{x86_64,arm64}.AppImage`、`Marchen-<版本>-linux-{amd64,arm64}.deb`（Linux 架构名沿用 AppImage / dpkg 习惯）。1.0.7 及更早的发行不带系统名（如 `Marchen-1.0.7-arm64.zip`）。命名集中在 `update-policy.ts` 的 `macArtifactNames` / `windowsSetupName` / `linuxArtifactNames`，须与 `electron-builder.yml` 的 `artifactName` 一致；渠道源与 Mac 差分基线读取历史发行时两种命名都识别，本次构建的校验只接受新命名。更新元数据（`latest.yml`、`latest-linux*.yml`、`appcast-macos-arm64.xml`）与 Sparkle 差分包名不变。

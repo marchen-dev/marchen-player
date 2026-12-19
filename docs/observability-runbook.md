@@ -106,6 +106,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 
 主进程不接 PostHog：检查、下载的结果记在更新状态的 `outcome` 里推给页面，由 `services/telemetry/updates.ts` 按编号去重后上报。Windows 与 Linux AppImage 走 electron-updater，三个事件都有；Mac 由 Sparkle 原生窗口处理，只有 `desktop_update_applied`。
 
+- 两个事件都带 `source`（最终使用的更新源：`mirror` 为 R2 镜像，`github`）与 `fell_back`（是否从镜像回退过）。镜像直接成功率 = `source = mirror` 的比例；回退救回率 = `fell_back = true` 且成功的比例。主进程日志里每次回退有一条 `updater / mirror_fallback`，带阶段与错误码。
 - `desktop_update_checked`：检查结束。`trigger` 为 `startup`（启动 10 秒后自动）或 `manual`（关于页、菜单）；`result` 为 `available` / `up_to_date` / `failed`。`error_code` 是 electron-updater 的 code、网络错误名（如 `ERR_CONNECTION_TIMED_OUT`）或 `http_<状态码>`，用来看大陆用户连不上 GitHub（渠道文件在 raw.githubusercontent.com）的比例。
 - `desktop_update_downloaded`：下载结束。`mode` 为 `differential`（按 blockmap 只下变化的块）或 `full`；`fallback_reason` 为尝试差分失败、退回完整下载的原因（`range_unsupported` 下载服务器不支持多段范围、`old_installer_missing` 没有缓存的旧安装包、`blockmap_missing` 等）；`downloaded_bytes` 为实际下载量，`file_size` 为完整安装包大小。
 - `desktop_update_applied`：更新后第一次启动，`from_version` → `to_version`，确认安装成功。
