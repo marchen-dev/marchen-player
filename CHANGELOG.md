@@ -1,6 +1,35 @@
 # CHANGELOG
 
 
+## [1.1.15](https://github.com/marchen-dev/marchen-player/compare/v1.1.14...v1.1.15) (2026-12-19)
+
+
+### Bug Fixes
+
+* **danmaku:** 保留原文并在上屏时应用繁简和翻译偏好 ([5267d3f](https://github.com/marchen-dev/marchen-player/commit/5267d3fdd7fe45ed6dd5b0da1d2c6c16b7620855))
+* **danmaku:** 暂停后方关联弹幕并优化轨道预排和小窗口布局 ([f79177c](https://github.com/marchen-dev/marchen-player/commit/f79177c9420d7ed8db86a641c5de00937abdc9fd))
+* **danmaku:** 缓冲时暂停弹幕并去重播放状态更新 ([1b31982](https://github.com/marchen-dev/marchen-player/commit/1b31982a8bb37a5cae985dffd17e5b47c7d9b091))
+* **player:** 限制音轨探测开销并在切换前校验音频数据 ([03102b7](https://github.com/marchen-dev/marchen-player/commit/03102b78d86607e62999e03ecef92953596b0194))
+* **player:** 音频首帧读取失败时释放未呈现的视频帧 ([d913555](https://github.com/marchen-dev/marchen-player/commit/d913555f9b4112152a0c5ce3ed0cd73b922ed778))
+* **player:** 兼容内核跳转、变速和切换音轨时保留画面，避免黑闪 ([9b7e8b0](https://github.com/marchen-dev/marchen-player/commit/9b7e8b053738dff802ac3947a13949a24544b5bf))
+* **player:** HEVC 视频在 WebCodecs 解码失败时自动回退到 WASM 软解 ([3033418](https://github.com/marchen-dev/marchen-player/commit/3033418239345576de5d7200199c45944e10c895))
+
+
+### Features
+
+* **site:** 接入 PostHog 并关联官网试玩与播放器事件 ([5d00b53](https://github.com/marchen-dev/marchen-player/commit/5d00b536e6a9866f4a6c4baa47b3b3539a0062c8))
+* **site:** 新增中英文官网、嵌入式示例播放与 R2 下载镜像 ([30b190b](https://github.com/marchen-dev/marchen-player/commit/30b190b8a13e48a2527a4bacfb3b35e39d4f7d34))
+* **web:** 示例番剧开播时并行加载 Web 专属弹幕快照 ([dfb77af](https://github.com/marchen-dev/marchen-player/commit/dfb77afddb0be3d0c7018425ebc2156d955ba310))
+
+
+### Performance Improvements
+
+* **danmaku:** 批量测量并复用布局缓存，补充浏览器性能基准 ([2b388ab](https://github.com/marchen-dev/marchen-player/commit/2b388ab2d629018ba264f72008a0fa9b1a9108bb))
+* **danmaku:** 复用排序键并跳过格式异常的弹幕 ([a6d085f](https://github.com/marchen-dev/marchen-player/commit/a6d085f6383236ce70bb7f7a49ebbc8a599de75f))
+* **player:** 升级 HEVC SIMD 软解并优化兼容内核预取与倍速切换 ([0025d48](https://github.com/marchen-dev/marchen-player/commit/0025d48f723cb007f6f0b625de32580407c5c975))
+* **player:** 兼容内核按媒体时间跳过过期视频帧并统计丢帧 ([b1d0677](https://github.com/marchen-dev/marchen-player/commit/b1d06770016f125fe3c6a738d2d16f30bbadb1bd))
+* **player:** 减少兼容内核逐帧播放调用并延后进度通知 ([2cd468b](https://github.com/marchen-dev/marchen-player/commit/2cd468bce0d57781b4fd0b9a4cec0e2fcc017ddb))
+
 ## [1.1.14](https://github.com/marchen-dev/marchen-player/compare/v1.1.13...v1.1.14) (2026-12-19)
 
 
