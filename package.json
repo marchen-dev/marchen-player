@@ -49,7 +49,7 @@
   "dependencies": {
     "@mediabunny/ac3": "1.66.8",
     "@mediabunny/dts": "1.66.8",
-    "@sentry/electron": "7.17.0",
+    "@sentry/electron": "8.5.0",
     "@soundtouchjs/audio-worklet": "2.1.1",
     "@suemor/libav-hevc": "0.1.1",
     "@tanstack/react-virtual": "^3.15.3",
