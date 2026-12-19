@@ -70,12 +70,13 @@ release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、d
 
 ## 官网和播放器分开发布
 
-| 入口 | 构建命令（仓库根目录） | 发布目录 |
-| --- | --- | --- |
-| 官网 `marchen.suemor.com` | `MARCHEN_DEPLOY_ENV=production pnpm build:site` | `out/site` |
-| 播放器 `marchen-play.suemor.com` | `pnpm build:web:release` | `out/web` |
+| 入口 | EdgeOne 项目根目录 | 构建命令 | 输出目录（相对项目根目录） |
+| --- | --- | --- | --- |
+| 官网 `marchen.suemor.com` | `apps/site` | `node scripts/build.mjs --edgeone` | `dist` |
+| 播放器 `marchen-play.suemor.com` | `./` | `npx --yes pnpm@11.24.0 run build:web:release` | `out/web` |
 
-- 根目录的 `edgeone.json` 只供播放器项目使用。官网应作为独立静态站点发布构建产物，避免继承播放器项目的构建命令、隔离头和 SPA 回退。保留官网的 `/index.html` 和 `/en/index.html` 两个入口，检查直接刷新和语言切换。预览构建直接运行 `pnpm build:site`，默认禁止索引。
+- 新建官网项目 `marchen-site`，导入同一个 GitHub 仓库的 `main` 分支，框架选择 Other，根目录指定 `apps/site`。该目录的 `edgeone.json` 在仓库根目录安装共享依赖，跳过 Electron 安装脚本，再从官网目录构建。仅在生产环境设 `MARCHEN_DEPLOY_ENV=production`，预览默认禁止索引。无需复制播放器的环境变量。
+- 根目录的 `edgeone.json` 只供播放器项目使用。检查官网日志应出现 `apps/site/dist/en/index.html`，若出现 `build:web:release`，先核对项目根目录。使用临时域名验证官网中英文页面与静态资源，不启用 SPA 回退。若平台无法访问上层工作区，仓库根目录本地执行 `MARCHEN_DEPLOY_ENV=production pnpm build:site`，可直接上传 `out/site` 内的静态文件。
 - 先验证播放器新域名的 HTTPS、两条 API 的预检及最终响应、翻译资源 HEAD 和 Range、示例视频播放与跳转，再切换官网域名。官网弹幕画布只使用预设弹幕。点击播放后由播放器 iframe 请求示例视频和真实弹幕。旧域名的历史与设置不迁移。
 - 官网客户端从更新镜像读取版本，失败时回退至构建版本。上线前核对下载链接、镜像跨域和 GitHub Release 产物。官网不需要播放器签名密钥。播放器项目必须配置 `VITE_SAMPLE_ASSETS_URL` 才能提供官网演示。
 

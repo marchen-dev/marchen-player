@@ -1,7 +1,8 @@
 /**
  * 官网正式构建：客户端打包 → 服务端渲染包 → 按语言预渲染出静态 HTML。
  *
- * 输出到 out/site：`/index.html`（简体中文）与 `/en/index.html`（English），
+ * 默认输出到 out/site，EdgeOne 以 apps/site 为根目录，输出到其下的 dist。
+ * `/index.html`（简体中文）与 `/en/index.html`（English），
  * 每页带各自的标题、描述、canonical 与 hreflang，搜索引擎拿到的是完整内容。
  * 服务端渲染包只在构建期使用，写到 out/site-ssr，不随站点发布。
  */
@@ -12,12 +13,14 @@ import { build } from 'vite'
 
 const SITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = resolve(SITE_ROOT, '../..')
-const OUT = join(REPO_ROOT, 'out/site')
+const OUT = process.argv.includes('--edgeone')
+  ? join(SITE_ROOT, 'dist')
+  : join(REPO_ROOT, 'out/site')
 const SSR_OUT = join(REPO_ROOT, 'out/site-ssr')
 const ORIGIN = 'https://marchen.suemor.com'
 const CONFIG = join(SITE_ROOT, 'vite.config.ts')
 
-await build({ configFile: CONFIG, logLevel: 'warn' })
+await build({ configFile: CONFIG, logLevel: 'warn', build: { outDir: OUT } })
 await build({
   configFile: CONFIG,
   logLevel: 'warn',

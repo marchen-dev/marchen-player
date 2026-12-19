@@ -1,0 +1,6 @@
+{
+  "nodeVersion": "24.5.0",
+  "installCommand": "cd ../.. && npx --yes pnpm@11.24.0 install --frozen-lockfile --ignore-scripts --prod=false",
+  "buildCommand": "node scripts/build.mjs --edgeone",
+  "outputDirectory": "dist"
+}
