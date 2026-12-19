@@ -18,13 +18,13 @@ jobs:
       MARCHEN_COMMIT: ${{ github.sha }}
       MARCHEN_DIST: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           lfs: true
       - run: git lfs checkout
-      - uses: pnpm/action-setup@v4.1.0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.x
           cache: pnpm
@@ -50,7 +50,7 @@ jobs:
           pnpm build:web
       - name: Verify Web bundle and Source Map removal
         run: node scripts/verify-observability-build.mjs --root out/web --target web --expected-release "$SENTRY_RELEASE" --expected-dist web --require-no-maps
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-dist
           path: out/web

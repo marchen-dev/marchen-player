@@ -32,12 +32,12 @@ jobs:
       MARCHEN_DIST: linux-${{ matrix.arch }}
       MARCHEN_ENVIRONMENT: preview
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
       - run: git lfs checkout
-      - uses: pnpm/action-setup@v4.1.0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.x
           cache: pnpm
@@ -65,14 +65,14 @@ jobs:
           node -e 'if (!JSON.parse(require("fs").readFileSync("marker.json")).ok) process.exit(1)'
       - name: Upload smoke test logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-logs-linux-${{ matrix.arch }}
           path: |
             ~/.config/Marchen/logs
             .tmp/smoke/marker.json
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: marchen-linux-${{ matrix.arch }}
           path: |

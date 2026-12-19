@@ -15,17 +15,17 @@ jobs:
         node-version: [24.x]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           lfs: true
       - name: Checkout LFS objects
         run: git lfs checkout
 
-      - uses: pnpm/action-setup@v4.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm

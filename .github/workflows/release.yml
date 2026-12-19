@@ -52,13 +52,13 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           lfs: true
       - run: git lfs checkout
-      - uses: pnpm/action-setup@v4.1.0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.x
           cache: pnpm
@@ -152,7 +152,7 @@ jobs:
 
       - name: Upload Linux smoke test logs
         if: failure() && matrix.builder_target == 'linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-logs-${{ matrix.dist }}
           path: |
@@ -164,7 +164,7 @@ jobs:
         shell: bash
         run: node scripts/verify-observability-build.mjs --root out --expected-release "$SENTRY_RELEASE" --expected-dist "$MARCHEN_DIST" --require-no-maps
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: electron-${{ matrix.dist }}
           path: |
@@ -192,16 +192,16 @@ jobs:
       SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.x
       - name: Resolve release name
         shell: bash
         run: echo "SENTRY_RELEASE=Marchen@$(node -p "require('./package.json').version")+$GITHUB_SHA" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: electron-*
           path: dist
@@ -212,7 +212,7 @@ jobs:
       # 下载地址只追加到 GitHub Release 正文；源文件同时是应用内更新说明，保持不含下载链接。
       - name: Append download links to release notes
         run: node scripts/desktop/release-body.mjs release-notes.md
-      - uses: pnpm/action-setup@v4.1.0
+      - uses: pnpm/action-setup@v6.1.1
       - name: Install release validation tools
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Validate release assets
@@ -237,7 +237,7 @@ jobs:
           fi
 
       - name: Stage complete GitHub release
-        uses: softprops/action-gh-release@v2.2.1
+        uses: softprops/action-gh-release@v3.0.6
         with:
           draft: true
           prerelease: ${{ steps.channel.outputs.prerelease == 'true' }}
