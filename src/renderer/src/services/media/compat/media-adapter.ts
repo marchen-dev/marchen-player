@@ -15,6 +15,7 @@ import { Subject } from 'rxjs'
 import { requireAudioData } from '../../player-runtime/audio-probe'
 import { closeAudioStretch, createAudioStretch } from './audio-stretch'
 import { CompatDecoderClient } from './client'
+import { firstFramePair } from './first-frame'
 
 type VideoReply = Extract<CompatReply, { type: 'video' }>
 type AudioReply = Extract<CompatReply, { type: 'audio' }>
@@ -363,10 +364,10 @@ export class CompatMediaAdapter implements MediaPort {
     const audioTrackId = this.requestedAudioTrackId
     await client.request({ type: 'seek', time, audioTrackId })
     if (epoch !== this.epoch) return
-    const [video, audio] = await Promise.all([
+    const [video, audio] = await firstFramePair(
       client.request({ type: 'video' }),
       this.hasAudio ? client.request({ type: 'audio' }) : undefined,
-    ])
+    )
     if (epoch !== this.epoch) {
       if (video.type === 'video') video.frame?.close()
       return
