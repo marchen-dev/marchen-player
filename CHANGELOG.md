@@ -1,6 +1,27 @@
 # CHANGELOG
 
 
+## [1.1.14](https://github.com/marchen-dev/marchen-player/compare/v1.1.13...v1.1.14) (2026-12-19)
+
+
+### Bug Fixes
+
+* **update:** Windows 差分更新关闭多段范围请求，不再每次下载完整安装包 ([a02e950](https://github.com/marchen-dev/marchen-player/commit/a02e95032498a551ac343479cf9617345ad67b4f))
+
+
+### Features
+
+* 右下角远程通知，内容由 PostHog flag 下发 ([974986d](https://github.com/marchen-dev/marchen-player/commit/974986d1aef8fe6d0a039ec70ad958aa57350478))
+* **player:** 兼容内核支持 Dolby TrueHD，默认音轨为空时自动换轨 ([39e8bda](https://github.com/marchen-dev/marchen-player/commit/39e8bdaeab8284a266d73c987e4edb49f7e208f5))
+* **telemetry:** 支持读取 PostHog flag 的 payload 作为远程配置 ([bcc68d4](https://github.com/marchen-dev/marchen-player/commit/bcc68d413580dbb95237a5b358908d7b6db23252))
+* **telemetry:** 桌面更新的检查、下载与安装埋点 ([004d924](https://github.com/marchen-dev/marchen-player/commit/004d92442bbf30733e04dba1d525fe596f3f2025))
+* **update:** Windows / Linux 先从 R2 镜像检查与下载更新，失败回退 GitHub ([0beee79](https://github.com/marchen-dev/marchen-player/commit/0beee79e7fef7c46ea4c46fa20c635bb8532127b))
+
+
+### Performance Improvements
+
+* **sample:** 示例视频的分段读取不带 If-Match，避免逐段跨域预检 ([2a4cdc4](https://github.com/marchen-dev/marchen-player/commit/2a4cdc4a02212ddb2e77c696340e308e9bb4b36b))
+
 ## [1.1.13](https://github.com/marchen-dev/marchen-player/compare/v1.1.12...v1.1.13) (2026-12-18)
 
 
