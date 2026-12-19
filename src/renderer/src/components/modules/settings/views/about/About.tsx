@@ -8,6 +8,7 @@ import { Button } from '@renderer/components/ui/button'
 import { ipcClient } from '@renderer/lib/client'
 import { formatBytes } from '@renderer/lib/format-bytes'
 import { cn, isWeb } from '@renderer/lib/utils'
+import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useMutation } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
@@ -99,6 +100,8 @@ export const AboutView = () => {
                 {update.phase === 'ready' && (
                   <Button
                     onClick={() => {
+                      // 点了安装但下次启动没有 desktop_update_applied，说明安装过程出了问题
+                      captureFeatureUsed('desktop_update', 'install_clicked', update.version)
                       void ipcClient?.app.installUpdate()
                     }}
                     size="sm"

@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from '@marchen/shared/types/update'
+import type { DesktopUpdateOutcome, DesktopUpdateState } from '@marchen/shared/types/update'
 import type { SparkleBridge } from '@marchen/sparkle-updater'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -12,6 +12,7 @@ import logger from 'electron-log'
 import updater from 'electron-updater'
 import { describeMainError, t } from './i18n'
 import { UpdateSaveBarrier } from './update-save'
+import { UpdateDownloadTracker, updateErrorCode } from './update-telemetry'
 import { isVersionUpgrade } from './update-version'
 import { parseReleaseNotes } from './utils'
 
@@ -25,6 +26,14 @@ let quitting = false
 let installing = false
 let checkPromise: Promise<unknown> | undefined
 let downloadPromise: Promise<unknown> | undefined
+/** 埋点：结果编号、当前检查与下载的起始时间和过程记录 */
+// 以启动时间起算：跨启动也单调递增，页面用它去重时不会把新结果误当成已上报
+let outcomeId = Date.now()
+/** 新版本完整安装包的大小，来自渠道文件 */
+let pendingFileSize: number | undefined
+let checkRun: { trigger: 'startup' | 'manual'; startedAt: number } | undefined
+let downloadRun:
+  { tracker: UpdateDownloadTracker; startedAt: number; fileSize?: number } | undefined
 let state: DesktopUpdateState = {
   revision: 0,
   phase: 'idle',
@@ -65,11 +74,78 @@ const publish = (patch: Partial<DesktopUpdateState>) => {
   state = { ...state, ...patch, revision: state.revision + 1 }
   getRendererHandlers()?.desktopUpdate.send(state)
 }
+type OutcomeInput = DesktopUpdateOutcome extends infer O
+  ? O extends DesktopUpdateOutcome
+    ? Omit<O, 'id'>
+    : never
+  : never
+/** 生成一次检查或下载的结果，调用方把它和状态变化一起推给页面上报 */
+const nextOutcome = (outcome: OutcomeInput): Pick<DesktopUpdateState, 'outcome'> => ({
+  outcome: { ...outcome, id: ++outcomeId } as DesktopUpdateOutcome,
+})
+/** 检查结束：有进行中的检查才记录，同一次检查只记一次 */
+const finishCheck = (
+  result: 'available' | 'up_to_date' | 'failed',
+  extra: { targetVersion?: string; errorCode?: string } = {},
+): Partial<DesktopUpdateState> => {
+  const run = checkRun
+  if (!run) return {}
+  checkRun = undefined
+  return nextOutcome({
+    kind: 'check',
+    trigger: run.trigger,
+    result,
+    durationMs: Date.now() - run.startedAt,
+    ...extra,
+  })
+}
+/** 下载结束：成功或失败各记一次，带上下载方式与实际下载量 */
+const finishDownload = (
+  result: 'success' | 'failed',
+  errorCode?: string,
+): Partial<DesktopUpdateState> => {
+  const run = downloadRun
+  if (!run || !state.version) return {}
+  downloadRun = undefined
+  return nextOutcome({
+    kind: 'download',
+    result,
+    durationMs: Date.now() - run.startedAt,
+    targetVersion: state.version,
+    mode: run.tracker.mode,
+    fallbackReason: run.tracker.fallbackReason,
+    downloadedBytes: run.tracker.transferred,
+    fileSize: run.fileSize,
+    errorCode,
+  })
+}
+/** 套在 electron-log 外面：照常写日志，同时让下载记录识别差分是否成功 */
+const updaterLogger = {
+  info: (...args: unknown[]) => {
+    logger.info?.(...args)
+    downloadRun?.tracker.observeLog('info', args)
+  },
+  warn: (...args: unknown[]) => {
+    logger.warn?.(...args)
+    downloadRun?.tracker.observeLog('warn', args)
+  },
+  error: (...args: unknown[]) => {
+    logger.error?.(...args)
+    downloadRun?.tracker.observeLog('error', args)
+  },
+  debug: (...args: unknown[]) => logger.debug?.(...args),
+}
 const fail = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
   writeLog({ lv: 'error', cat: 'updater', msg: 'update_failed', data: { message } })
+  const errorCode = updateErrorCode(error)
   // 日志里保留原始说明；显示给用户的（对话框与关于页）按当前界面语言
-  publish({ phase: 'error', error: describeMainError(error) })
+  publish({
+    phase: 'error',
+    error: describeMainError(error),
+    ...finishCheck('failed', { errorCode }),
+    ...finishDownload('failed', errorCode),
+  })
 }
 /**
  * Linux 恢复支持前的渠道版本没有 Linux 元数据，渠道源中对应文件不存在（404）。
@@ -81,7 +157,13 @@ const failOrUpToDate = (error: unknown) => {
     (error as { code?: unknown } | null)?.code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND'
   ) {
     writeLog({ lv: 'warn', cat: 'updater', msg: 'linux_channel_metadata_missing' })
-    publish({ phase: 'upToDate', version: undefined, notes: undefined, ...emptyProgress })
+    publish({
+      phase: 'upToDate',
+      version: undefined,
+      notes: undefined,
+      ...emptyProgress,
+      ...finishCheck('up_to_date'),
+    })
     return
   }
   fail(error)
@@ -198,7 +280,7 @@ export async function autoUpdateInit() {
     return
   }
   if (!usesElectronUpdater()) return
-  autoUpdater.logger = logger
+  autoUpdater.logger = updaterLogger
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
   let channel: ReturnType<typeof parseReleaseVersion>['channel']
@@ -224,7 +306,9 @@ export async function autoUpdateInit() {
   autoUpdater.on('error', failOrUpToDate)
   autoUpdater.on('checking-for-update', () => publish({ phase: 'checking', error: undefined }))
   autoUpdater.on('update-available', (info) => {
+    pendingFileSize = info.files?.[0]?.size
     publish({
+      ...finishCheck('available', { targetVersion: info.version }),
       phase: 'available',
       version: info.version,
       notes: parseReleaseNotes(info.releaseNotes),
@@ -234,25 +318,34 @@ export async function autoUpdateInit() {
     // deb（linux-manual）不能应用内替换，downloadDesktopUpdate 内部会直接跳过。
     void downloadDesktopUpdate()
   })
-  autoUpdater.on('update-not-available', () =>
-    publish({ phase: 'upToDate', version: undefined, notes: undefined, ...emptyProgress }),
-  )
-  autoUpdater.on('download-progress', (progress) =>
+  autoUpdater.on('update-not-available', () => {
+    publish({
+      phase: 'upToDate',
+      version: undefined,
+      notes: undefined,
+      ...emptyProgress,
+      ...finishCheck('up_to_date'),
+    })
+  })
+  autoUpdater.on('download-progress', (progress) => {
+    downloadRun?.tracker.observeProgress(progress.transferred)
     publish({
       phase: progress.percent >= 100 ? 'preparing' : 'downloading',
       percent: Math.min(100, Math.max(0, progress.percent)),
       transferred: progress.transferred,
       total: progress.total,
       bytesPerSecond: progress.bytesPerSecond,
-    }),
-  )
-  autoUpdater.on('update-downloaded', () => publish({ phase: 'ready', percent: 100 }))
+    })
+  })
+  autoUpdater.on('update-downloaded', () => {
+    publish({ phase: 'ready', percent: 100, ...finishDownload('success') })
+  })
   setTimeout(() => {
-    void checkForDesktopUpdates()
+    void checkForDesktopUpdates('startup')
   }, 10000).unref()
 }
 
-export async function checkForDesktopUpdates() {
+export async function checkForDesktopUpdates(trigger: 'startup' | 'manual' = 'manual') {
   if (!app.isPackaged) {
     publish({ phase: 'error', error: t('main:update.devMode') })
     return state
@@ -277,13 +370,15 @@ export async function checkForDesktopUpdates() {
     ['downloading', 'preparing', 'ready', 'installing'].includes(state.phase)
   )
     return state
-  if (!checkPromise)
+  if (!checkPromise) {
+    checkRun = { trigger, startedAt: Date.now() }
     checkPromise = autoUpdater
       .checkForUpdates()
       .catch(failOrUpToDate)
       .finally(() => {
         checkPromise = undefined
       })
+  }
   await checkPromise
   return state
 }
@@ -297,6 +392,11 @@ export async function downloadDesktopUpdate() {
     return state
   if (!downloadPromise) {
     publish({ ...emptyProgress, phase: 'downloading', percent: 0, error: undefined })
+    downloadRun = {
+      tracker: new UpdateDownloadTracker(),
+      startedAt: Date.now(),
+      fileSize: pendingFileSize,
+    }
     downloadPromise = autoUpdater
       .downloadUpdate()
       .catch(fail)
@@ -312,7 +412,8 @@ export async function installDesktopUpdate() {
   await prepareInstall(() => autoUpdater.quitAndInstall())
 }
 
-let installedNotice: Promise<{ version: string; notes: string } | null> | undefined
+let installedNotice:
+  Promise<{ version: string; previousVersion: string; notes: string } | null> | undefined
 let noticeConsumed = false
 export async function getInstalledUpdateNotice() {
   if (!app.isPackaged) return Promise.resolve(null)
@@ -333,7 +434,7 @@ export async function getInstalledUpdateNotice() {
     }
     await writeFile(path, JSON.stringify({ version: current }), 'utf8')
     return typeof previous === 'string' && isVersionUpgrade(previous, current)
-      ? { version: current, notes }
+      ? { version: current, previousVersion: previous, notes }
       : null
   })()
   const notice = await installedNotice

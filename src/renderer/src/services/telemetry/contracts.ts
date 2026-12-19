@@ -185,6 +185,34 @@ export interface TelemetryEventMap {
     watched_ms: number
   }
   /**
+   * 桌面端检查更新的结果（Windows / Linux，Mac 由 Sparkle 原生窗口处理不在此列）。
+   * 主进程记录结果随更新状态推给页面上报；error_code 为 electron-updater 的 code、
+   * 网络错误名（ERR_*）或 http_<状态码>
+   */
+  desktop_update_checked: {
+    trigger: 'startup' | 'manual'
+    result: 'available' | 'up_to_date' | 'failed'
+    duration_ms: number
+    target_version?: string
+    error_code?: string
+  }
+  /**
+   * 桌面端下载更新的结果。mode 为 differential（按 blockmap 只下载变化的块）或 full；
+   * fallback_reason 为尝试差分失败、退回完整下载的原因
+   */
+  desktop_update_downloaded: {
+    result: 'success' | 'failed'
+    duration_ms: number
+    target_version: string
+    mode: 'differential' | 'full'
+    fallback_reason?: string
+    downloaded_bytes?: number
+    file_size?: number
+    error_code?: string
+  }
+  /** 更新后第一次启动（所有桌面平台）：确认安装成功 */
+  desktop_update_applied: { from_version: string; to_version: string }
+  /**
    * 远程通知（PostHog flag `announcement` 下发）真正出现在屏幕上。
    * 同时给这个人设 `announcement_seen_<id>`，flag 的投放条件可以据此排除已经看过的人
    */

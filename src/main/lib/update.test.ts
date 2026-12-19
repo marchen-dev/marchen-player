@@ -165,6 +165,52 @@ describe('桌面更新服务', () => {
     expect(mocks.download).toHaveBeenCalledTimes(2)
     expect(mocks.install).not.toHaveBeenCalled()
   })
+  it('检查与下载的结果随状态推给页面，用于埋点', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'win32' })
+    const service = await import('./update')
+    await service.autoUpdateInit()
+    const { default: updater } = await import('electron-updater')
+    mocks.check.mockResolvedValue(undefined)
+    let finishDownload!: () => void
+    mocks.download.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishDownload = resolve
+      }),
+    )
+    const check = service.checkForDesktopUpdates()
+    mocks.events.get('update-available')!({
+      version: '0.2.0',
+      releaseNotes: '',
+      files: [{ size: 1000 }],
+    })
+    expect(service.getUpdateState().outcome).toMatchObject({
+      kind: 'check',
+      trigger: 'manual',
+      result: 'available',
+      targetVersion: '0.2.0',
+    })
+    await check
+    // 模拟 electron-updater 的日志：尝试差分，随后因下载服务器不支持多段范围退回完整下载
+    const log = updater.autoUpdater.logger as unknown as {
+      info: (...args: unknown[]) => void
+      error: (...args: unknown[]) => void
+    }
+    log.info('Download block maps (old: "a", new: b)')
+    log.error('Cannot download differentially, fallback to full download: HttpError: 501')
+    mocks.events.get('download-progress')!({ percent: 100, transferred: 1000, total: 1000 })
+    mocks.events.get('update-downloaded')!()
+    finishDownload()
+    expect(service.getUpdateState().outcome).toMatchObject({
+      kind: 'download',
+      result: 'success',
+      targetVersion: '0.2.0',
+      mode: 'full',
+      fallbackReason: 'range_unsupported',
+      downloadedBytes: 1000,
+      fileSize: 1000,
+    })
+  })
+
   it('linux AppImage 使用 Linux 渠道源，保存成功后应用内安装', async () => {
     vi.stubGlobal('process', {
       ...process,

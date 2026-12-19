@@ -12,6 +12,10 @@ import { DownloadObserver } from '@renderer/page/downloads/observer'
 import { RouteName } from '@renderer/router'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { preparePlayerUpdate } from '@renderer/services/player-runtime/update-preparation'
+import {
+  observeDesktopUpdate,
+  reportDesktopUpdateApplied,
+} from '@renderer/services/telemetry/updates'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -79,6 +83,7 @@ export const IpcListener = () => {
     void ipcClient?.app
       .getInstalledUpdate()
       .then((notice) => {
+        if (notice) reportDesktopUpdateApplied(notice.previousVersion, notice.version)
         if (notice)
           toast({
             title: t('app:update.updatedTitle', { version: notice.version }),
@@ -106,8 +111,13 @@ export const IpcListener = () => {
         if (!old || state.revision > old.revision) jotaiStore.set(desktopUpdateAtom, state)
       })
       .catch(console.error)
+    // 更新埋点：主进程把检查 / 下载结果随状态推过来，按编号去重后上报
+    const unsubscribeUpdate = jotaiStore.sub(desktopUpdateAtom, () =>
+      observeDesktopUpdate(jotaiStore.get(desktopUpdateAtom)),
+    )
     return () => {
       unlisten?.forEach((fn) => fn?.())
+      unsubscribeUpdate()
     }
   }, [showModal])
   return <DownloadObserver />
