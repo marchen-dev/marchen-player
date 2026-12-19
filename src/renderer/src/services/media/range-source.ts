@@ -1,10 +1,16 @@
 import type { SubtitleSource } from './subtitles/matroska'
 
-/** URL 来自平台授权租约；不接受服务端忽略 Range 后下载整部影片。 */
+/**
+ * URL 来自平台授权租约；不接受服务端忽略 Range 后下载整部影片。
+ *
+ * conditional 为 false 时分段请求不带 If-Match：只剩 Range（跨域安全请求头），浏览器不再为每段发预检。
+ * 用于内容不可变的公开地址（示例视频，带版本号的路径），文件被替换仍能由响应 ETag 的比对发现。
+ */
 export async function openRangeSource(
   url: string,
   signal?: AbortSignal,
   onProgress?: (received: number, total: number) => void,
+  { conditional = true }: { conditional?: boolean } = {},
 ): Promise<SubtitleSource> {
   const head = await fetch(url, { method: 'HEAD', signal })
   if (!head.ok) throw new Error(`媒体来源不可用（${head.status}）`)
@@ -30,7 +36,9 @@ export async function openRangeSource(
       if (start === end) return new Uint8Array()
       if (end - start > 32 * 1024 * 1024) throw new Error('单次读取超过预算')
       const response = await fetch(url, {
-        headers: { Range: `bytes=${start}-${end - 1}`, 'If-Match': etag },
+        headers: conditional
+          ? { Range: `bytes=${start}-${end - 1}`, 'If-Match': etag }
+          : { Range: `bytes=${start}-${end - 1}` },
         signal: combined,
       })
       if (

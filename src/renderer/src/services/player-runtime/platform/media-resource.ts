@@ -40,7 +40,8 @@ export async function openPlaybackResource(
     compatSource = { kind: 'url', url, remote: true }
   } else if (source.kind === 'sample') {
     // 示例视频：浏览器直接按 HTTPS 地址边下边播；分段读取（缩略图、诊断等）走同一地址的 Range 请求
-    const range = await openRangeSource(source.url, signal)
+    // 带版本号的不可变地址：不带 If-Match，避免每段都触发一次跨境回源的预检
+    const range = await openRangeSource(source.url, signal, undefined, { conditional: false })
     if (range.size !== source.size)
       throw new RemoteMediaError('changed', '示例视频内容与配置不一致')
     url = source.url
