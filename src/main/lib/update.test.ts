@@ -156,14 +156,51 @@ describe('桌面更新服务', () => {
     vi.stubGlobal('process', { ...process, platform: 'win32' })
     const service = await import('./update')
     await service.autoUpdateInit()
-    mocks.download.mockRejectedValueOnce(new Error('断网')).mockResolvedValueOnce([])
+    // 镜像下载失败 → 换 GitHub 重新检查并下载 → 仍失败才报错
+    mocks.check.mockImplementation(async () =>
+      mocks.events.get('update-available')!({ version: '0.2.0' }),
+    )
+    mocks.download
+      .mockRejectedValueOnce(new Error('断网'))
+      .mockRejectedValueOnce(new Error('断网'))
+      .mockResolvedValueOnce([])
     mocks.events.get('update-available')!({ version: '0.2.0' })
     await vi.waitFor(() =>
       expect(service.getUpdateState()).toMatchObject({ phase: 'error', error: '断网' }),
     )
+    expect(mocks.feed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: expect.stringContaining('raw.githubusercontent.com') }),
+    )
     await service.downloadDesktopUpdate()
-    expect(mocks.download).toHaveBeenCalledTimes(2)
+    expect(mocks.download).toHaveBeenCalledTimes(3)
     expect(mocks.install).not.toHaveBeenCalled()
+  })
+  it('先用 R2 镜像，检查失败时换 GitHub 再查一次，结果记录最终来源', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'win32' })
+    const service = await import('./update')
+    await service.autoUpdateInit()
+    expect(mocks.feed).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: expect.stringContaining('assets.suemor.cc/marchen/updates/'),
+      }),
+    )
+    mocks.check
+      .mockRejectedValueOnce(new Error('net::ERR_CONNECTION_TIMED_OUT'))
+      .mockImplementationOnce(async () => mocks.events.get('update-not-available')!())
+    await service.checkForDesktopUpdates()
+    expect(mocks.check).toHaveBeenCalledTimes(2)
+    expect(mocks.feed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: expect.stringContaining('raw.githubusercontent.com') }),
+    )
+    expect(service.getUpdateState()).toMatchObject({
+      phase: 'upToDate',
+      outcome: { kind: 'check', result: 'up_to_date', source: 'github', fellBack: true },
+    })
+    // 一次运行只回退一次：GitHub 也失败时直接报错，不再来回切换
+    mocks.check.mockRejectedValueOnce(new Error('断网'))
+    await service.checkForDesktopUpdates()
+    expect(mocks.check).toHaveBeenCalledTimes(3)
+    expect(service.getUpdateState().phase).toBe('error')
   })
   it('检查与下载的结果随状态推给页面，用于埋点', async () => {
     vi.stubGlobal('process', { ...process, platform: 'win32' })
@@ -267,12 +304,14 @@ describe('桌面更新服务', () => {
     })
     const service = await import('./update')
     await service.autoUpdateInit()
-    mocks.check.mockRejectedValueOnce(
+    // 镜像与 GitHub 都找不到渠道文件：镜像上可能只是同步遗漏，先回退 GitHub 确认
+    const missing = () =>
       Object.assign(new Error('Cannot find channel'), {
         code: 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND',
-      }),
-    )
+      })
+    mocks.check.mockRejectedValueOnce(missing()).mockRejectedValueOnce(missing())
     await service.checkForDesktopUpdates()
+    expect(mocks.check).toHaveBeenCalledTimes(2)
     expect(service.getUpdateState().phase).toBe(phase)
   })
   it('mac 原生安装请求在保存失败后保持运行，显式重试保存再恢复', async () => {

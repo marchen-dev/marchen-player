@@ -31,6 +31,8 @@ export const observeDesktopUpdate = (state: DesktopUpdateState | null | undefine
   }
   if (outcome.kind === 'check') {
     telemetry.capture('desktop_update_checked', {
+      source: outcome.source,
+      fell_back: outcome.fellBack,
       trigger: outcome.trigger,
       result: outcome.result,
       duration_ms: outcome.durationMs,
@@ -40,6 +42,8 @@ export const observeDesktopUpdate = (state: DesktopUpdateState | null | undefine
     return
   }
   telemetry.capture('desktop_update_downloaded', {
+    source: outcome.source,
+    fell_back: outcome.fellBack,
     result: outcome.result,
     duration_ms: outcome.durationMs,
     target_version: outcome.targetVersion,

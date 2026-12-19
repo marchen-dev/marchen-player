@@ -190,6 +190,9 @@ export interface TelemetryEventMap {
    * 网络错误名（ERR_*）或 http_<状态码>
    */
   desktop_update_checked: {
+    /** 最终使用的更新源：mirror（R2 镜像）或 github；fell_back 为是否从镜像回退过 */
+    source: 'mirror' | 'github'
+    fell_back: boolean
     trigger: 'startup' | 'manual'
     result: 'available' | 'up_to_date' | 'failed'
     duration_ms: number
@@ -201,6 +204,8 @@ export interface TelemetryEventMap {
    * fallback_reason 为尝试差分失败、退回完整下载的原因
    */
   desktop_update_downloaded: {
+    source: 'mirror' | 'github'
+    fell_back: boolean
     result: 'success' | 'failed'
     duration_ms: number
     target_version: string

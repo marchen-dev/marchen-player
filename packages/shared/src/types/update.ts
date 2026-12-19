@@ -16,6 +16,10 @@ export type DesktopUpdateOutcome =
   | {
       id: number
       kind: 'check'
+      /** 最终使用的更新源：mirror（R2 镜像）或 github */
+      source: 'mirror' | 'github'
+      /** 是否从镜像回退到了 GitHub */
+      fellBack: boolean
       /** startup：启动后自动检查；manual：关于页或菜单手动检查 */
       trigger: 'startup' | 'manual'
       result: 'available' | 'up_to_date' | 'failed'
@@ -26,6 +30,8 @@ export type DesktopUpdateOutcome =
   | {
       id: number
       kind: 'download'
+      source: 'mirror' | 'github'
+      fellBack: boolean
       result: 'success' | 'failed'
       durationMs: number
       targetVersion: string

@@ -1,4 +1,5 @@
 import type { DesktopUpdateOutcome, DesktopUpdateState } from '@marchen/shared/types/update'
+import type { UpdateChannel, UpdateSource } from '@marchen/shared/update-policy'
 import type { SparkleBridge } from '@marchen/sparkle-updater'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -31,6 +32,13 @@ let downloadPromise: Promise<unknown> | undefined
 let outcomeId = Date.now()
 /** 新版本完整安装包的大小，来自渠道文件 */
 let pendingFileSize: number | undefined
+/**
+ * 更新源：每次启动先用 R2 镜像（大陆也能连上），检查或下载失败时切到 GitHub 重试一次。
+ * 不记住上次的失败；一次运行最多回退一次，避免来回切换。Mac 由 Sparkle 处理，只用 GitHub。
+ */
+let releaseChannel: UpdateChannel = 'stable'
+let feedSource: UpdateSource = 'mirror'
+let fellBack = false
 let checkRun: { trigger: 'startup' | 'manual'; startedAt: number } | undefined
 let downloadRun:
   { tracker: UpdateDownloadTracker; startedAt: number; fileSize?: number } | undefined
@@ -93,6 +101,8 @@ const finishCheck = (
   checkRun = undefined
   return nextOutcome({
     kind: 'check',
+    source: feedSource,
+    fellBack,
     trigger: run.trigger,
     result,
     durationMs: Date.now() - run.startedAt,
@@ -109,6 +119,8 @@ const finishDownload = (
   downloadRun = undefined
   return nextOutcome({
     kind: 'download',
+    source: feedSource,
+    fellBack,
     result,
     durationMs: Date.now() - run.startedAt,
     targetVersion: state.version,
@@ -168,6 +180,44 @@ const failOrUpToDate = (error: unknown) => {
   }
   fail(error)
 }
+const applyFeedSource = (source: UpdateSource) => {
+  feedSource = source
+  autoUpdater.setFeedURL({
+    provider: 'generic',
+    url: updateFeedURL(state.platform === 'windows' ? 'windows' : 'linux', releaseChannel, source),
+    // GitHub Release 的下载服务器不支持一次请求多个范围（返回 501），不关掉的话差分下载每次都失败、
+    // 静默退回完整下载；内置的 GitHub provider 也是这样关的。R2 同样按单个范围请求。
+    useMultipleRangeRequest: false,
+  })
+}
+/** 用户取消不回退；其余失败（网络、HTTP、找不到渠道文件、校验不符）都换 GitHub 再试一次 */
+const canFallback = (error: unknown) =>
+  feedSource === 'mirror' &&
+  !fellBack &&
+  (error as { name?: unknown } | null)?.name !== 'CancellationError'
+const switchToGitHub = (stage: 'check' | 'download', error: unknown) => {
+  fellBack = true
+  writeLog({
+    lv: 'warn',
+    cat: 'updater',
+    msg: 'mirror_fallback',
+    data: { stage, code: updateErrorCode(error) },
+  })
+  applyFeedSource('github')
+}
+/**
+ * 检查一次；镜像失败时换 GitHub 再查。Linux 在镜像上找不到渠道文件可能只是同步遗漏，
+ * 也先回退到 GitHub 确认，GitHub 上也没有才按「已是最新」处理。
+ */
+const runCheck = (): Promise<unknown> =>
+  autoUpdater.checkForUpdates().catch((error) => {
+    if (canFallback(error)) {
+      switchToGitHub('check', error)
+      return runCheck()
+    }
+    failOrUpToDate(error)
+    return undefined
+  })
 export const getUpdateState = () => state
 export const acknowledgeUpdateSave = (id: string, success: boolean, message?: string) =>
   barrier.finish(id, success, message)
@@ -283,27 +333,24 @@ export async function autoUpdateInit() {
   autoUpdater.logger = updaterLogger
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
-  let channel: ReturnType<typeof parseReleaseVersion>['channel']
   try {
-    channel = parseReleaseVersion(app.getVersion()).channel
+    releaseChannel = parseReleaseVersion(app.getVersion()).channel
   } catch (error) {
     fail(error)
     return
   }
-  autoUpdater.setFeedURL({
-    provider: 'generic',
-    url: updateFeedURL(state.platform === 'windows' ? 'windows' : 'linux', channel),
-    // 安装包在 GitHub Release，下载服务器不支持一次请求多个范围（返回 501），
-    // 不关掉的话差分下载每次都失败、静默退回完整下载。内置的 GitHub provider 也是这样关的。
-    useMultipleRangeRequest: false,
-  })
-  autoUpdater.channel = channel === 'stable' ? 'latest' : channel
-  autoUpdater.allowPrerelease = channel !== 'stable'
+  applyFeedSource('mirror')
+  autoUpdater.channel = releaseChannel === 'stable' ? 'latest' : releaseChannel
+  autoUpdater.allowPrerelease = releaseChannel !== 'stable'
   // channel setter 会开启 allowDowngrade，必须在设置渠道后明确关闭。
   autoUpdater.allowDowngrade = false
   autoUpdater.forceDevUpdateConfig = false
   updaterConfigured = true
-  autoUpdater.on('error', failOrUpToDate)
+  // 检查与下载的失败由各自的 Promise 处理（含回退 GitHub），这里只兜底其他来源的错误，避免重复处理
+  autoUpdater.on('error', (error) => {
+    if (checkPromise || downloadPromise) return
+    failOrUpToDate(error)
+  })
   autoUpdater.on('checking-for-update', () => publish({ phase: 'checking', error: undefined }))
   autoUpdater.on('update-available', (info) => {
     pendingFileSize = info.files?.[0]?.size
@@ -372,12 +419,9 @@ export async function checkForDesktopUpdates(trigger: 'startup' | 'manual' = 'ma
     return state
   if (!checkPromise) {
     checkRun = { trigger, startedAt: Date.now() }
-    checkPromise = autoUpdater
-      .checkForUpdates()
-      .catch(failOrUpToDate)
-      .finally(() => {
-        checkPromise = undefined
-      })
+    checkPromise = runCheck().finally(() => {
+      checkPromise = undefined
+    })
   }
   await checkPromise
   return state
@@ -392,19 +436,38 @@ export async function downloadDesktopUpdate() {
     return state
   if (!downloadPromise) {
     publish({ ...emptyProgress, phase: 'downloading', percent: 0, error: undefined })
+    // 回退 GitHub 后的重下沿用同一条记录：耗时从第一次开始算，结果只报一次
     downloadRun = {
       tracker: new UpdateDownloadTracker(),
-      startedAt: Date.now(),
+      startedAt: downloadRun?.startedAt ?? Date.now(),
       fileSize: pendingFileSize,
     }
     downloadPromise = autoUpdater
       .downloadUpdate()
-      .catch(fail)
+      .then(() => false)
+      .catch((error) => {
+        if (canInstallInApp() && canFallback(error)) {
+          switchToGitHub('download', error)
+          return true
+        }
+        fail(error)
+        return false
+      })
       .finally(() => {
         downloadPromise = undefined
       })
   }
-  await downloadPromise
+  const retry = await downloadPromise
+  if (retry === true) {
+    // 下载地址来自渠道文件：换到 GitHub 后重新检查，发现新版本时会自动开始下载
+    checkPromise = runCheck().finally(() => {
+      checkPromise = undefined
+    })
+    await checkPromise
+    // GitHub 上没有可下载的新版本（极少见）时，结束这次下载记录
+    if (downloadRun && !downloadPromise && state.phase !== 'ready')
+      publish(finishDownload('failed', 'mirror_fallback_no_update'))
+  }
   return state
 }
 export async function installDesktopUpdate() {

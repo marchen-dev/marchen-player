@@ -29,6 +29,8 @@ describe('桌面更新埋点', () => {
     const checked = state({
       id: 10,
       kind: 'check',
+      source: 'mirror',
+      fellBack: false,
       trigger: 'startup',
       result: 'available',
       durationMs: 800,
@@ -38,6 +40,8 @@ describe('桌面更新埋点', () => {
     observeDesktopUpdate(checked)
     expect(capture).toHaveBeenCalledTimes(1)
     expect(capture).toHaveBeenCalledWith('desktop_update_checked', {
+      source: 'mirror',
+      fell_back: false,
       trigger: 'startup',
       result: 'available',
       duration_ms: 800,
@@ -49,6 +53,8 @@ describe('桌面更新埋点', () => {
       state({
         id: 11,
         kind: 'download',
+        source: 'github',
+        fellBack: true,
         result: 'success',
         durationMs: 30_000,
         targetVersion: '1.1.14',
@@ -59,7 +65,12 @@ describe('桌面更新埋点', () => {
     )
     expect(capture).toHaveBeenLastCalledWith(
       'desktop_update_downloaded',
-      expect.objectContaining({ mode: 'differential', downloaded_bytes: 41_000_000 }),
+      expect.objectContaining({
+        source: 'github',
+        fell_back: true,
+        mode: 'differential',
+        downloaded_bytes: 41_000_000,
+      }),
     )
   })
 
@@ -67,6 +78,8 @@ describe('桌面更新埋点', () => {
     const outcome = state({
       id: 20,
       kind: 'check',
+      source: 'mirror',
+      fellBack: false,
       trigger: 'manual',
       result: 'up_to_date',
       durationMs: 300,
