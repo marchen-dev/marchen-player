@@ -178,6 +178,7 @@ describe('桌面更新服务', () => {
     expect(mocks.feed).toHaveBeenCalledWith({
       provider: 'generic',
       url: expect.stringContaining('/linux/alpha/'),
+      useMultipleRangeRequest: false,
     })
     mocks.download.mockResolvedValueOnce([])
     mocks.events.get('update-available')!({ version: '1.0.0-alpha.1' })
@@ -303,6 +304,8 @@ describe('桌面更新服务', () => {
       expect(mocks.feed).toHaveBeenCalledWith({
         provider: 'generic',
         url: expect.stringContaining(`/windows/${channel}/`),
+        // GitHub Release 不支持一次请求多个范围，必须关掉，否则差分下载每次都退回完整下载
+        useMultipleRangeRequest: false,
       })
       const { default: updater } = await import('electron-updater')
       expect(updater.autoUpdater.allowDowngrade).toBe(false)

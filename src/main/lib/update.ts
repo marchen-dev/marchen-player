@@ -211,6 +211,9 @@ export async function autoUpdateInit() {
   autoUpdater.setFeedURL({
     provider: 'generic',
     url: updateFeedURL(state.platform === 'windows' ? 'windows' : 'linux', channel),
+    // 安装包在 GitHub Release，下载服务器不支持一次请求多个范围（返回 501），
+    // 不关掉的话差分下载每次都失败、静默退回完整下载。内置的 GitHub provider 也是这样关的。
+    useMultipleRangeRequest: false,
   })
   autoUpdater.channel = channel === 'stable' ? 'latest' : channel
   autoUpdater.allowPrerelease = channel !== 'stable'
