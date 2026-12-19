@@ -1,6 +1,7 @@
 import type { PromoOutcome, PromoTrigger } from '@renderer/services/sample/promo-policy'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
-import { matchToastOpenAtom } from '@renderer/atoms/player-toast'
+import { matchToastOpenAtom, samplePromoOpenAtom } from '@renderer/atoms/player-toast'
+import { jotaiStore } from '@renderer/atoms/store'
 import {
   Toast,
   ToastAction,
@@ -63,6 +64,11 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
   const [promo, setPromo] = useState<number | null>(null)
   const promoOpenRef = useRef(false)
   promoOpenRef.current = Boolean(promo)
+  // 对外公布下载提示是否在显示：远程通知与它共用位置，先让位
+  useEffect(() => {
+    jotaiStore.set(samplePromoOpenAtom, promo !== null)
+  }, [promo])
+  useEffect(() => () => jotaiStore.set(samplePromoOpenAtom, false), [])
   const startedAt = useRef(performance.now())
   const failedRef = useRef(false)
 

@@ -1,3 +1,5 @@
+import { desktopPromoOpenAtom } from '@renderer/atoms/player-toast'
+import { jotaiStore } from '@renderer/atoms/store'
 import { Button } from '@renderer/components/ui/button'
 import { DESKTOP_DOWNLOAD_URL } from '@renderer/constants'
 import { getStorageNS } from '@renderer/lib/ns'
@@ -57,6 +59,13 @@ export const DesktopPromo = () => {
     }, SHOW_DELAY_MS)
     return () => window.clearTimeout(timer)
   }, [idle, open])
+
+  // 对外公布卡片是否在显示：远程通知与它共用右下角，先让位
+  const visible = open && idle
+  useEffect(() => {
+    jotaiStore.set(desktopPromoOpenAtom, visible)
+  }, [visible])
+  useEffect(() => () => jotaiStore.set(desktopPromoOpenAtom, false), [])
 
   const close = (action: 'download' | 'dismiss') => {
     markSeen()

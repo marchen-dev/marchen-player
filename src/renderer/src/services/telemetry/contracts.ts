@@ -3,7 +3,11 @@ import type { SubtitleFailureDetail } from '@marchen/shared/media'
 import type { MediaSourceErrorCode, MediaSourceKind } from '@marchen/shared/media-sources'
 import type { ApiRequestResult, ApiRouteChange } from '@renderer/request/api-route-client'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
-import type { SubtitleFailureCode, SubtitleFailureStage, UnsupportedSubtitleCodec } from './subtitles'
+import type {
+  SubtitleFailureCode,
+  SubtitleFailureStage,
+  UnsupportedSubtitleCodec,
+} from './subtitles'
 
 export type TelemetryRuntime = 'main' | 'preload' | 'renderer'
 export type TelemetryTarget = 'electron' | 'web'
@@ -180,6 +184,26 @@ export interface TelemetryEventMap {
     milestone: '1m' | '5m' | '10m' | 'end'
     watched_ms: number
   }
+  /**
+   * 远程通知（PostHog flag `announcement` 下发）真正出现在屏幕上。
+   * 同时给这个人设 `announcement_seen_<id>`，flag 的投放条件可以据此排除已经看过的人
+   */
+  announcement_shown: {
+    announcement_id: string
+    /** 第几次显示 */
+    show_count: number
+    /** player：播放器内（毛玻璃）；app：其他页面 */
+    surface: 'player' | 'app'
+    $set: Record<string, boolean>
+  }
+  /** 点了通知的按钮或引导文字 */
+  announcement_clicked: {
+    announcement_id: string
+    element: 'action' | 'hint'
+    target_type: 'url' | 'settings'
+  }
+  /** 点了关闭 */
+  announcement_dismissed: { announcement_id: string }
   /** 看过示例后，同一次打开页面内导入了自己的视频 */
   sample_converted: { sample_id: string; watched_ms: number; source: string }
   danmaku_match_completed: {

@@ -2,6 +2,7 @@ import type { PlayerRotation } from './setting/PlayerSettingsPanel'
 import { isSampleKind } from '@marchen/shared/media'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
+import { PlayerAnnouncementHost } from '@renderer/components/modules/app/Announcement'
 import { mediaFrameQueue } from '@renderer/services/media/frame-queue'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
@@ -106,6 +107,7 @@ export const NativePlayer = () => {
     <PlayerShell rootRef={rootRef} title={title}>
       <PlayerPortalRoot>
         <MatchResultToast />
+        <PlayerAnnouncementHost />
         {!sessionReady && <PlayerWindowChrome onClose={() => getPlayerLoadingService().cancel()} />}
         <VideoSurface videoRef={setVideo} rotation={rotation} />
         <VideoSurface

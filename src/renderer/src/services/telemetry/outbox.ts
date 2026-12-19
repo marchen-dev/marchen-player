@@ -18,6 +18,8 @@ export const CRITICAL_TELEMETRY_EVENTS = new Set<TelemetryEventName>([
   'sample_load_failed',
   'sample_progress',
   'sample_converted',
+  'announcement_shown',
+  'announcement_clicked',
   'danmaku_match_completed',
   'danmaku_translation_assets_downloaded',
   'danmaku_translation_completed',
