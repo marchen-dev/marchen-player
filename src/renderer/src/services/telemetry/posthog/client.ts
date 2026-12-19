@@ -1,5 +1,5 @@
 import type { TelemetryClient } from '../contracts'
-import { configureFeatureFlagReader } from '../flags'
+import { configureFeatureFlagReader, configureRemoteConfigSource } from '../flags'
 import { createIndexedDbOutboxStorage, CRITICAL_TELEMETRY_EVENTS, TelemetryOutbox } from '../outbox'
 
 interface PostHogLike {
@@ -43,6 +43,7 @@ export const createPostHogTelemetryClient = (
       await outbox.clear()
       posthog.reset({ resetDeviceID: true })
       configureFeatureFlagReader()
+      configureRemoteConfigSource()
     },
   }
 }
