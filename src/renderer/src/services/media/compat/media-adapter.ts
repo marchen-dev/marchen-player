@@ -440,8 +440,9 @@ export class CompatMediaAdapter implements MediaPort {
             if (epoch === this.epoch) this.fail(error)
           })
     }
-    this.presentation.buffering = this.hasAudio && !this.audioEnded && time >= this.audioEnd
-    if (now - this.lastTimeEvent >= 250) {
+    const buffering = this.hasAudio && !this.audioEnded && time >= this.audioEnd
+    if (buffering !== this.presentation.buffering || now - this.lastTimeEvent >= 250) {
+      this.presentation.buffering = buffering
       this.emit('time-update')
       this.lastTimeEvent = now
     }

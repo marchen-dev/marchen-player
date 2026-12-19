@@ -16,6 +16,8 @@ const MEDIA_EVENT_TYPES = [
   'canplay',
   'play',
   'pause',
+  'waiting',
+  'playing',
   'timeupdate',
   'seeking',
   'seeked',
@@ -231,6 +233,9 @@ export class HtmlVideoMediaAdapter implements MediaPort {
         return { type: 'play', sessionId, snapshot: this.getSnapshot() }
       case 'pause':
         return { type: 'pause', sessionId, snapshot: this.getSnapshot() }
+      // 缓冲边界立即刷新 presentation，保留会话原先的播放意图。
+      case 'waiting':
+      case 'playing':
       case 'timeupdate':
         return { type: 'time-update', sessionId, snapshot: this.getSnapshot() }
       case 'seeking':

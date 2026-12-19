@@ -11,11 +11,20 @@ export const bindDanmakuPlayback = (
   runtime: {
     readonly state: PlaybackState
     readonly clock?: PlaybackClock
+    readonly presentation?: { buffering?: boolean }
     subscribe: (listener: () => void) => () => void
   },
   renderer: DanmakuPlaybackTarget,
 ): (() => void) => {
   let seeking = false
+  let rate: number | undefined
+  let playing: boolean | undefined
+  const setPlaying = (next: boolean) => {
+    if (playing === next) return
+    playing = next
+    if (next) renderer.play()
+    else renderer.pause()
+  }
   const initial = runtime.state
   let sourceId = 'source' in initial ? initial.source?.id : undefined
   const update = () => {
@@ -25,11 +34,12 @@ export const bindDanmakuPlayback = (
     sourceId = nextSourceId
     if (sourceChanged) {
       seeking = false
+      playing = false
       renderer.reset()
     }
     // 兼容内核换 transport 的 load-start 不应取消同一媒体正在进行的 seek。
     if (seeking && state.status === 'loading' && !sourceChanged) {
-      renderer.pause()
+      setPlaying(false)
       return
     }
     if (
@@ -39,22 +49,25 @@ export const bindDanmakuPlayback = (
       state.status === 'ended'
     ) {
       seeking = false
+      playing = false
       if (!sourceChanged) renderer.reset()
       return
     }
-    renderer.setRate(state.rate)
+    if (rate !== state.rate) {
+      rate = state.rate
+      renderer.setRate(rate)
+    }
     if (state.status === 'seeking') {
       seeking = true
-      renderer.pause()
+      setPlaying(false)
       renderer.seek(state.targetTime)
       return
     }
     if (seeking && runtime.clock?.snapshot().seeking) {
-      renderer.pause()
+      setPlaying(false)
       return
     }
-    if (state.status === 'playing') renderer.play()
-    else renderer.pause()
+    setPlaying(state.status === 'playing' && !runtime.presentation?.buffering)
     if (seeking) {
       seeking = false
       renderer.restoreAfterSeek(state.currentTime)

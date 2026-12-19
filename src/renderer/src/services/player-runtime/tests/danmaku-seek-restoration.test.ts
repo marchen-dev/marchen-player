@@ -79,7 +79,9 @@ describe('同步播放状态衔接', () => {
   const setupBinding = () => {
     let state: PlaybackState = { status: 'paused', ...timed }
     const listeners = new Set<() => void>()
+    const presentation = { buffering: false }
     const runtime = {
+      presentation,
       get state() {
         return state
       },
@@ -101,6 +103,7 @@ describe('同步播放状态衔接', () => {
     const dispose = bindDanmakuPlayback(runtime, renderer)
     return {
       renderer,
+      presentation,
       dispose,
       emit: (next: PlaybackState) => {
         state = next
@@ -108,6 +111,25 @@ describe('同步播放状态衔接', () => {
       },
     }
   }
+  it('播放进度更新不重播动画，缓冲只冻结一次，结束后恢复一次', () => {
+    const { renderer, presentation, emit } = setupBinding()
+    renderer.pause.mockClear()
+    const playing = { ...timed, status: 'playing' as const }
+    emit(playing)
+    emit({ ...playing, currentTime: 114 })
+    presentation.buffering = true
+    emit(playing)
+    emit(playing)
+    expect(renderer.pause).toHaveBeenCalledTimes(1)
+    expect(renderer.play).toHaveBeenCalledTimes(1)
+    presentation.buffering = false
+    emit(playing)
+    emit(playing)
+    expect(renderer.play).toHaveBeenCalledTimes(2)
+    expect(renderer.setRate).toHaveBeenCalledTimes(1)
+    expect(renderer.restoreAfterSeek).not.toHaveBeenCalled()
+  })
+
   it('同一任务内 seeking→paused 也恢复最终落点，保留暂停和倍速', () => {
     const { renderer, emit } = setupBinding()
     emit({
