@@ -191,7 +191,7 @@ Web 所在的正式、预览及开发 Origin 需由 API 服务允许 CORS，JSON
 ### 其他
 
 - **自定义协议**：`marchen://`，固定应用 origin 为 `marchen://app`，媒体采用可撤销的不透明租约；逻辑在 `src/main/lib/media-protocol.ts`，常量在 `@marchen/shared/constants/protocol.ts`
-- **播放器**：HTML5 Video + `@marchen/playback-core` + `@marchen/danmaku-engine` + `@jellyfin/libass-wasm`（ASS/SSA）；兼容内核使用 MediaBunny、WebCodecs、`@suemor/libav-hevc@0.1.1` 和官方 AC-3 / E-AC-3 / DTS 扩展；兼容画面唯一经 VideoFramePresenter → MediaStream → 静音 video 输出，音频继续 Web Audio / SoundTouch；Canvas 仅用于预览 / 缩略图 / 字幕；没有 Node FFmpeg / HLS 或主画面 Canvas 播放回退
+- **播放器**：HTML5 Video + `@marchen/playback-core` + `@marchen/danmaku-engine` + `@jellyfin/libass-wasm`（ASS/SSA）；兼容内核使用 MediaBunny、WebCodecs、`@suemor/libav-hevc@0.1.1` 和官方 AC-3 / E-AC-3 / DTS / Dolby TrueHD 扩展；兼容画面唯一经 VideoFramePresenter → MediaStream → 静音 video 输出，音频继续 Web Audio / SoundTouch；Canvas 仅用于预览 / 缩略图 / 字幕；没有 Node FFmpeg / HLS 或主画面 Canvas 播放回退
 - **UI**：shadcn/ui (Radix) + Tailwind 4 + next-themes，图标 `icon-[mingcute--xxx]`，动画 framer-motion（LazyMotion），模态框 ModalStackProvider
 - **路由**：React Router 8，通过 `createHashRouter` 创建 Hash 路由；`router/router.tsx` 定义 `/player`、`/library`（影视库）、`/media-sources`（媒体源，当前来源放在 `?source=<id>` 以保持侧栏高亮）、`/downloads`（下载）。影视库、媒体源与下载仅 Electron 展示，Web 访问对应地址时重定向到 `/player`。侧边栏由 `siderbarRoutes` 渲染，默认重定向 `/player`
 - **平台判断**：`isWeb = !window.electron`，见 `src/renderer/src/lib/utils.ts`

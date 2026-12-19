@@ -1,9 +1,8 @@
-import type { AudioSample, VideoSample } from 'mediabunny'
+import type { InputAudioTrack, VideoSample } from 'mediabunny'
 import type { HevcDiagnostics } from '../hevc-decoder'
 import type { CompatReply, CompatRequest } from './protocol'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
-import { registerAc3Decoder } from '@mediabunny/ac3'
-import { registerDtsDecoder } from '@mediabunny/dts'
+import { findAudioFallback } from '@renderer/services/player-runtime/audio-preference'
 import { defaultAudioTrackLabel } from '@renderer/services/player-runtime/audio-track-label'
 import {
   ALL_FORMATS,
@@ -17,14 +16,13 @@ import {
 import { DecodeRate, observeVideoDecoder } from '../decode-rate'
 import { createHevcDecoder } from '../hevc-decoder'
 import { openRangeSource } from '../range-source'
+import { audioBlocks } from './audio-blocks'
 
-registerAc3Decoder()
-registerDtsDecoder()
 let input: Input | undefined
 let videoSink: VideoSampleSink | undefined
-let audioSink: AudioSampleSink | undefined
+let audioSink: ReturnType<typeof audioSource> | undefined
 let video: AsyncIterator<VideoSample> | undefined
-let audio: AsyncIterator<AudioSample> | undefined
+let audio: ReturnType<typeof audioBlocks> | undefined
 let generation = 0
 let diagnostics: HevcDiagnostics | undefined
 let positioning = Promise.resolve()
@@ -50,6 +48,31 @@ setInterval(() => {
   })
 }, 250)
 
+// 扩展内嵌 WASM，按选中的编码加载。模块由 Worker 缓存，上游注册函数可重复调用。
+async function loadAudioDecoder(codec: string | null) {
+  if (codec === 'ac3' || codec === 'eac3') {
+    const { registerAc3Decoder } = await import('@mediabunny/ac3')
+    registerAc3Decoder()
+  } else if (codec === 'dts') {
+    const { registerDtsDecoder } = await import('@mediabunny/dts')
+    registerDtsDecoder()
+  } else if (codec === 'truehd') {
+    const { registerTrueHdDecoder } = await import('@mediabunny/truehd')
+    registerTrueHdDecoder()
+  }
+}
+
+async function prepareAudioDecoder(track: InputAudioTrack) {
+  const codec = await track.getCodec()
+  await loadAudioDecoder(codec)
+  return audioSource(track, codec === 'truehd')
+}
+
+function audioSource(track: InputAudioTrack, trueHd: boolean) {
+  const sink = new AudioSampleSink(track)
+  return (time: number) => audioBlocks(sink.samples(time), trueHd)
+}
+
 function seek(time: number, token: number) {
   const next = positioning
     .catch(() => {})
@@ -64,7 +87,7 @@ function seek(time: number, token: number) {
       decodeRate.reset()
       decodedFrames = 0
       video = videoSink?.samples(time)
-      audio = audioSink?.samples(time)
+      audio = audioSink?.(time)
     })
   positioning = next
   return next
@@ -108,7 +131,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       input = new Input({ formats: ALL_FORMATS, source })
       const videoTrack = await input.getPrimaryVideoTrack()
       const audioTracks = request.videoOnly ? [] : await input.getAudioTracks()
-      const audioTrack = request.videoOnly
+      let audioTrack = request.videoOnly
         ? undefined
         : request.audioTrackId === undefined
           ? await input.getPrimaryAudioTrack()
@@ -138,40 +161,50 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
           }),
         )
       }
+      // 复用计算播放起点本来就需要的首包时间戳，不为检查空轨重复读取媒体。
+      const tracks = (await input.getTracks()).filter(
+        (track) => track.isVideoTrack() || track.isAudioTrack(),
+      )
+      const starts = new Map(
+        await Promise.all(
+          tracks.map(async (track) => [track.id, await track.getFirstTimestampOrNull()] as const),
+        ),
+      )
+      const first = Math.min(...Array.from(starts.values(), (time) => time ?? Infinity))
+      const descriptions = await Promise.all(
+        audioTracks.map(async (track) => ({
+          id: track.id,
+          label: (await track.getName()) || defaultAudioTrackLabel(track.number),
+          language: await track.getLanguageCode(),
+          codec: await track.getCodec(),
+          channels: await track.getNumberOfChannels(),
+          default: (await track.getDisposition()).default,
+        })),
+      )
+      const fallback = await findAudioFallback(descriptions, audioTrack?.id, async (id) =>
+        starts.get(id),
+      )
+      if (fallback !== undefined) audioTrack = audioTracks.find((track) => track.id === fallback)
       selectedAudioTrackId = audioTrack?.id
       videoSink = new VideoSampleSink(videoTrack)
-      audioSink = audioTrack ? new AudioSampleSink(audioTrack) : undefined
+      audioSink = audioTrack ? await prepareAudioDecoder(audioTrack) : undefined
       send({
         ...token,
         type: 'ready',
-        // 保留容器时间坐标；只跳过所有音视频轨之前的空区间，不重写字幕时间。
-        startTime: Math.max(
-          0,
-          await input.getFirstTimestamp(
-            (await input.getTracks()).filter(
-              (track) => track.isVideoTrack() || track.isAudioTrack(),
-            ),
-          ),
-        ),
+        startTime: Number.isFinite(first) ? Math.max(0, first) : 0,
         duration: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()),
         width: await videoTrack.getDisplayWidth(),
         height: await videoTrack.getDisplayHeight(),
         videoCodec: await videoTrack.getCodec(),
         hasAudio: Boolean(audioTrack),
         selectedAudioTrackId,
-        audioTracks: await Promise.all(
-          audioTracks.map(async (track) => ({
-            id: track.id,
-            label: (await track.getName()) || defaultAudioTrackLabel(track.number),
-            language: await track.getLanguageCode(),
-            codec: await track.getCodec(),
-            channels: await track.getNumberOfChannels(),
-            default: (await track.getDisposition()).default,
-          })),
-        ),
+        audioTracks: descriptions,
         backend: software ? 'hevc-wasm' : 'webcodecs',
         threads: software ? threads : 0,
       })
+    } else if (request.type === 'prepare-audio') {
+      await loadAudioDecoder(request.codec)
+      send({ ...token, type: 'audio-prepared' })
     } else if (request.type === 'seek') {
       generation = request.generation
       collectingDecodeRate = false
@@ -180,8 +213,9 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
           (track) => track.id === request.audioTrackId,
         )
         if (!track) throw new Error('指定音轨不存在')
+        const source = await prepareAudioDecoder(track)
         if (generation !== request.generation) return
-        audioSink = new AudioSampleSink(track)
+        audioSink = source
         selectedAudioTrackId = track.id
       }
       if (generation !== request.generation) return
@@ -218,35 +252,16 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         sample.close()
       }
     } else if (request.type === 'audio') {
-      const sample = (await audio?.next())?.value
-      if (generation !== request.generation) {
-        sample?.close()
-        return
-      }
-      if (!sample) {
+      const block = (await audio?.next())?.value
+      if (generation !== request.generation) return
+      if (!block) {
         send({ ...token, type: 'audio', planes: [], sampleRate: 0, timestamp: 0, duration: 0 })
         return
       }
-      try {
-        const planes = Array.from({ length: sample.numberOfChannels }, (_, planeIndex) => {
-          const plane = new Float32Array(sample.numberOfFrames)
-          sample.copyTo(plane, { format: 'f32-planar', planeIndex })
-          return plane
-        })
-        send(
-          {
-            ...token,
-            type: 'audio',
-            planes,
-            sampleRate: sample.sampleRate,
-            timestamp: sample.timestamp,
-            duration: sample.duration,
-          },
-          planes.map((p) => p.buffer),
-        )
-      } finally {
-        sample.close()
-      }
+      send(
+        { ...token, type: 'audio', ...block },
+        block.planes.map((plane) => plane.buffer),
+      )
     }
   } catch (error) {
     send({

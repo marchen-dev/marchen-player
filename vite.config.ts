@@ -47,8 +47,15 @@ const vite = ({ mode }: { mode: string }) => {
     },
     root: ROOT,
     envDir: resolve(__dirname, '.'),
+    worker: { format: 'es' },
     optimizeDeps: {
-      include: ['mediabunny', '@mediabunny/ac3', '@mediabunny/dts', '@soundtouchjs/audio-worklet'],
+      include: [
+        'mediabunny',
+        '@mediabunny/ac3',
+        '@mediabunny/dts',
+        '@mediabunny/truehd',
+        '@soundtouchjs/audio-worklet',
+      ],
     },
     resolve: {
       alias: {
@@ -90,6 +97,14 @@ const vite = ({ mode }: { mode: string }) => {
       react(),
       viteStaticCopy({
         targets: [
+          {
+            src: [
+              '../../node_modules/@mediabunny/truehd/LICENSE',
+              '../../node_modules/@mediabunny/truehd/licenses/ffmpeg',
+            ],
+            dest: 'licenses/truehd',
+            rename: { stripBase: true },
+          },
           {
             src: '../../node_modules/@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.wasm',
             dest: 'assets',

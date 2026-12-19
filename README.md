@@ -34,7 +34,7 @@
 
 - 支持本地视频和 HTTP/HTTPS 直链，MP4、MKV 等常见格式
 - 双播放内核：原生播放不了时，自动切换到基于 WebCodecs + WebAssembly 的兼容内核，在 Worker 中解码不卡界面
-- HEVC 无硬解时自动改用多线程软解，AC-3 / E-AC-3 / DTS 音频由 WebAssembly 解码
+- HEVC 无硬解时自动改用多线程软解，AC-3 / E-AC-3 / DTS / Dolby TrueHD 音频由 WebAssembly 解码
 - 支持内嵌字幕和外挂 ASS / SSA / SRT / VTT
 
 ### 媒体源

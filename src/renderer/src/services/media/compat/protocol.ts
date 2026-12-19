@@ -12,6 +12,7 @@ export type CompatRequest = { id: number; generation: number } & (
       videoOnly?: boolean
       audioTrackId?: number
     }
+  | { type: 'prepare-audio'; codec: string | null }
   | { type: 'seek'; time: number; audioTrackId?: number }
   | { type: 'video' }
   | { type: 'audio' }
@@ -46,6 +47,7 @@ export type CompatReply = { id: number; generation: number } & (
       timestamp: number
       duration: number
     }
+  | { type: 'audio-prepared' }
   | { type: 'seeked' }
   | { type: 'error'; message: string; network?: boolean }
 )

@@ -52,6 +52,7 @@ export default defineConfig(({ mode }) => {
           'mediabunny',
           '@mediabunny/ac3',
           '@mediabunny/dts',
+          '@mediabunny/truehd',
           '@soundtouchjs/audio-worklet',
         ],
       },
@@ -73,11 +74,13 @@ export default defineConfig(({ mode }) => {
       define: telemetryDefine,
     },
     renderer: {
+      worker: { format: 'es' },
       optimizeDeps: {
         include: [
           'mediabunny',
           '@mediabunny/ac3',
           '@mediabunny/dts',
+          '@mediabunny/truehd',
           '@soundtouchjs/audio-worklet',
         ],
       },
@@ -97,6 +100,14 @@ export default defineConfig(({ mode }) => {
         react(),
         viteStaticCopy({
           targets: [
+            {
+              src: [
+                '../../node_modules/@mediabunny/truehd/LICENSE',
+                '../../node_modules/@mediabunny/truehd/licenses/ffmpeg',
+              ],
+              dest: 'licenses/truehd',
+              rename: { stripBase: true },
+            },
             {
               src: '../../node_modules/@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.wasm',
               dest: 'assets',

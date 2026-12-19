@@ -34,7 +34,7 @@
 
 - Plays local videos and HTTP/HTTPS direct links in common formats such as MP4 and MKV
 - Dual playback engines: when the native engine can't play a file, it switches to a compatibility engine built on WebCodecs + WebAssembly, decoding in a Worker so the UI stays responsive
-- Falls back to multi-threaded software decoding when HEVC hardware decoding is unavailable; AC-3 / E-AC-3 / DTS audio is decoded via WebAssembly
+- Falls back to multi-threaded software decoding when HEVC hardware decoding is unavailable; AC-3 / E-AC-3 / DTS / Dolby TrueHD audio is decoded via WebAssembly
 - Embedded subtitles and external ASS / SSA / SRT / VTT
 
 ### Media Sources

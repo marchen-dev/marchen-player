@@ -53,6 +53,7 @@ export class CompatMediaAdapter implements MediaPort {
   private audioTracks: MediaAudioTrack[] = []
   private selectedAudioTrackId?: number
   private requestedAudioTrackId?: number
+  private audioSelection = 0
   private hasAudio = false
   private startTime = 0
   private audioEnded = false
@@ -166,8 +167,15 @@ export class CompatMediaAdapter implements MediaPort {
     return { tracks: this.audioTracks, selectedId: this.selectedAudioTrackId }
   }
   async selectAudioTrack(id: number) {
-    if (!this.audioTracks.some((track) => track.id === id)) throw new Error('指定音轨不存在')
+    const track = this.audioTracks.find((item) => item.id === id)
+    const client = this.client
+    if (!track || !client) throw new Error('指定音轨不存在')
+    const selection = ++this.audioSelection
     if (id === this.requestedAudioTrackId) return this.ready
+    // 资源加载成功前不停止原音轨，也不冻结播放时钟。
+    await client.request({ type: 'prepare-audio', codec: track.codec })
+    if (selection !== this.audioSelection || client !== this.client)
+      throw new DOMException('音轨切换已取消', 'AbortError')
     this.requestedAudioTrackId = id
     this.seek(this.getSnapshot().currentTime)
     await this.ready

@@ -20,6 +20,7 @@ import { VideoFramePresenter } from '../media/compat/video-frame-presenter'
 import { HtmlVideoMediaAdapter } from './adapters'
 import { DualMediaAdapter } from './adapters/dual-media-adapter'
 import { restoreAudioPreference } from './audio-preference'
+import { probeNativeAudioFallback } from './audio-probe'
 import { defaultAudioTrackLabel } from './audio-track-label'
 import { waitForBrowserFirstFrame } from './browser-playback-readiness'
 import { getCompatSupport } from './compat-support'
@@ -214,12 +215,20 @@ export const useNativePlayerRuntime = (
         if (token !== generation) throw new DOMException('内核切换已取消', 'AbortError')
         if (runtime.presentation)
           observer.completeEnginePrepare(attemptId, runtime.presentation, reason)
-        if (engine === 'compat')
-          notify(
-            reason === 'native-incompatible' || reason === 'preference'
-              ? t('player:engine.usingCompat')
-              : t('player:engine.switchedToCompat'),
-          )
+        if (engine === 'compat') {
+          const selected = current.adapter.getAudioTracks().selectedId
+          // 自动回退仅限本次会话，不能把回退结果写成用户的手动偏好。
+          if (selected !== undefined && selected !== current.audioTrackId) {
+            current.audioTrackId = selected
+            notify(t('player:audio.emptyFallback'))
+          } else {
+            notify(
+              reason === 'native-incompatible' || reason === 'preference'
+                ? t('player:engine.usingCompat')
+                : t('player:engine.switchedToCompat'),
+            )
+          }
+        }
       } catch (error) {
         if (signal.aborted || token !== generation)
           throw new DOMException('内核切换已取消', 'AbortError')
@@ -393,16 +402,23 @@ export const useNativePlayerRuntime = (
         if (!track) throw new Error('音轨已变化或不存在')
         if (actual === 'native' && preference === 'native')
           throw new Error('H5 内核无法切换音轨，请先将播放内核设为自动或兼容')
-        const previousAudioTrackId = current.audioTrackId
+        const previousAudioTrackId =
+          current.adapter.getAudioTracks().selectedId ?? current.audioTrackId
         const from = actual
+        const restore = { ...runtime.clock.snapshot() }
         current.audioTrackId = id
         try {
           if (actual === 'compat') await current.adapter.selectAudioTrack(id)
-          else await activate('compat', { ...runtime.clock.snapshot() }, 'audio-track')
+          else await activate('compat', restore, 'audio-track')
         } catch (error) {
           if (!controller.signal.aborted && selection === audioSelection) {
             current.audioTrackId = previousAudioTrackId
-            if (from !== 'compat')
+            if (from !== 'compat') {
+              if (
+                actual === 'compat' &&
+                !(error instanceof DOMException && error.name === 'AbortError')
+              )
+                await activate(from, restore, 'restore')
               observer.engineChanged({
                 from,
                 to: 'compat',
@@ -410,6 +426,7 @@ export const useNativePlayerRuntime = (
                 result: 'failed',
                 committed_preference: preference,
               })
+            }
           }
           throw error
         }
@@ -423,7 +440,7 @@ export const useNativePlayerRuntime = (
             result: 'success',
             committed_preference: preference,
           })
-        await db.history.update(media.hash, { audioTrack: track })
+        if (current.audioTrackId === id) await db.history.update(media.hash, { audioTrack: track })
         publish()
       },
     })
@@ -516,18 +533,31 @@ export const useNativePlayerRuntime = (
         history?.audioTrack,
         primaryAudioTrackId,
       )
-      if (!compatSupport.supported) current.audioTrackId = primaryAudioTrackId
-      const engine =
-        preference === 'auto' && current.audioTrackId !== primaryAudioTrackId
-          ? 'compat'
-          : await choosePlaybackEngine(
-              preference,
-              resource,
-              (type) => video.canPlayType(type),
-              undefined,
-              compatSupport.supported,
-            )
+      const nativeOnly = !compatSupport.supported || preference === 'native'
+      if (nativeOnly) current.audioTrackId = primaryAudioTrackId
+      let engine = await choosePlaybackEngine(
+        preference,
+        resource,
+        (type) => video.canPlayType(type),
+        current.audioTrackId,
+        compatSupport.supported,
+      )
       controller.signal.throwIfAborted()
+      // 兼容内核直接复用 Worker 已读取的首包。只有走原生时才需要额外的限额探测。
+      const fallbackId =
+        engine === 'native'
+          ? await probeNativeAudioFallback(
+              resource,
+              audioTracks,
+              current.audioTrackId,
+              isStreamedKind(media.source),
+            )
+          : undefined
+      controller.signal.throwIfAborted()
+      if (!nativeOnly && fallbackId !== undefined) {
+        current.audioTrackId = fallbackId
+        engine = 'compat'
+      }
       const progress = history?.progress ?? 0
       const finished = isCompleted(progress, history?.duration ?? 0)
       await activate(
@@ -539,6 +569,8 @@ export const useNativePlayerRuntime = (
             ? 'native-incompatible'
             : 'native-trial',
       )
+      if (fallbackId !== undefined)
+        notify(nativeOnly ? t('player:audio.emptyNative') : t('player:audio.emptyFallback'))
       if (isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
       publish()
     })()

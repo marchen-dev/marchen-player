@@ -61,7 +61,12 @@ export class CompatDecoderClient {
     const id = ++this.id
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        // 超时后终止整个 Worker，防止卡住的解码继续占用线程和来源。
+        // 切轨预加载超时不影响正在播放的音轨，其他请求超时则终止 Worker。
+        if (command.type === 'prepare-audio') {
+          this.pending.delete(id)
+          reject(new Error('音轨解码器加载超时'))
+          return
+        }
         this.close(new Error('媒体解码响应超时'))
       }, 15000)
       this.pending.set(id, { resolve, reject, timer })

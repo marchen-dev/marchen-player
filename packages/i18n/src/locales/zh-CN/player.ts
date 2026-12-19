@@ -323,6 +323,8 @@ export default {
     singleThreadFallback: '多线程运行时不可用，已使用单线程',
   },
   audio: {
+    emptyFallback: '原音轨没有音频数据，已自动切换到其他音轨',
+    emptyNative: '默认音轨没有音频数据，原生内核无法切换音轨',
     title: '音轨',
     /** 没有名称的音轨 */
     track: '音轨 {{number}}',

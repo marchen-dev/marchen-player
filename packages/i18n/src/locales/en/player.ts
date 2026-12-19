@@ -304,6 +304,8 @@ export default {
     singleThreadFallback: 'The multithreaded runtime is unavailable, so a single thread is used',
   },
   audio: {
+    emptyFallback: 'The selected audio track is empty. Switched to another track.',
+    emptyNative: 'The default audio track is empty. Native playback cannot switch tracks.',
     title: 'Audio track',
     track: 'Track {{number}}',
     stereo: 'Current output: stereo',
