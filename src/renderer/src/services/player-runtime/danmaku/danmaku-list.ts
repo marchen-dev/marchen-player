@@ -26,6 +26,7 @@ export interface DanmakuListRow extends Pick<DanmakuItem, 'time' | 'text' | 'mod
   /** 不同来源的 cid 可能重复，key 需带上来源标识 */
   key: string
   sourceId: string
+  originalText: string
   sourceName: string
   /** 被屏蔽时的命中信息；与屏幕使用同一个判定函数，结论一致 */
   blocked?: DanmakuBlockHit
@@ -69,6 +70,7 @@ export function buildDanmakuList(
       rows.push({
         key: `${entry.source}:${item.id}`,
         time: item.time,
+        originalText: item.text,
         text: options.simplified ? toSimplified(item.text) : item.text,
         mode: item.mode,
         color: item.color,
@@ -104,7 +106,7 @@ export function filterDanmakuList(
       (!filter.sourceId || row.sourceId === filter.sourceId) &&
       (!keyword ||
         row.text.toLowerCase().includes(keyword) ||
-        Boolean(translate?.(row.text)?.toLowerCase().includes(keyword))),
+        Boolean(translate?.(row.originalText)?.toLowerCase().includes(keyword))),
   )
 }
 

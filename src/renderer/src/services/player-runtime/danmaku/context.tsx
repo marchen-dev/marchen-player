@@ -15,7 +15,6 @@ import { blockDanmakuByText } from './block-danmaku-action'
 import { collectBlockedIds, createDanmakuBlocker, prepareBlockTexts } from './danmaku-block'
 import { DomDanmakuRenderer } from './dom-danmaku-renderer'
 import { bindDanmakuPlayback } from './playback-binding'
-import { convertDanmakuItemsToSimplified } from './traditional-to-simplified'
 
 interface NativeDanmakuContextValue {
   surfaceRef: (node: HTMLDivElement | null) => void
@@ -28,9 +27,6 @@ const NativeDanmakuContext = createContext<NativeDanmakuContextValue | null>(nul
 
 const NO_ITEMS: readonly DanmakuItem[] = []
 const NO_BLOCKED_IDS: ReadonlySet<string> = new Set()
-
-/** 译文表是全应用共用的一份，解析函数也只需要一个 */
-const resolveTranslatedText = createDisplayTextResolver(translationStore)
 
 export const NativeDanmakuProvider = ({
   children,
@@ -69,11 +65,8 @@ export const NativeDanmakuProvider = ({
   const comments = usePlayerLoadingSelector((state) =>
     state.step === 'ready' || state.step === 'reloading' ? state.mergedComments : [],
   )
-  // 繁简转换只作用于送入渲染器的副本，缓存与 HISTORY 保留原文，开关切换即时生效
-  const items = useMemo(() => {
-    const converted = convertDandanplayComments(comments)
-    return enableTraditionalToSimplified ? convertDanmakuItemsToSimplified(converted) : converted
-  }, [comments, enableTraditionalToSimplified])
+  // 条目始终保留原文，繁简和翻译只在出场测量时解析，不重建时间线。
+  const items = useMemo(() => convertDandanplayComments(comments), [comments])
   // 屏蔽只下发「哪些 id 不出现」，不改 items：规则变化不走 replaceItems，因此不清屏。
   // 归一化文本只依赖弹幕本身，单独缓存；没有任何生效规则时整段跳过，不触发简繁字典初始化。
   const blocker = useMemo(() => createDanmakuBlocker(danmakuBlock), [danmakuBlock])
@@ -93,7 +86,14 @@ export const NativeDanmakuProvider = ({
   const blockedIdsRef = useRef(blockedIds)
   // 弹幕翻译只换「显示文本」的来源，不改 items：译文陆续到达、开关切换都不走 replaceItems，
   // 在屏弹幕保持原样，之后出场的弹幕才读到译文。
-  const textResolver = translationEnabled ? resolveTranslatedText : null
+  const textResolver = useMemo(
+    () =>
+      createDisplayTextResolver(
+        translationEnabled ? translationStore : null,
+        enableTraditionalToSimplified,
+      ),
+    [translationEnabled, enableTraditionalToSimplified],
+  )
   const textResolverRef = useRef(textResolver)
   itemsRef.current = items
   blockedIdsRef.current = blockedIds

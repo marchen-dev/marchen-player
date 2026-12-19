@@ -5,7 +5,6 @@
  * 词组表仅用于少量需要整词处理的情况，不做「軟體 → 软件」之类的地区用语转换。
  * 转换发生在渲染前，缓存和 HISTORY 始终保留原文，切换开关无需重新请求弹幕。
  */
-import type { DanmakuItem } from '@marchen/danmaku-engine'
 import type { ConverterFunction } from 'opencc-js/core'
 import { ConverterFactory } from 'opencc-js/core'
 import TSCharacters from 'opencc-js/dict/TSCharacters'
@@ -30,12 +29,4 @@ export function toSimplified(text: string): string {
   if (cache.size >= MAX_CACHE_SIZE) cache.clear()
   cache.set(text, result)
   return result
-}
-
-/** 转换弹幕文本；文本未变化的条目原样复用，减少对象分配 */
-export function convertDanmakuItemsToSimplified(items: DanmakuItem[]): DanmakuItem[] {
-  return items.map((item) => {
-    const text = toSimplified(item.text)
-    return text === item.text ? item : { ...item, text }
-  })
 }

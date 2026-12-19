@@ -68,6 +68,7 @@ describe('弹幕列表派生', () => {
   it('开启繁转简时列表文本与屏幕一致', () => {
     const { rows } = buildDanmakuList([autoEntry], { simplified: true })
     expect(rows.map((row) => row.text)).toEqual(['Hello', '后来'])
+    expect(rows[1]?.originalText).toBe('後來')
   })
 
   it('没有来源时返回空列表', () => {

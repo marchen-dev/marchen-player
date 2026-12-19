@@ -1,7 +1,7 @@
 import type { DanmakuItem } from '@marchen/danmaku-engine'
 import { describe, expect, it } from 'vitest'
 
-import { convertDanmakuItemsToSimplified, toSimplified } from '../danmaku/traditional-to-simplified'
+import { toSimplified } from '../danmaku/traditional-to-simplified'
 
 describe('弹幕繁体转简体', () => {
   it('转换常见繁体字形，包括多个繁体合并为同一简体的情况', () => {
@@ -21,19 +21,14 @@ describe('弹幕繁体转简体', () => {
     expect(toSimplified('軟體')).toBe('软体')
   })
 
-  it('仅替换文本发生变化的条目，其余条目复用原对象', () => {
-    const items: DanmakuItem[] = [
-      { id: '1', time: 1, text: '這裡', mode: 'scroll', color: '#fff' },
-      { id: '2', time: 2, text: '这里', mode: 'scroll', color: '#fff' },
-    ]
-    const result = convertDanmakuItemsToSimplified(items)
-    expect(result[0]).toEqual({ ...items[0], text: '这里' })
-    expect(result[1]).toBe(items[1])
+  it('单独切换繁简只改变显示文本，保留原文', async () => {
+    const { createDisplayTextResolver } = await import('../../translation/display-text')
+    const item = { text: '這裡' }
+    expect(createDisplayTextResolver(null, true)(item)).toBe('这里')
+    expect(createDisplayTextResolver(null, false)(item)).toBe('這裡')
+    expect(item.text).toBe('這裡')
   })
-})
 
-describe('弹幕翻译开启时「繁体转简体」的作用', () => {
-  // 翻译开启时这个开关在界面上置灰，但值保留：条目先按开关转简体，再由显示文本解析决定是否用译文
   it('没有译文的弹幕沿用开关值，有译文的显示译文', async () => {
     const { createDisplayTextResolver } = await import('../../translation/display-text')
     const { TranslationStore } = await import('../../translation/translation-store')
@@ -46,8 +41,7 @@ describe('弹幕翻译开启时「繁体转简体」的作用', () => {
     ]
 
     // 开关开启：没有译文的那条以简体显示
-    const simplified = convertDanmakuItemsToSimplified(items)
-    expect(simplified.map(resolve)).toEqual([
+    expect(items.map(createDisplayTextResolver(store, true))).toEqual([
       'The animation is great this episode',
       '还没翻译的弹幕',
     ])

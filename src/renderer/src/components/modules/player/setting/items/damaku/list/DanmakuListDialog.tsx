@@ -242,7 +242,7 @@ const DanmakuListBody = () => {
                 >
                   <DanmakuRow
                     row={rows[virtualRow.index]}
-                    translation={translate?.(rows[virtualRow.index].text)}
+                    translation={translate?.(rows[virtualRow.index].originalText)}
                     current={virtualRow.index === currentIndex}
                     showSource={showSource}
                   />
@@ -342,7 +342,7 @@ const DanmakuRow = memo(({ row, translation, current, showSource }: DanmakuRowPr
           title={t('list.block')}
           aria-label={t('list.blockAria', { text: row.text })}
           className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring invisible flex size-5 items-center justify-center rounded group-hover:visible focus-visible:visible focus-visible:ring-2 focus-visible:outline-none"
-          onClick={() => blockDanmakuByText(row.text, 'list')}
+          onClick={() => blockDanmakuByText(row.originalText, 'list')}
         >
           <span aria-hidden className="icon-[mingcute--forbid-circle-line] size-4" />
         </button>
