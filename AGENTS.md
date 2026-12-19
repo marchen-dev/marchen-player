@@ -6,7 +6,7 @@
 
 Marchen Player：本地动漫视频弹幕播放器，拖入视频自动匹配弹幕。Electron + React，同时支持 Web。后端 API 代理弹弹play。
 
-- **技术栈**：Electron 44 + React 19 + TypeScript + Vite + Tailwind 4
+- **技术栈**：Electron 45 + React 19 + TypeScript + Vite + Tailwind 4
 - **运行环境**：Node.js 24.x
 - **包管理**：pnpm 11（`corepack enable`），ES Module，AGPL-3.0
 
