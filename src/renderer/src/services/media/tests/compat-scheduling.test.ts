@@ -15,6 +15,7 @@ vi.mock('../compat/audio-stretch', () => ({
 }))
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   request.mockReset()
 })
@@ -100,3 +101,30 @@ it('切速未完成又跳转时，迟到的音频定位不能覆盖新位置', a
   expect(adapter.getSnapshot()).toMatchObject({ currentTime: 30, rate: 1.5, seeking: false })
   adapter.destroy()
 })
+
+it.each(['播放', '暂停', '跳转', '销毁'])(
+  '进度通知移出绘制回调，过期任务不会打断弹幕：%s',
+  async (action) => {
+    vi.useFakeTimers()
+    const raf = vi.fn()
+    vi.stubGlobal('requestAnimationFrame', raf)
+    const { adapter } = await open(false)
+    const progress = vi.fn()
+    adapter.events$.subscribe((event) => {
+      if (event.type === 'time-update') progress(event.snapshot.currentTime)
+    })
+    vi.advanceTimersByTime(300)
+    await adapter.play()
+    expect(raf).toHaveBeenCalledOnce()
+    expect(progress).not.toHaveBeenCalled()
+    if (action === '暂停') adapter.pause()
+    if (action === '跳转') {
+      adapter.seek(10)
+      await adapter.waitForPlayableData()
+    }
+    if (action === '销毁') adapter.destroy()
+    vi.advanceTimersByTime(1)
+    expect(progress).toHaveBeenCalledTimes(action === '播放' ? 1 : 0)
+    if (action !== '销毁') adapter.destroy()
+  },
+)

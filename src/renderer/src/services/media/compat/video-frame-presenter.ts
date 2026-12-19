@@ -141,13 +141,16 @@ export class VideoFramePresenter {
       timeout = setTimeout(() => reject(new Error('视频呈现超时')), this.timeoutMs)
     })
     try {
-      const playing = this.video.play()
-      // 不能先等 play 完成，浏览器可能等到第一帧才兑现 play。
-      await Promise.race([
-        Promise.all([this.started, this.pendingWrite]),
-        playing.then(() => new Promise<never>(() => {})),
-        cancelled,
-      ])
+      // 新轨道启动或底层 video 被暂停时才请求播放。连续帧直接写入，避免逐帧触发媒体播放任务。
+      const playing = !this.observed || this.video.paused ? this.video.play() : undefined
+      if (playing) {
+        // 不能先等 play 完成，浏览器可能等到第一帧才兑现 play。
+        const ready = Promise.all([this.started, this.pendingWrite])
+        await Promise.race([ready, playing.then(() => ready), cancelled])
+      } else if (this.pendingOutput && this.pendingWrite) {
+        // 跳转可能取消了上一帧的等待，但 writer 还没有释放它。
+        await Promise.race([this.pendingWrite, cancelled])
+      }
       if (!valid()) throw new DOMException('视频呈现已取消', 'AbortError')
       const timestamp = Math.max(this.lastTimestamp + 1, Math.round(performance.now() * 1000))
       this.lastTimestamp = timestamp
@@ -165,7 +168,7 @@ export class VideoFramePresenter {
       // 取消等待不能提前关闭正在写入的包装帧，下一代在同一轨道上等待这次写入结束。
       const writing = this.write(writer, output)
       this.pendingWrite = writing
-      await Promise.race([Promise.all([playing, writing]), cancelled])
+      await Promise.race([playing ? Promise.all([playing, writing]) : writing, cancelled])
       if (!valid()) throw new DOMException('视频呈现已取消', 'AbortError')
       this.submittedFrames++
       if (displayed) await Promise.race([displayed, cancelled])

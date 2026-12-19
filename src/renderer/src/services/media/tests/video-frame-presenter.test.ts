@@ -33,6 +33,7 @@ const setup = (write: () => Promise<void> = async () => {}) => {
     removeEventListener: vi.fn(),
     muted: false,
     playsInline: false,
+    paused: false,
     srcObject: null,
     play: vi.fn(async () => {}),
     pause: vi.fn(),
@@ -66,6 +67,22 @@ afterEach(() => {
   vi.useRealTimers()
 })
 describe('唯一 video 呈现器', () => {
+  it('连续帧不反复请求播放，底层元素暂停后下一帧恢复播放', async () => {
+    const s = setup()
+    const submit = () => s.presenter.present(s.frame() as unknown as VideoFrame, () => true)
+    const first = submit()
+    await vi.waitFor(() => expect(s.presenter.submittedFrames).toBe(1), { interval: 1 })
+    s.display()
+    await first
+    await submit()
+    await submit()
+    expect(s.video.play).toHaveBeenCalledOnce()
+    s.video.paused = true
+    await submit()
+    expect(s.video.play).toHaveBeenCalledTimes(2)
+    expect(s.presenter.submittedFrames).toBe(4)
+    s.presenter.dispose()
+  })
   it('写入不等于首帧显示，收到回调才就绪并关闭原帧与包装帧', async () => {
     const s = setup()
     const frame = s.frame()

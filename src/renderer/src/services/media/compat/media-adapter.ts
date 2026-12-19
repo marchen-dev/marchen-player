@@ -49,6 +49,7 @@ export class CompatMediaAdapter implements MediaPort {
   private playing?: Promise<void>
   private playIntent = 0
   private raf = 0
+  private progressTimer?: ReturnType<typeof setTimeout>
   private audioTimer?: ReturnType<typeof setTimeout>
   private videoQueue = new VideoQueue()
   private nextAudio?: AudioReply
@@ -328,6 +329,7 @@ export class CompatMediaAdapter implements MediaPort {
     this.snapshot.currentTime = this.getSnapshot().currentTime
     this.snapshot.paused = true
     cancelAnimationFrame(this.raf)
+    this.cancelProgress()
     clearTimeout(this.audioTimer)
     const context = this.context
     if (context && context.state !== 'closed') this.pauseReady = context.suspend().catch(() => {})
@@ -496,10 +498,20 @@ export class CompatMediaAdapter implements MediaPort {
         if (queue === this.videoQueue) this.fail(error)
       })
     const buffering = this.hasAudio && !this.audioEnded && time >= this.audioEnd
-    if (buffering !== this.presentation.buffering || now - this.lastTimeEvent >= 250) {
+    if (buffering !== this.presentation.buffering) {
+      // 缓冲边界决定弹幕是否暂停，必须立即同步。
+      this.cancelProgress()
       this.presentation.buffering = buffering
       this.emit('time-update')
       this.lastTimeEvent = now
+    } else if (now - this.lastTimeEvent >= 250 && this.progressTimer === undefined) {
+      // 进度通知会触发控制条布局。移出当前绘制回调，避免与视频提交、弹幕合成争用同一帧。
+      // 到执行时再读时钟，暂停和重新定位时撤销旧任务。
+      this.lastTimeEvent = now
+      this.progressTimer = setTimeout(() => {
+        this.progressTimer = undefined
+        if (epoch === this.epoch && !this.snapshot.paused) this.emit('time-update')
+      }, 0)
     }
     if (time >= this.snapshot.duration && queue.ended && !queue.length && !queue.presenting) {
       this.pause()
@@ -657,7 +669,12 @@ export class CompatMediaAdapter implements MediaPort {
       },
     })
   }
+  private cancelProgress() {
+    clearTimeout(this.progressTimer)
+    this.progressTimer = undefined
+  }
   private stopScheduling() {
+    this.cancelProgress()
     cancelAnimationFrame(this.raf)
     clearTimeout(this.audioTimer)
     for (const node of this.nodes) {
