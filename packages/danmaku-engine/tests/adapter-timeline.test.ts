@@ -72,3 +72,18 @@ describe('恢复窗口查询', () => {
     expect(timeline.collect(2, 0)).toEqual([])
   })
 })
+
+it('坏时间、空白文本单条跳过，颜色缺失或部分非法时回退白色', () => {
+  const items = convertDandanplayComments(
+    ['1,1', '2,5,#12ZZ00', ',1,123', 'x,1,123', '3,1,0', '4,1,'].map((p, cid) => ({
+      p,
+      cid,
+      m: cid === 4 ? ' ' : '文字',
+    })),
+  )
+  expect(items.map((i) => [i.time, i.color])).toEqual([
+    [1, '#ffffff'],
+    [2, '#ffffff'],
+    [4, '#ffffff'],
+  ])
+})

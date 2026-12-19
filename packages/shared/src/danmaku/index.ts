@@ -55,17 +55,26 @@ export function validateOffset(value: number): number {
 }
 /** 原始数据永不改写，避免反复调整累加偏移；零秒之前的弹幕只在派生列表隐藏。 */
 export function mergeSources(entries: DanmakuEntry[]): CommentModel[] {
-  return entries
-    .filter((entry) => entry.selected)
-    .flatMap((entry) => {
-      if (entry.type !== 'link') return entry.content.comments
-      const offset = validateOffset(entry.offsetSeconds ?? 0)
-      return entry.content.comments.flatMap((comment) => {
-        const fields = comment.p.split(',')
-        const time = Number(fields[0]) + offset
-        if (!Number.isFinite(time) || time < 0) return []
-        return [{ ...comment, p: [Math.round(time * 1000) / 1000, ...fields.slice(1)].join(',') }]
-      })
-    })
-    .sort((a, b) => Number(a.p.split(',')[0]) - Number(b.p.split(',')[0]))
+  // 只提取一次排序键。保留原始对象，链接弹幕仅在派生副本上改写时间前缀。
+  const rows: Array<{ time: number; comment: CommentModel }> = []
+  for (const entry of entries) {
+    if (!entry.selected) continue
+    const offset = entry.type === 'link' ? validateOffset(entry.offsetSeconds ?? 0) : null
+    for (const comment of entry.content.comments) {
+      if (typeof comment?.p !== 'string') continue
+      const separator = comment.p.indexOf(',')
+      const prefix = separator < 0 ? comment.p : comment.p.slice(0, separator)
+      if (!prefix.trim()) continue
+      const time = Number(prefix) + (offset ?? 0)
+      if (!Number.isFinite(time)) continue
+      if (offset === null) {
+        rows.push({ time, comment })
+      } else if (time >= 0) {
+        const rounded = Math.round(time * 1000) / 1000
+        const suffix = separator < 0 ? '' : comment.p.slice(separator)
+        rows.push({ time: rounded, comment: { ...comment, p: String(rounded) + suffix } })
+      }
+    }
+  }
+  return rows.sort((a, b) => a.time - b.time).map((row) => row.comment)
 }

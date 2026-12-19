@@ -8,22 +8,28 @@ export interface DandanplayComment {
 
 export const convertDandanplayComments = (
   comments: ReadonlyArray<DandanplayComment>,
-): DanmakuItem[] =>
-  comments
-    .map((comment, index) => {
-      const [timeValue, modeValue, colorValue] = comment.p.split(',')
-      const time = Number(timeValue)
-      if (!Number.isFinite(time) || !comment.m) return null
-      return {
-        id: `${comment.cid}:${index}`,
-        time: Math.max(0, time),
-        text: comment.m,
-        mode: parseMode(Number(modeValue)),
-        color: parseColor(colorValue),
-      } satisfies DanmakuItem
+): DanmakuItem[] => {
+  const items: DanmakuItem[] = []
+  let ordered = true
+  for (const [index, comment] of comments.entries()) {
+    if (typeof comment?.p !== 'string' || typeof comment.m !== 'string' || !comment.m.trim())
+      continue
+    const [timeValue, modeValue, colorValue] = comment.p.split(',', 3)
+    if (!timeValue?.trim()) continue
+    const time = Math.max(0, Number(timeValue))
+    if (!Number.isFinite(time)) continue
+    if (time < (items.at(-1)?.time ?? 0)) ordered = false
+    items.push({
+      id: `${comment.cid}:${index}`,
+      time,
+      text: comment.m,
+      mode: parseMode(Number(modeValue)),
+      color: parseColor(colorValue),
     })
-    .filter((item): item is DanmakuItem => item !== null)
-    .sort((left, right) => left.time - right.time)
+  }
+  // 合并后的条目通常已有序，独立调用仍兼容乱序输入。
+  return ordered ? items : items.sort((left, right) => left.time - right.time)
+}
 
 const parseMode = (value: number): DanmakuMode => {
   if (value === 4) return 'bottom'
@@ -31,9 +37,12 @@ const parseMode = (value: number): DanmakuMode => {
   return 'scroll'
 }
 
-const parseColor = (value: string) => {
-  // 弹弹play接口返回十进制颜色，本地 B 站弹幕转换历史上使用 #RRGGBB；两种都要兼容。
-  const parsed = value.startsWith('#') ? Number.parseInt(value.slice(1), 16) : Number(value)
-  const safeValue = Number.isInteger(parsed) ? Math.min(0xFFFFFF, Math.max(0, parsed)) : 0xFFFFFF
+const MAX_RGB = 2 ** 24 - 1
+const parseColor = (value = '') => {
+  // 弹弹play 返回十进制颜色，本地 B 站转换使用 #RRGGBB。拒绝只解析合法前缀。
+  const color = value.trim()
+  if (/^#[\da-f]{6}$/i.test(color)) return color.toLowerCase()
+  const parsed = color ? Number(color) : NaN
+  const safeValue = Number.isInteger(parsed) ? Math.min(MAX_RGB, Math.max(0, parsed)) : MAX_RGB
   return `#${safeValue.toString(16).padStart(6, '0')}`
 }
