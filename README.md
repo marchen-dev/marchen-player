@@ -33,13 +33,13 @@
 ### 播放
 
 - 支持本地视频和 HTTP/HTTPS 直链，MP4、MKV 等常见格式
-- 双播放内核：原生播放不了时，自动切换到基于 WebCodecs + WebAssembly 的兼容内核，在 Worker 中解码不卡界面
-- HEVC 无硬解时自动改用多线程软解，AC-3 / E-AC-3 / DTS / Dolby TrueHD 音频由 WebAssembly 解码
+- 双播放内核，原生播放失败时自动切换到 WebCodecs + WebAssembly 兼容内核
+- 支持 HEVC 多线程软解和 AC-3、E-AC-3、DTS、Dolby TrueHD 音轨
 - 支持内嵌字幕和外挂 ASS / SSA / SRT / VTT
 
 ### 媒体源
 
-- 连接 Jellyfin、Emby、WebDAV，浏览即播，不经服务端转码
+- 支持 Jellyfin、Emby、WebDAV 原文件直放，无需服务端转码
 - 自动连播、加载字幕、记住观看进度
 
 ### 影视库与下载
