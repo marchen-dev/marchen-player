@@ -27,8 +27,15 @@ export class DanmakuTimeline {
   private items: ReadonlyArray<DanmakuItem> = []
   private index = 0
 
+  get hasPending() {
+    return this.index < this.items.length
+  }
+
   replace(items: ReadonlyArray<DanmakuItem>, currentTime: number): void {
-    this.items = [...items].sort((left, right) => left.time - right.time)
+    const ordered = [...items]
+    if (ordered.some((item, i) => i > 0 && item.time < ordered[i - 1]!.time))
+      ordered.sort((a, b) => a.time - b.time)
+    this.items = ordered
     this.seek(currentTime)
   }
 

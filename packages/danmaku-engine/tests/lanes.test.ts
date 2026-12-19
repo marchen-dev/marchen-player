@@ -111,8 +111,12 @@ describe('danmaku lane allocator', () => {
       }
       expect(allocator.activeCount).toBe(2)
       // 共用行不意味着放开各自的碰撞约束。
-      expect(allocator.allocate({ ...fixed, id: 'fixed-2' }, { width: 100, height: 27 }, 0)).toBeNull()
-      expect(allocator.allocate({ ...scroll, id: 'scroll-2' }, { width: 100, height: 27 }, 0)).toBeNull()
+      expect(
+        allocator.allocate({ ...fixed, id: 'fixed-2' }, { width: 100, height: 27 }, 0),
+      ).toBeNull()
+      expect(
+        allocator.allocate({ ...scroll, id: 'scroll-2' }, { width: 100, height: 27 }, 0),
+      ).toBeNull()
     }
   })
 
@@ -125,4 +129,19 @@ describe('danmaku lane allocator', () => {
     expect(allocator.updateExclusionRect({ ...rect })).toBe(false)
     expect(allocator.activeCount).toBe(1)
   })
+})
+
+it('小窗口按实际高度保底一轨，仍遵守遮挡和容器边界', () => {
+  const allocator = new DanmakuLaneAllocator({ ...config, fontSize: 52, displayArea: 0.1 })
+  const metrics = { width: 104, height: 70.2 }
+  allocator.resize({ width: 960, height: 540 })
+  expect(allocator.allocate(scroll, metrics, 0)?.lane).toBe(0)
+  allocator.resize({ width: 960, height: 70 })
+  expect(allocator.allocate(scroll, metrics, 0)).toBeNull()
+  allocator.resize({
+    width: 960,
+    height: 540,
+    exclusionRect: { top: 20, bottom: 50, left: 0, right: 960 },
+  })
+  expect(allocator.allocate(scroll, metrics, 0)).toBeNull()
 })

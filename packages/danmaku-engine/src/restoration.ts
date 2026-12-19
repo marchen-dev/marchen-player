@@ -31,7 +31,7 @@ export class DanmakuRestoration {
         this.dropped += 1
         continue
       }
-      const allocation = this.allocator.allocate(item, metrics, item.time)
+      const allocation = this.allocator.place(item, metrics, item.time)
       if (!allocation) {
         this.dropped += 1
         continue
@@ -50,6 +50,7 @@ export class DanmakuRestoration {
 
   advance(time: number): void {
     if (time < this.at) throw new Error('弹幕恢复时间不能倒退')
+    if (time === this.at) return
     this.at = time
     for (const id of this.allocator.prune(time)) this.placements.delete(id)
   }

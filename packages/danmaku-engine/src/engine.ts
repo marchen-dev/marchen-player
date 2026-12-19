@@ -112,11 +112,19 @@ export class DanmakuEngineCore {
   }
 
   completeItem(id: string): boolean {
-    return this.allocator.complete(id)
+    return this.allocator.complete(id, this.clock.now())
   }
 
   cancelItem(id: string): boolean {
     return this.completeItem(id)
+  }
+
+  isPaused(id: string) {
+    return this.allocator.isPaused(id)
+  }
+
+  get hasPending() {
+    return this.timeline.hasPending
   }
 
   getMotionSnapshot(id: string, at = this.clock.now()): DanmakuMotionSnapshot | null {
@@ -155,15 +163,16 @@ export class DanmakuEngineCore {
   }
 
   tick(): DanmakuPlacement[] {
-    const candidates = this.collectCandidates()
+    const now = this.clock.now()
+    const candidates = this.collectCandidates(now)
     return this.placeCandidates(
       candidates.map((item) => ({ item, metrics: this.measure?.(item) ?? null })),
+      now,
     )
   }
 
-  collectCandidates(): DanmakuItem[] {
+  collectCandidates(now = this.clock.now()): DanmakuItem[] {
     if (!this.playing || !this.config.enabled) return []
-    const now = this.clock.now()
     this.allocator.prune(now)
     const items = this.timeline.collect(now, this.config.lookAhead)
     // 在候选出口跳过：被屏蔽的弹幕不进入测量与放置，也就不占同屏数量名额，且不计入丢弃统计
@@ -171,10 +180,13 @@ export class DanmakuEngineCore {
     return items.filter((item) => !this.blockedIds.has(item.id))
   }
 
-  placeCandidates(candidates: ReadonlyArray<DanmakuMeasuredItem>): DanmakuPlacement[] {
+  placeCandidates(
+    candidates: ReadonlyArray<DanmakuMeasuredItem>,
+    collectedAt?: number,
+  ): DanmakuPlacement[] {
     if (!this.playing || !this.config.enabled) return []
-    const now = this.clock.now()
-    this.allocator.prune(now)
+    const now = collectedAt ?? this.clock.now()
+    if (collectedAt === undefined) this.allocator.prune(now)
     const placements: DanmakuPlacement[] = []
     for (const { item, metrics } of candidates) {
       if (this.activeCount >= this.config.maxOnScreen) {
@@ -186,7 +198,7 @@ export class DanmakuEngineCore {
         continue
       }
       // 迟到帧从此刻开始显示，轨道占用也必须从此刻算，不能沿用已过去的起点。
-      const allocation = this.allocator.allocate(item, metrics, Math.max(now, item.time))
+      const allocation = this.allocator.place(item, metrics, Math.max(now, item.time))
       if (!allocation) {
         this.dropped += 1
         continue
