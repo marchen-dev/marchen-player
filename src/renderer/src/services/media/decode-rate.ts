@@ -23,11 +23,21 @@ export class DecodeRate {
 }
 
 /** 仅在独立解码 Worker 内使用；保留原生解码行为，在 output 回调处旁路计数。 */
-export function observeVideoDecoder(Base: typeof VideoDecoder, onDecoded: () => void) {
+export function observeVideoDecoder(
+  Base: typeof VideoDecoder,
+  onDecoded: () => void,
+  errors?: WeakSet<object>,
+) {
   return class extends Base {
     constructor(init: VideoDecoderInit) {
       super({
         ...init,
+        error: errors
+          ? (error) => {
+              errors.add(error)
+              init.error(error)
+            }
+          : init.error,
         output: (frame) => {
           onDecoded()
           init.output(frame)

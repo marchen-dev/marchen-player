@@ -1,4 +1,4 @@
-import type { InputAudioTrack, VideoSample } from 'mediabunny'
+import type { InputAudioTrack } from 'mediabunny'
 import type { HevcDiagnostics } from '../hevc-decoder'
 import type { CompatReply, CompatRequest } from './protocol'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
@@ -17,11 +17,12 @@ import { DecodeRate, observeVideoDecoder } from '../decode-rate'
 import { createHevcDecoder } from '../hevc-decoder'
 import { openRangeSource } from '../range-source'
 import { audioBlocks } from './audio-blocks'
+import { VideoReader } from './video-reader'
 
 let input: Input | undefined
-let videoSink: VideoSampleSink | undefined
+let video: VideoReader | undefined
+const decoderErrors = new WeakSet<object>()
 let audioSink: ReturnType<typeof audioSource> | undefined
-let video: AsyncIterator<VideoSample> | undefined
 let audio: ReturnType<typeof audioBlocks> | undefined
 let generation = 0
 let diagnostics: HevcDiagnostics | undefined
@@ -34,7 +35,7 @@ const onDecoded = () => {
   decodedFrames++
 }
 if (typeof VideoDecoder !== 'undefined')
-  globalThis.VideoDecoder = observeVideoDecoder(VideoDecoder, onDecoded)
+  globalThis.VideoDecoder = observeVideoDecoder(VideoDecoder, onDecoded, decoderErrors)
 const send = (reply: CompatReply, transfer: Transferable[] = []) =>
   globalThis.postMessage(reply, { transfer })
 
@@ -78,15 +79,13 @@ function seek(time: number, token: number) {
     .catch(() => {})
     .then(async () => {
       if (token !== generation) return
-      const previousVideo = video
       const previousAudio = audio
-      video = undefined
       audio = undefined
-      await Promise.all([previousVideo?.return?.(), previousAudio?.return?.()])
+      await Promise.all([video?.reset(), previousAudio?.return?.()])
       if (token !== generation) return
       decodeRate.reset()
       decodedFrames = 0
-      video = videoSink?.samples(time)
+      video?.seek(time)
       audio = audioSink?.(time)
     })
   positioning = next
@@ -146,9 +145,11 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
           .then((r) => Boolean(r.supported))
           .catch(() => false))
       const software = request.forceSoftware || !native
-      const threads = software && crossOriginIsolated ? 4 : 1
-      if (software) {
-        if ((await videoTrack.getCodec()) !== 'hevc') throw new Error('当前视频编码没有可用解码器')
+      const codec = await videoTrack.getCodec()
+      const threads = crossOriginIsolated ? 4 : 1
+      const enableSoftware = () => {
+        decodeRate.reset()
+        decodedFrames = 0
         registerDecoder(
           createHevcDecoder({
             assetBase: request.assetBase,
@@ -160,6 +161,10 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
             },
           }),
         )
+      }
+      if (software) {
+        if (codec !== 'hevc') throw new Error('当前视频编码没有可用解码器')
+        enableSoftware()
       }
       // 复用计算播放起点本来就需要的首包时间戳，不为检查空轨重复读取媒体。
       const tracks = (await input.getTracks()).filter(
@@ -186,7 +191,11 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       )
       if (fallback !== undefined) audioTrack = audioTracks.find((track) => track.id === fallback)
       selectedAudioTrackId = audioTrack?.id
-      videoSink = new VideoSampleSink(videoTrack)
+      video = new VideoReader(
+        new VideoSampleSink(videoTrack),
+        decoderErrors,
+        !software && codec === 'hevc' ? enableSoftware : undefined,
+      )
       audioSink = audioTrack ? await prepareAudioDecoder(audioTrack) : undefined
       send({
         ...token,
@@ -195,7 +204,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         duration: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()),
         width: await videoTrack.getDisplayWidth(),
         height: await videoTrack.getDisplayHeight(),
-        videoCodec: await videoTrack.getCodec(),
+        videoCodec: codec,
         hasAudio: Boolean(audioTrack),
         selectedAudioTrackId,
         audioTracks: descriptions,
@@ -225,7 +234,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         send({ ...token, type: 'seeked' })
       }
     } else if (request.type === 'video') {
-      const sample = (await video?.next())?.value
+      const sample = await video?.next(() => generation === request.generation)
       if (generation !== request.generation) {
         sample?.close()
         return

@@ -443,6 +443,7 @@ export class CompatMediaAdapter implements MediaPort {
     this.raf = requestAnimationFrame(() => this.tick(epoch))
   }
   private recordFrame(reply: VideoReply) {
+    if (reply.diagnostics) this.presentation.backend = 'hevc-wasm'
     if (reply.diagnostics?.mode) {
       this.presentation.decodeThreads =
         reply.diagnostics.mode === 'threads' ? reply.diagnostics.configuredThreads : 1
