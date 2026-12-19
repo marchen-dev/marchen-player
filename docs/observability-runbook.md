@@ -102,6 +102,58 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `sample_converted`：看过示例后，同一次打开页面里第一次加载了自己的视频；`watched_ms` 为此前示例累计观看时长。
 - `feature_used(sample_promo, action)`：观看中右下角的下载客户端提示。`shown` 的 value 为 `触发方式:第几次`（触发方式 first / interval / pause），`download` / `dismiss` / `auto_hide` 的 value 为第几次出现。提示内容固定为一条，列出桌面版的三个亮点。出现规则集中在 `services/sample/promo-policy.ts` 的 `SAMPLE_PROMO`，调参前先看各触发方式、各次出现的点击率。
 
+## 远程通知
+
+右下角的通知位由 PostHog 的 Feature Flag `announcement` 下发内容，Web 与桌面端都会显示（手机提示页除外）。实现在 `services/announcement/`，界面在 `components/modules/app/Announcement.tsx`。
+
+**配置步骤**：PostHog → Feature flags → New feature flag → 选 **Targeted release**。
+
+- Key 填 `announcement`；Release conditions 设推送比例，需要排除看过的人时加条件「`announcement_seen_<id>` is not set」。
+- Payload 填下面格式的 JSON；平台、版本、时间段、语言都在 payload 里写，由客户端判断（我们上报的平台、版本、语言是事件属性，flag 条件用不了）。
+- 停止推送：关掉 flag，或把比例设为 0%。
+
+```json
+{
+  "v": 1,
+  "notices": [
+    {
+      "id": "qq-group-2026-12",
+      "icon": "group",
+      "title": { "zh-CN": "加入 Marchen 交流群" },
+      "body": { "zh-CN": "和开发者直接交流，抢先了解新版本" },
+      "hint": { "zh-CN": "之后也可以在 设置 → 关于 里加入" },
+      "hintAction": { "type": "settings", "tab": "about" },
+      "action": {
+        "label": { "zh-CN": "加入" },
+        "target": { "type": "url", "url": "https://qm.qq.com/q/hrUlHbka2c" }
+      }
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `id`（必填） | 唯一标识，只能用字母、数字、`_ . -`；改了 id 所有人会重新看到。这条从下发内容里删掉后本地记录会被清理，删掉的 id 不要再复用 |
+| `title`（必填） / `body` / `hint` | 按语言写 `{ "zh-CN": "...", "en": "..." }`；当前界面语言没有标题时整条不显示，其他项缺了只去掉那一项 |
+| `icon` | `group` / `gift` / `info` / `sparkles` / `announcement` / `celebrate` / `download`，新增要改代码 `ANNOUNCEMENT_ICONS` |
+| `action` / `hintAction` | 按钮与引导文字的去处：`{ "type": "url", "url": "https://..." }`（只允许 https）或 `{ "type": "settings", "tab": "general" \| "downloads" \| "labs" \| "about" }` |
+| `platforms` | `["web"]` / `["electron"]`，不填两端都显示 |
+| `minVersion` / `maxVersion` | 版本范围（含边界）；本地版本号读不出来（开发构建）时不显示带版本条件的通知 |
+| `startAt` / `endAt` | ISO 时间，如 `2026-12-20T00:00:00+08:00` |
+| `maxShows` / `intervalHours` | 最多显示几次（默认 1）与两次之间的最短间隔（小时，默认 24） |
+
+- 多条通知按数组顺序取第一条可以显示的；一条关掉后同一次运行里会接着显示下一条。格式错误时整体不显示，单条不合法只跳过这一条（开发者工具控制台有 `[announcement]` 警告）。
+- 出现规则：启动 6 秒后、页面可见时出现，不自动消失；播放中也会出现（在播放器里用毛玻璃样式，全屏可见）。匹配提示、示例下载提示、「下载桌面版」卡片显示时让位隐藏，收起后回来。真正出现在屏幕上才算一次；点按钮、引导文字或关闭都把这条记满，之后不再出现。本地记录在 localStorage `marchen:announcements`。
+- 本地预览：开发构建的控制台执行 `__announcement.preview()` 立即弹出内置的 QQ 群示例，传入自己的 payload 可以预览别的内容（`__announcement.preview({ v: 1, notices: [...] })`），每次都会清掉显示记录；`__announcement.clear()` 恢复读取 PostHog。调试内容保存在 localStorage `marchen:announcement-debug`，刷新后仍然生效。
+
+事件：
+
+- `announcement_shown`：出现在屏幕上。`show_count` 为第几次，`surface` 为 `player`（播放器内）或 `app`；同时给这个人设 `announcement_seen_<id> = true`。
+- `announcement_clicked`：`element` 为 `action`（按钮）或 `hint`（引导文字），`target_type` 为 `url` / `settings`。
+- `announcement_dismissed`：点了关闭。
+- 点击率 = `announcement_clicked` / `announcement_shown`，按 `announcement_id` 拆分。
+
 ## 播放记录事件
 
 - 从播放记录或影视库续播失败（来源已移除、记录无可用路径等）按 `player` 域的 `history.resume.history` / `history.resume.library` 上报；记录缺少路径标记为已恢复，媒体源环境类错误按上条降为 warning。

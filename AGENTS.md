@@ -136,6 +136,13 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 示例不进入 HISTORY：hash 是固定的 `sample:<版本>:<id>`，加载服务的写入边界（`operation.ts`）、HistoryStore、弹幕缓存提交与播放进度观察者都按它跳过；切换弹幕来源、重新匹配、导入本地弹幕都可用，只在本次播放的内存状态里生效。
 - 观看中右下角按 `promo-policy.ts` 的规则提示下载桌面客户端（只在播放示例时挂载 `SampleSession`），与匹配提示共用位置、同一时间只显示一条，全屏时延后；埋点口径见 `docs/observability-runbook.md`。
 
+### 远程通知
+
+- 右下角的通知位，内容由 PostHog Feature Flag `announcement` 的 payload 下发（`{ v: 1, notices: [...] }`），发新通知只改后台配置，不发版；新增图标、按钮动作类型或设置页才需要改代码。格式、配置步骤与埋点见 `docs/observability-runbook.md`「远程通知」。
+- 解析与显示规则是 `services/announcement/` 的纯函数（`schema.ts` 校验，`policy.ts` 筛选与记次数），调度在 `controller.ts`；flag payload 经 `services/telemetry/flags.ts` 的 `getRemoteConfig` 读取，业务代码不直接引用 PostHog SDK。
+- 宁可不显示也不显示一半：整体格式不对不显示，单条不合法只跳过这一条；链接只允许 https，设置页与图标只认白名单。
+- 右下角同一时间只显示一条（`atoms/player-toast.ts`）：匹配提示 > 示例下载提示 > 「下载桌面版」卡片 > 远程通知。远程通知不自动消失，被更高优先级的提示占位时先隐藏、收起后再回来；播放器挂载时由播放器内的通知位显示（毛玻璃、全屏可见），否则由应用最外层显示。
+
 ### 界面多语言
 
 - 支持简体中文（源语言）与 English。基于 i18next + react-i18next，文案、语言解析规则与实例配置集中在 `packages/i18n`，main 与 renderer 共用同一份。i18next 由根 `package.json` 提供，`packages/i18n` 不单独声明这个依赖（否则会装出第二份，类型扩展只对其中一份生效）。纯逻辑包（`player-loading`、`playback-core`、`danmaku-engine`、`shared`）不得引用 `@marchen/i18n`，它们只产出状态码与错误码。
