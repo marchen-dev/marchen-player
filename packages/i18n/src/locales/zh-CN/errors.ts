@@ -104,6 +104,8 @@ export default {
   },
   /** 播放内核报告的失败，错误码见 packages/playback-core 的 PlaybackError */
   playback: {
+    empty_audio: '该音轨没有音频数据',
+    unverified_audio: '暂时无法确认该音轨有音频数据，请重试',
     aborted: '媒体加载已取消',
     network: '读取媒体时网络连接失败',
     decode: '当前环境无法解码该媒体',

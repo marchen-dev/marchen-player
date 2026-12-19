@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { MediaSourceOwner } from '../../media/source-owner'
-import { probeNativeAudioFallback } from '../audio-probe'
+import { AudioProbe, probeNativeAudioFallback, requireAudioData } from '../audio-probe'
 
 const tracks = [1, 2].map((id) => ({
   id,
@@ -43,4 +43,27 @@ it('远程探测挂起时限时释放自己的读取租约，不关闭播放来�
     vi.useRealTimers()
   }
   expect(release).toHaveBeenCalledOnce()
+})
+
+it('手动切换必须有数据包，空轨和无法确认的轨道使用不同错误码', () => {
+  expect(() => requireAudioData('empty')).toThrow(
+    expect.objectContaining({ code: 'playback.empty_audio' }),
+  )
+  expect(() => requireAudioData('unknown')).toThrow(
+    expect.objectContaining({ code: 'playback.unverified_audio' }),
+  )
+  expect(() => requireAudioData('present')).not.toThrow()
+})
+
+it('探测异常不缓存为空轨，下次操作仍可以重试', async () => {
+  const read = vi.fn(async () => {
+    throw new Error('短读')
+  })
+  const probe = new AudioProbe({ size: 1024, read }, false)
+  expect(await probe.check(1)).toBe('unknown')
+  const before = read.mock.calls.length
+  expect(before).toBeGreaterThan(0)
+  expect(await probe.check(1)).toBe('unknown')
+  expect(read.mock.calls.length).toBeGreaterThan(before)
+  expect(probe.timestamp(1)).toBeUndefined()
 })

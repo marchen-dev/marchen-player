@@ -304,6 +304,8 @@ export default {
     singleThreadFallback: 'The multithreaded runtime is unavailable, so a single thread is used',
   },
   audio: {
+    probeFallback: 'The selected track took too long to read. Using another audio track for now.',
+    emptyTrack: '{{name}} · {{language}} (empty)',
     emptyFallback: 'The selected audio track is empty. Switched to another track.',
     emptyNative: 'The default audio track is empty. Native playback cannot switch tracks.',
     title: 'Audio track',

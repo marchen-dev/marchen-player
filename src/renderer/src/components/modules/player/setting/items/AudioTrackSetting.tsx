@@ -50,7 +50,13 @@ export const AudioTrackSetting = () => {
           container={portal}
           groups={tracks.map((track) => ({
             value: String(track.id),
-            label: `${displayAudioTrackLabel(track.label)} · ${track.language}`,
+            disabled: track.empty,
+            label: track.empty
+              ? t('audio.emptyTrack', {
+                  name: displayAudioTrackLabel(track.label),
+                  language: track.language,
+                })
+              : `${displayAudioTrackLabel(track.label)} · ${track.language}`,
           }))}
           value={String(pending ?? selectedId ?? '')}
           onValueChange={(value) => void select(value)}

@@ -12,6 +12,7 @@ import type { VideoFramePresenter } from './video-frame-presenter'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
 import { SINGLE_THREAD_FALLBACK } from '@renderer/services/player-runtime/playback-info'
 import { Subject } from 'rxjs'
+import { requireAudioData } from '../../player-runtime/audio-probe'
 import { closeAudioStretch, createAudioStretch } from './audio-stretch'
 import { CompatDecoderClient } from './client'
 
@@ -173,9 +174,12 @@ export class CompatMediaAdapter implements MediaPort {
     const selection = ++this.audioSelection
     if (id === this.requestedAudioTrackId) return this.ready
     // 资源加载成功前不停止原音轨，也不冻结播放时钟。
-    await client.request({ type: 'prepare-audio', codec: track.codec })
+    const prepared = await client.request({ type: 'prepare-audio', audioTrackId: id })
     if (selection !== this.audioSelection || client !== this.client)
       throw new DOMException('音轨切换已取消', 'AbortError')
+    if (prepared.type !== 'audio-prepared') throw new Error('音轨探测响应无效')
+    if (prepared.status === 'empty') track.empty = true
+    requireAudioData(prepared.status)
     this.requestedAudioTrackId = id
     this.seek(this.getSnapshot().currentTime)
     await this.ready

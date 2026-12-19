@@ -94,6 +94,8 @@ export default {
     too_large: 'The subtitle file is too large',
   },
   playback: {
+    empty_audio: 'This audio track is empty.',
+    unverified_audio: 'Couldn’t verify the audio track. Please try again.',
     aborted: 'Media loading was cancelled',
     network: 'The network connection failed while reading the media',
     decode: "This environment can't decode the media",

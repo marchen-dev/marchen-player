@@ -1,4 +1,5 @@
 import type { MediaAudioTrack } from '@marchen/playback-core'
+import type { AudioAvailability } from '../../player-runtime/audio-probe'
 import type { HevcDiagnostics } from '../hevc-decoder'
 
 export type CompatSource =
@@ -12,7 +13,7 @@ export type CompatRequest = { id: number; generation: number } & (
       videoOnly?: boolean
       audioTrackId?: number
     }
-  | { type: 'prepare-audio'; codec: string | null }
+  | { type: 'prepare-audio'; audioTrackId: number }
   | { type: 'seek'; time: number; audioTrackId?: number }
   | { type: 'video' }
   | { type: 'audio' }
@@ -47,7 +48,7 @@ export type CompatReply = { id: number; generation: number } & (
       timestamp: number
       duration: number
     }
-  | { type: 'audio-prepared' }
+  | { type: 'audio-prepared'; status: AudioAvailability }
   | { type: 'seeked' }
   | { type: 'error'; message: string; network?: boolean }
 )

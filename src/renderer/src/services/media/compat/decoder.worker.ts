@@ -2,7 +2,7 @@ import type { InputAudioTrack } from 'mediabunny'
 import type { HevcDiagnostics } from '../hevc-decoder'
 import type { CompatReply, CompatRequest } from './protocol'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
-import { findAudioFallback } from '@renderer/services/player-runtime/audio-preference'
+import { AudioProbe } from '@renderer/services/player-runtime/audio-probe'
 import { defaultAudioTrackLabel } from '@renderer/services/player-runtime/audio-track-label'
 import {
   ALL_FORMATS,
@@ -20,6 +20,7 @@ import { audioBlocks } from './audio-blocks'
 import { VideoReader } from './video-reader'
 
 let input: Input | undefined
+let audioProbe: AudioProbe | undefined
 let video: VideoReader | undefined
 const decoderErrors = new WeakSet<object>()
 let audioSink: ReturnType<typeof audioSource> | undefined
@@ -99,6 +100,17 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       generation = request.generation
       input?.dispose()
       const descriptor = request.source
+      audioProbe?.cancel()
+      if (descriptor.kind === 'file') {
+        const file = descriptor.file
+        audioProbe = new AudioProbe(
+          {
+            size: file.size,
+            read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()),
+          },
+          false,
+        )
+      }
       const source =
         descriptor.kind === 'file'
           ? new BlobSource(descriptor.file, { maxCacheSize: 32 * 1024 * 1024 })
@@ -114,6 +126,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
                 }
               }
               const range = await networkRead(() => openRangeSource(descriptor.url))
+              audioProbe = new AudioProbe(range, Boolean(descriptor.remote))
               return new CustomSource({
                 getSize: () => range.size,
                 // 远程读取不能沿用逐小块读取的默认策略；顺序解码应提前合并网络请求。
@@ -166,16 +179,6 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         if (codec !== 'hevc') throw new Error('当前视频编码没有可用解码器')
         enableSoftware()
       }
-      // 复用计算播放起点本来就需要的首包时间戳，不为检查空轨重复读取媒体。
-      const tracks = (await input.getTracks()).filter(
-        (track) => track.isVideoTrack() || track.isAudioTrack(),
-      )
-      const starts = new Map(
-        await Promise.all(
-          tracks.map(async (track) => [track.id, await track.getFirstTimestampOrNull()] as const),
-        ),
-      )
-      const first = Math.min(...Array.from(starts.values(), (time) => time ?? Infinity))
       const descriptions = await Promise.all(
         audioTracks.map(async (track) => ({
           id: track.id,
@@ -186,34 +189,52 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
           default: (await track.getDisposition()).default,
         })),
       )
-      const fallback = await findAudioFallback(descriptions, audioTrack?.id, async (id) =>
-        starts.get(id),
-      )
-      if (fallback !== undefined) audioTrack = audioTracks.find((track) => track.id === fallback)
+      // 开播不扫描未选中的音轨。选中轨为空或读取超限时，才按语言和默认标记探测备选轨。
+      const videoStart = await videoTrack.getFirstTimestampOrNull()
+      if (audioTrack && audioProbe && descriptions.length > 1) {
+        const fallback = await audioProbe.forPlayback(descriptions, audioTrack.id)
+        if (fallback !== undefined) audioTrack = audioTracks.find((track) => track.id === fallback)
+      }
+      if (audioTrack && descriptions.length === 1 && (videoStart ?? 0) > 0)
+        await audioProbe?.check(audioTrack.id)
+      const audioStart = audioTrack ? audioProbe?.timestamp(audioTrack.id) : undefined
+      const first = Math.min(videoStart ?? Infinity, audioStart ?? Infinity)
+      const activeTracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack]
       selectedAudioTrackId = audioTrack?.id
       video = new VideoReader(
         new VideoSampleSink(videoTrack),
         decoderErrors,
         !software && codec === 'hevc' ? enableSoftware : undefined,
       )
-      audioSink = audioTrack ? await prepareAudioDecoder(audioTrack) : undefined
+      audioSink =
+        audioTrack && audioStart !== null ? await prepareAudioDecoder(audioTrack) : undefined
       send({
         ...token,
         type: 'ready',
         startTime: Number.isFinite(first) ? Math.max(0, first) : 0,
-        duration: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()),
+        duration:
+          (await input.getDurationFromMetadata(activeTracks)) ??
+          (await input.computeDuration([videoTrack])),
         width: await videoTrack.getDisplayWidth(),
         height: await videoTrack.getDisplayHeight(),
         videoCodec: codec,
         hasAudio: Boolean(audioTrack),
         selectedAudioTrackId,
-        audioTracks: descriptions,
+        audioTracks: descriptions.map((track) => ({
+          ...track,
+          empty: audioProbe?.timestamp(track.id) === null,
+        })),
         backend: software ? 'hevc-wasm' : 'webcodecs',
         threads: software ? threads : 0,
       })
     } else if (request.type === 'prepare-audio') {
-      await loadAudioDecoder(request.codec)
-      send({ ...token, type: 'audio-prepared' })
+      const track = (await input?.getAudioTracks())?.find(
+        (item) => item.id === request.audioTrackId,
+      )
+      if (!track || !audioProbe) throw new Error('指定音轨不存在')
+      const status = await audioProbe.check(track.id)
+      if (status === 'present') await loadAudioDecoder(await track.getCodec())
+      send({ ...token, type: 'audio-prepared', status })
     } else if (request.type === 'seek') {
       generation = request.generation
       collectingDecodeRate = false

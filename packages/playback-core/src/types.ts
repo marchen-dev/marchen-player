@@ -19,6 +19,8 @@ export type PlaybackSource = PlaybackSourceOptions &
   ({ engine?: 'native'; url: string } | { engine: 'compat'; resourceId: string })
 
 export interface MediaAudioTrack {
+  /** 仅本次会话确认的空音轨。 */
+  empty?: boolean
   id: number
   label: string
   language: string

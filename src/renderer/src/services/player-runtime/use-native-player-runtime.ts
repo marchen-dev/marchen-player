@@ -20,7 +20,7 @@ import { VideoFramePresenter } from '../media/compat/video-frame-presenter'
 import { HtmlVideoMediaAdapter } from './adapters'
 import { DualMediaAdapter } from './adapters/dual-media-adapter'
 import { restoreAudioPreference } from './audio-preference'
-import { probeNativeAudioFallback } from './audio-probe'
+import { AudioProbe, probeNativeAudioFallback, requireAudioData } from './audio-probe'
 import { defaultAudioTrackLabel } from './audio-track-label'
 import { waitForBrowserFirstFrame } from './browser-playback-readiness'
 import { getCompatSupport } from './compat-support'
@@ -122,6 +122,7 @@ export const useNativePlayerRuntime = (
     let audioTracks: MediaAudioTrack[] = []
     let primaryAudioTrackId: number | undefined
     let audioSelection = 0
+    let manualProbe: AudioProbe | undefined
     let notice: ReturnType<typeof toast> | undefined
     const notify = (title: string, error = false, loading = false) => {
       const props = {
@@ -219,8 +220,11 @@ export const useNativePlayerRuntime = (
           const selected = current.adapter.getAudioTracks().selectedId
           // 自动回退仅限本次会话，不能把回退结果写成用户的手动偏好。
           if (selected !== undefined && selected !== current.audioTrackId) {
+            const empty = current.adapter
+              .getAudioTracks()
+              .tracks.find((item) => item.id === current.audioTrackId)?.empty
             current.audioTrackId = selected
-            notify(t('player:audio.emptyFallback'))
+            notify(empty ? t('player:audio.emptyFallback') : t('player:audio.probeFallback'))
           } else {
             notify(
               reason === 'native-incompatible' || reason === 'preference'
@@ -392,16 +396,36 @@ export const useNativePlayerRuntime = (
       }
     })
     runtime.setAudioControl({
-      getTracks: () => ({
-        tracks: audioTracks,
-        selectedId: current.adapter.getAudioTracks().selectedId ?? current.audioTrackId,
-      }),
+      getTracks: () => {
+        const active = current.adapter.getAudioTracks()
+        return {
+          tracks: actual === 'compat' && active.tracks.length ? active.tracks : audioTracks,
+          selectedId: active.selectedId ?? current.audioTrackId,
+        }
+      },
       select: async (id) => {
         const selection = ++audioSelection
+        manualProbe?.cancel()
         const track = audioTracks.find((track) => track.id === id)
         if (!track) throw new Error('音轨已变化或不存在')
         if (actual === 'native' && preference === 'native')
           throw new Error('H5 内核无法切换音轨，请先将播放内核设为自动或兼容')
+        // 原生切换到兼容内核会销毁旧播放器，先确认目标音轨可读。
+        if (actual === 'native' && resource) {
+          const lease = resource.acquire()
+          const probe = new AudioProbe(lease.source, isStreamedKind(media.source))
+          manualProbe = probe
+          try {
+            const status = await probe.check(id)
+            if (controller.signal.aborted || selection !== audioSelection || actual !== 'native')
+              throw new DOMException('音轨切换已取消', 'AbortError')
+            if (status === 'empty') track.empty = true
+            requireAudioData(status)
+          } finally {
+            if (manualProbe === probe) manualProbe = undefined
+            lease.release()
+          }
+        }
         const previousAudioTrackId =
           current.adapter.getAudioTracks().selectedId ?? current.audioTrackId
         const from = actual
@@ -543,7 +567,7 @@ export const useNativePlayerRuntime = (
         compatSupport.supported,
       )
       controller.signal.throwIfAborted()
-      // 兼容内核直接复用 Worker 已读取的首包。只有走原生时才需要额外的限额探测。
+      // 兼容内核在 Worker 内独立限额探测。
       const fallbackId =
         engine === 'native'
           ? await probeNativeAudioFallback(

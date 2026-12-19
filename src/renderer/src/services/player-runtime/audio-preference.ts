@@ -33,6 +33,15 @@ export async function findAudioFallback(
 ) {
   const selected = tracks.find((track) => track.id === selectedId)
   if (!selected || tracks.length < 2 || (await firstTimestamp(selected.id)) !== null) return
+  return findAlternateAudio(tracks, selected, firstTimestamp)
+}
+
+/** 仅返回确实读到数据的备选轨道，不据此判定原轨道为空。 */
+export async function findAlternateAudio(
+  tracks: readonly MediaAudioTrack[],
+  selected: MediaAudioTrack,
+  firstTimestamp: (id: number) => Promise<number | null | undefined>,
+) {
   const rank = (track: MediaAudioTrack) =>
     (selected.language !== 'und' && track.language === selected.language ? 2 : 0) +
     Number(track.default)
