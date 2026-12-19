@@ -39,7 +39,7 @@
 
 ### 媒体源
 
-- 支持 Jellyfin、Emby、WebDAV 原文件直放，无需服务端转码
+- 直接播放 Jellyfin、Emby 和 WebDAV 上的视频，无需转码
 - 自动连播、加载字幕、记住观看进度
 
 ### 影视库与下载
