@@ -102,6 +102,16 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `sample_converted`：看过示例后，同一次打开页面里第一次加载了自己的视频；`watched_ms` 为此前示例累计观看时长。
 - `feature_used(sample_promo, action)`：观看中右下角的下载客户端提示。`shown` 的 value 为 `触发方式:第几次`（触发方式 first / interval / pause），`download` / `dismiss` / `auto_hide` 的 value 为第几次出现。提示内容固定为一条，列出桌面版的三个亮点。出现规则集中在 `services/sample/promo-policy.ts` 的 `SAMPLE_PROMO`，调参前先看各触发方式、各次出现的点击率。
 
+## 桌面更新事件
+
+主进程不接 PostHog：检查、下载的结果记在更新状态的 `outcome` 里推给页面，由 `services/telemetry/updates.ts` 按编号去重后上报。Windows 与 Linux AppImage 走 electron-updater，三个事件都有；Mac 由 Sparkle 原生窗口处理，只有 `desktop_update_applied`。
+
+- `desktop_update_checked`：检查结束。`trigger` 为 `startup`（启动 10 秒后自动）或 `manual`（关于页、菜单）；`result` 为 `available` / `up_to_date` / `failed`。`error_code` 是 electron-updater 的 code、网络错误名（如 `ERR_CONNECTION_TIMED_OUT`）或 `http_<状态码>`，用来看大陆用户连不上 GitHub（渠道文件在 raw.githubusercontent.com）的比例。
+- `desktop_update_downloaded`：下载结束。`mode` 为 `differential`（按 blockmap 只下变化的块）或 `full`；`fallback_reason` 为尝试差分失败、退回完整下载的原因（`range_unsupported` 下载服务器不支持多段范围、`old_installer_missing` 没有缓存的旧安装包、`blockmap_missing` 等）；`downloaded_bytes` 为实际下载量，`file_size` 为完整安装包大小。
+- `desktop_update_applied`：更新后第一次启动，`from_version` → `to_version`，确认安装成功。
+- `feature_used(desktop_update, install_clicked, <版本>)`：关于页点了安装。点了安装、之后没有对应的 `desktop_update_applied`，说明安装过程失败。
+- 差分比例 = `mode = differential` 的下载数 / 下载总数；`downloaded_bytes / file_size` 看实际省了多少。首次从安装包安装、还没经历过应用内更新的用户没有缓存的旧安装包，第一次更新会是 `old_installer_missing` 的完整下载，之后才走差分。
+
 ## 远程通知
 
 右下角的通知位由 PostHog 的 Feature Flag `announcement` 下发内容，Web 与桌面端都会显示（手机提示页除外）。实现在 `services/announcement/`，界面在 `components/modules/app/Announcement.tsx`。

@@ -48,7 +48,7 @@ Mac 的显示版本仍是 `1.0.0-alpha.0`，内部 CFBundleVersion 为 `1.0.0a1`
 
 1.0.7 之后的安装包文件名带系统名，便于在 Release 页区分平台：`Marchen-<版本>-macos-arm64.{dmg,zip}`、`Marchen-<版本>-windows-x64-setup.exe`、`Marchen-<版本>-linux-{x86_64,arm64}.AppImage`、`Marchen-<版本>-linux-{amd64,arm64}.deb`（Linux 架构名沿用 AppImage / dpkg 习惯）。1.0.7 及更早的发行不带系统名（如 `Marchen-1.0.7-arm64.zip`）。命名集中在 `update-policy.ts` 的 `macArtifactNames` / `windowsSetupName` / `linuxArtifactNames`，须与 `electron-builder.yml` 的 `artifactName` 一致；渠道源与 Mac 差分基线读取历史发行时两种命名都识别，本次构建的校验只接受新命名。更新元数据（`latest.yml`、`latest-linux*.yml`、`appcast-macos-arm64.xml`）与 Sparkle 差分包名不变。
 
-Windows 差分下载优先使用上次更新缓存的 blockmap，没有缓存（如直接安装 1.0.7）时按新文件名替换版本号推算旧 blockmap 地址；改名后该地址不存在，这次升级会回退为全量下载，之后恢复差分。AppImage 读取已安装文件内嵌的 blockmap，Mac 使用 Sparkle 差分，均不受影响。
+Windows 差分下载要求更新源关闭多段范围请求（`setFeedURL` 的 `useMultipleRangeRequest: false`）：安装包在 GitHub Release，下载服务器对一次请求多个范围返回 501，不关的话差分每次失败、静默退回完整下载（1.1.13 及之前都是这样）。差分优先使用上次更新缓存的 blockmap，没有缓存（如直接安装 1.0.7）时按新文件名替换版本号推算旧 blockmap 地址；改名后该地址不存在，这次升级会回退为全量下载，之后恢复差分。AppImage 读取已安装文件内嵌的 blockmap，Mac 使用 Sparkle 差分，均不受影响。
 
 ## 构建和发布
 
