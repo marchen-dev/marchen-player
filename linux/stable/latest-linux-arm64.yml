@@ -1,25 +1,27 @@
-version: 1.1.14
+version: 1.1.15
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.AppImage
-    sha512: R2VEscSMB+9mV8RB3KtqFwiYhqFUZuAqYDQ5RbKNis406omB8WlXLTkcTHm05s1CRe9g8RDwN+bXklbMix6xGA==
-    size: 203550993
-    blockMapSize: 212061
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.deb
-    sha512: 6kg616Tg+NCZyl2K0MxDCrikM0AvHnPtLtTCEifUcB+eOJfNyx8s/F3PP5clKO6+xIsUS414D9ruu4yX48qw4g==
-    size: 154129660
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-linux-arm64.AppImage
-sha512: R2VEscSMB+9mV8RB3KtqFwiYhqFUZuAqYDQ5RbKNis406omB8WlXLTkcTHm05s1CRe9g8RDwN+bXklbMix6xGA==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-linux-arm64.AppImage
+    sha512: c41TUtlpZ30ff7v5wzNWLIrzi28EPye0DLJylNkV2VHdCN3te16FKOzVK2tZhdFIqiS6uE5ty9gOIvylQsaFXg==
+    size: 203698216
+    blockMapSize: 211828
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-linux-arm64.deb
+    sha512: +XA0JmHeWSPJ3VSj5bOBO4z1JbrmhH5j1gdlz39DIm+/nDcU/2sQTR4wrlY/HZvLk5cTc6w2ag/w0xV4VV68tw==
+    size: 154254116
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-linux-arm64.AppImage
+sha512: c41TUtlpZ30ff7v5wzNWLIrzi28EPye0DLJylNkV2VHdCN3te16FKOzVK2tZhdFIqiS6uE5ty9gOIvylQsaFXg==
 releaseNotes: |
-  # Marchen 1.1.14
+  # Marchen 1.1.15
 
-  ## 音频
+  ## 播放
 
-  - 支持 Dolby TrueHD 音轨。
-  - 默认音轨没有声音时，自动换到其他有声音的音轨，并给出提示。
-  - 切换音轨时如果新音轨加载失败，不再中断正在播放的声音。
+  - 兼容内核播放 HEVC 视频时，如果系统解码失败，会自动切换到软件解码。
+  - 优化 HEVC 软件解码和视频帧预加载，减少高分辨率视频播放时的卡顿。
+  - 使用兼容内核时，拖动进度条、调整倍速或切换音轨会保留当前画面，减少黑屏闪烁。
 
-  ## 更新
+  ## 弹幕
 
-  - Windows 更新改为只下载有变化的部分，下载量通常只有完整安装包的四分之一左右。
-  - Windows 与 Linux 改用新的更新线路，国内检查和下载更新更快；新线路连不上时自动改用 GitHub。
-releaseDate: 2026-12-19T15:12:56.236Z
+  - 视频缓冲时，弹幕会跟着暂停，恢复播放后再继续滚动。
+  - 鼠标悬停在一条弹幕上时，后方可能撞上它的弹幕也会停下，减少文字重叠。
+  - 优化小窗口下的弹幕排布，减少大量弹幕同时出现时的卡顿。
+  - 切换繁转简或弹幕翻译后，新出现的弹幕会按最新设置显示，无需重新加载。
+releaseDate: 2026-12-19T21:35:23.595Z

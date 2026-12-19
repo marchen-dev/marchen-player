@@ -1,31 +1,35 @@
-version: 1.1.14
+version: 1.1.15
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-windows-x64-setup.exe
-    sha512: s3ADxne0YrF+mJRpD2cOVVSzz5jf+l6K2fik/A4LGuoQSKNqFJXAil9uzECBOs8ZmYw5Tyn0cgSbozD/nwk0RA==
-    size: 184723025
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.14/Marchen-1.1.14-windows-x64-setup.exe
-sha512: s3ADxne0YrF+mJRpD2cOVVSzz5jf+l6K2fik/A4LGuoQSKNqFJXAil9uzECBOs8ZmYw5Tyn0cgSbozD/nwk0RA==
-releaseNotes: "# Marchen 1.1.14\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-windows-x64-setup.exe
+    sha512: ZbLPRVIxC56qHHo93sd3RQECkxTdhx3r1oyTFEs5i+NMCf75YF4LvORIzn96c1e2hzjWnYAy+tYuaCBf9aVF1Q==
+    size: 184620799
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-windows-x64-setup.exe
+sha512: ZbLPRVIxC56qHHo93sd3RQECkxTdhx3r1oyTFEs5i+NMCf75YF4LvORIzn96c1e2hzjWnYAy+tYuaCBf9aVF1Q==
+releaseNotes: "# Marchen 1.1.15\r
 
   \r
 
-  ## 音频\r
+  ## 播放\r
 
   \r
 
-  - 支持 Dolby TrueHD 音轨。\r
+  - 兼容内核播放 HEVC 视频时，如果系统解码失败，会自动切换到软件解码。\r
 
-  - 默认音轨没有声音时，自动换到其他有声音的音轨，并给出提示。\r
+  - 优化 HEVC 软件解码和视频帧预加载，减少高分辨率视频播放时的卡顿。\r
 
-  - 切换音轨时如果新音轨加载失败，不再中断正在播放的声音。\r
-
-  \r
-
-  ## 更新\r
+  - 使用兼容内核时，拖动进度条、调整倍速或切换音轨会保留当前画面，减少黑屏闪烁。\r
 
   \r
 
-  - Windows 更新改为只下载有变化的部分，下载量通常只有完整安装包的四分之一左右。\r
+  ## 弹幕\r
 
-  - Windows 与 Linux 改用新的更新线路，国内检查和下载更新更快；新线路连不上时自动改用 GitHub。\r\n"
-releaseDate: 2026-12-19T15:12:13.904Z
+  \r
+
+  - 视频缓冲时，弹幕会跟着暂停，恢复播放后再继续滚动。\r
+
+  - 鼠标悬停在一条弹幕上时，后方可能撞上它的弹幕也会停下，减少文字重叠。\r
+
+  - 优化小窗口下的弹幕排布，减少大量弹幕同时出现时的卡顿。\r
+
+  - 切换繁转简或弹幕翻译后，新出现的弹幕会按最新设置显示，无需重新加载。\r\n"
+releaseDate: 2026-12-19T21:35:00.763Z
