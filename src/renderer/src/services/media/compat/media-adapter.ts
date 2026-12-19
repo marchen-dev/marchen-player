@@ -352,7 +352,7 @@ export class CompatMediaAdapter implements MediaPort {
   private async position(time: number, epoch: number) {
     const client = this.client
     if (!client) return
-    this.presenter.invalidate()
+    this.presenter.resetQueue()
     this.nextVideo?.frame?.close()
     this.nextVideo = undefined
     this.nextAudio = undefined
@@ -611,7 +611,7 @@ export class CompatMediaAdapter implements MediaPort {
   }
   private clear() {
     this.epoch++
-    this.presenter.invalidate()
+    this.presenter.disconnect()
     this.playIntent++
     this.playing = undefined
     this.ready = Promise.resolve()

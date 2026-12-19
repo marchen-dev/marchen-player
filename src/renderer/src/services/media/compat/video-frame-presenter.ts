@@ -10,11 +10,15 @@ export class VideoFramePresenter {
   private generation = 0
   private track?: VideoGenerator
   private writer?: WritableStreamDefaultWriter<VideoFrame>
+  private started?: Promise<void>
+  private removeStartListener?: () => void
   private callback?: number
-  private cancelWrite?: (reason: Error) => void
-  private cancelDisplay?: (reason: Error) => void
+  private cancel?: (reason: Error) => void
+  private confirmation?: { timestamp: number; sourceTime: number; resolve: () => void }
+  private pendingWrite?: Promise<void>
+  private pendingOutput?: VideoFrame
+  private lastTimestamp = -1
   private closed = false
-  private writing = false
   private observed = false
   submittedFrames = 0
   presentedFrames = 0
@@ -29,125 +33,159 @@ export class VideoFramePresenter {
     video.playsInline = true
   }
 
-  /** 使旧队列和等待立即失效；下一帧才创建轨道，不在暂停时重建。 */
-  invalidate() {
+  /** 同一影片内只取消旧任务。保留轨道和最后画面，已交给 writer 的帧必须按序写完。 */
+  resetQueue() {
     this.generation++
-    const reason = new DOMException('视频呈现已取消', 'AbortError')
-    this.cancelWrite?.(reason)
-    this.cancelDisplay?.(reason)
-    this.cancelWrite = undefined
-    this.cancelDisplay = undefined
+    this.cancel?.(new DOMException('视频呈现已取消', 'AbortError'))
+    this.cancel = undefined
+    this.confirmation = undefined
+  }
+
+  disconnect() {
+    this.resetQueue()
+    this.detach()
+  }
+
+  private detach() {
+    this.removeStartListener?.()
+    this.removeStartListener = undefined
+    this.started = undefined
     if (this.callback !== undefined) this.video.cancelVideoFrameCallback(this.callback)
     this.callback = undefined
     this.track?.stop()
-    void this.writer?.abort(reason).catch(() => {})
+    void this.writer?.abort().catch(() => {})
     this.writer = undefined
     this.track = undefined
+    this.pendingWrite = undefined
+    this.pendingOutput?.close()
+    this.pendingOutput = undefined
     this.video.srcObject = null
     this.observed = false
-    this.writing = false
   }
 
   private connect() {
     const Generator = getVideoGenerator()
     if (!Generator || typeof this.video.requestVideoFrameCallback !== 'function')
       throw new Error('当前环境不支持兼容内核的视频呈现')
-    this.track = new Generator({ kind: 'video' })
-    this.writer = this.track.writable.getWriter()
-    this.video.srcObject = new MediaStream([this.track])
+    const track = new Generator({ kind: 'video' })
+    this.track = track
+    this.writer = track.writable.getWriter()
+    // 挂载期间也可能跳转，loadstart 属于轨道，不属于任何一次 present。
+    this.started = new Promise<void>((resolve) => {
+      const onStart = () => resolve()
+      this.video.addEventListener('loadstart', onStart, { once: true })
+      this.removeStartListener = () => this.video.removeEventListener('loadstart', onStart)
+    })
+    const observe: VideoFrameRequestCallback = (_, metadata) => {
+      if (this.track !== track) return
+      this.presentedFrames++
+      const target = this.confirmation
+      // Chromium 复用底层帧时会回报源 PTS，也可能回报包装帧时间。不能用旧画面的回调确认新位置。
+      const pts = Math.round(metadata.mediaTime * 1e6)
+      if (target && (pts === target.sourceTime || pts === target.timestamp)) {
+        this.observed = true
+        this.confirmation = undefined
+        target.resolve()
+      }
+      this.callback = this.video.requestVideoFrameCallback(observe)
+    }
+    this.video.srcObject = new MediaStream([track])
+    this.callback = this.video.requestVideoFrameCallback(observe)
   }
 
   async present(frame: VideoFrame, current: () => boolean, rotation = 0, waitForDisplay = false) {
-    let output: VideoFrame | undefined
-    const generation = this.generation
     if (this.closed || !current()) {
       frame.close()
       return
     }
-    if (this.writing) {
+    if (this.cancel) {
       frame.close()
       throw new Error('视频呈现队列已满')
     }
-    this.writing = true
-    let timeout: ReturnType<typeof setTimeout> | undefined
-    let displayTimeout: ReturnType<typeof setTimeout> | undefined
-    let cleanupStart = () => {}
-    let rejectDisplay: ((error: Error) => void) | undefined
+    const generation = this.generation
+    const valid = () => generation === this.generation && current()
     try {
-      let removeStartListener = () => {}
-      const started = !this.writer
-        ? new Promise<void>((resolve) => {
-            const onStart = () => resolve()
-            this.video.addEventListener('loadstart', onStart, { once: true })
-            removeStartListener = () => this.video.removeEventListener('loadstart', onStart)
-            this.connect()
-          })
-        : Promise.resolve()
-      cleanupStart = removeStartListener
-      const confirmation = waitForDisplay || !this.observed
-      let displayed: Promise<void> = Promise.resolve()
-      if (confirmation) {
-        displayed = new Promise<void>((resolve, reject) => {
-          rejectDisplay = reject
-          this.cancelDisplay = reject
-          displayTimeout = setTimeout(() => reject(new Error('视频首帧呈现超时')), this.timeoutMs)
-          const observe = () => {
-            if (generation !== this.generation || this.closed) return
-            this.presentedFrames++
-            this.observed = true
-            clearTimeout(displayTimeout)
-            this.cancelDisplay = undefined
-            resolve()
-            this.callback = this.video.requestVideoFrameCallback(observe)
-          }
-          // 首帧/seek 前注册，不能把写入成功当成显示成功。
-          this.callback = this.video.requestVideoFrameCallback(observe)
-        })
-        void displayed.catch(() => {})
+      const reused = Boolean(this.writer)
+      try {
+        await this.submit(frame, valid, rotation, waitForDisplay)
+      } catch (error) {
+        // 复用轨道失效时只重建一次。取消、换源或新建轨道本身失败时不重试。
+        if (!valid() || !reused) throw error
+        this.detach()
+        await this.submit(frame, valid, rotation, true)
       }
+    } finally {
+      frame.close()
+    }
+  }
+
+  private async submit(
+    frame: VideoFrame,
+    valid: () => boolean,
+    rotation: number,
+    waitForDisplay: boolean,
+  ) {
+    if (this.track?.readyState === 'ended') throw new Error('视频输出轨道已结束')
+    if (!this.writer) this.connect()
+    const writer = this.writer!
+    const generation = this.generation
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const cancelled = new Promise<never>((_, reject) => {
+      this.cancel = reject
+      timeout = setTimeout(() => reject(new Error('视频呈现超时')), this.timeoutMs)
+    })
+    try {
+      const playing = this.video.play()
+      // 不能先等 play 完成，浏览器可能等到第一帧才兑现 play。
+      await Promise.race([
+        Promise.all([this.started, this.pendingWrite]),
+        playing.then(() => new Promise<never>(() => {})),
+        cancelled,
+      ])
+      if (!valid()) throw new DOMException('视频呈现已取消', 'AbortError')
+      const timestamp = Math.max(this.lastTimestamp + 1, Math.round(performance.now() * 1000))
+      this.lastTimestamp = timestamp
+      const displayed =
+        waitForDisplay || !this.observed
+          ? new Promise<void>((resolve) => {
+              this.confirmation = { timestamp, sourceTime: frame.timestamp, resolve }
+            })
+          : undefined
       this.sourceTransfer = frame.colorSpace.transfer ?? undefined
       this.sourcePrimaries = frame.colorSpace.primaries ?? undefined
-      // 源帧由媒体时钟调度；生成流用单调时间戳，避免 seek/倍速改变显示流时序。
-      const init: VideoFrameInit & { rotation: number } = {
-        timestamp: Math.round(performance.now() * 1000),
-        rotation,
-      }
-      output = new VideoFrame(frame, init)
-      const cancelled = new Promise<never>((_, reject) => {
-        this.cancelWrite = reject
-        timeout = setTimeout(() => reject(new Error('视频帧写入超时')), this.timeoutMs)
-      })
-      const playing = this.video.play()
-      // 新流挂载到媒体元素是异步的；loadstart 前写首帧会被浏览器丢弃。
-      await Promise.race([started, playing.then(() => new Promise<never>(() => {})), cancelled])
-      if (generation !== this.generation || !current())
-        throw new DOMException('视频呈现已取消', 'AbortError')
-      const writing = this.writer!.write(output)
+      const init: VideoFrameInit & { rotation: number } = { timestamp, rotation }
+      const output = new VideoFrame(frame, init)
+      // 取消等待不能提前关闭正在写入的包装帧，下一代在同一轨道上等待这次写入结束。
+      const writing = this.write(writer, output)
+      this.pendingWrite = writing
       await Promise.race([Promise.all([playing, writing]), cancelled])
-      if (generation !== this.generation || !current())
-        throw new DOMException('视频呈现已取消', 'AbortError')
+      if (!valid()) throw new DOMException('视频呈现已取消', 'AbortError')
       this.submittedFrames++
-      await Promise.race([displayed, cancelled])
-    } catch (error) {
-      rejectDisplay?.(error instanceof Error ? error : new Error(String(error)))
-      throw error
+      if (displayed) await Promise.race([displayed, cancelled])
     } finally {
-      cleanupStart()
       clearTimeout(timeout)
-      clearTimeout(displayTimeout)
       if (generation === this.generation) {
-        this.writing = false
-        this.cancelWrite = undefined
-        this.cancelDisplay = undefined
+        this.cancel = undefined
+        this.confirmation = undefined
       }
-      output?.close()
-      frame.close()
+    }
+  }
+
+  private async write(writer: WritableStreamDefaultWriter<VideoFrame>, output: VideoFrame) {
+    this.pendingOutput = output
+    try {
+      await writer.write(output)
+    } finally {
+      if (this.pendingOutput === output) {
+        this.pendingOutput = undefined
+        output.close()
+      }
     }
   }
 
   dispose() {
     if (this.closed) return
     this.closed = true
-    this.invalidate()
+    this.disconnect()
   }
 }
