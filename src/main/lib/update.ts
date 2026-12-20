@@ -472,7 +472,11 @@ export async function downloadDesktopUpdate() {
 }
 export async function installDesktopUpdate() {
   if (!canInstallInApp() || !updaterConfigured || state.phase !== 'ready') return
-  await prepareInstall(() => autoUpdater.quitAndInstall())
+  await prepareInstall(() => {
+    // 仅 Windows 应用内更新跳过 NSIS 向导，安装完成后重新启动。首次安装仍可选目录。
+    if (state.platform === 'windows') autoUpdater.quitAndInstall(true, true)
+    else autoUpdater.quitAndInstall()
+  })
 }
 
 let installedNotice:

@@ -88,7 +88,7 @@ afterEach(() => {
 })
 
 describe('桌面更新服务', () => {
-  it('windows 合并检查、发现新版本自动后台下载，显式保存成功才安装', async () => {
+  it('windows 合并检查、后台下载，用户确认且保存成功后才静默安装并重启', async () => {
     vi.stubGlobal('process', { ...process, platform: 'win32' })
     const service = await import('./update')
     await service.autoUpdateInit()
@@ -148,6 +148,7 @@ describe('桌面更新服务', () => {
     service.acknowledgeUpdateSave(mocks.prepare.mock.calls[0][0], true)
     await installing
     expect(mocks.install).toHaveBeenCalledTimes(1)
+    expect(mocks.install).toHaveBeenCalledWith(true, true)
     const { default: updater } = await import('electron-updater')
     expect(updater.autoUpdater.autoInstallOnAppQuit).toBe(false)
     expect(updater.autoUpdater.autoDownload).toBe(false)
@@ -272,6 +273,7 @@ describe('桌面更新服务', () => {
     service.acknowledgeUpdateSave(mocks.prepare.mock.calls[0][0], true)
     await installing
     expect(mocks.install).toHaveBeenCalledTimes(1)
+    expect(mocks.install).toHaveBeenCalledWith()
   })
   it('linux deb 只检查新版本，不在应用内下载或安装', async () => {
     const env = { ...process.env }
