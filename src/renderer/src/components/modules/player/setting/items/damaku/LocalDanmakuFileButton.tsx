@@ -1,14 +1,9 @@
 import type { RefObject } from 'react'
 import { Button } from '@renderer/components/ui/button'
 import { useToast } from '@renderer/components/ui/toast'
-import { describeError } from '@renderer/lib/errors'
-import { formatNumber } from '@renderer/lib/i18n'
-import queryClient from '@renderer/lib/query-client'
-import { importLocalDanmaku } from '@renderer/services/danmaku/local-import'
-import { getPlayerLoadingService } from '@renderer/services/player-loading'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { danmakuSourceQueryKey } from '../../danmaku-source-context'
+import { addDanmakuFile } from '../../../add-danmaku-file'
 
 /** 两处入口共享选择、取消和结果反馈；active 防止关闭弹窗后的迟到读取提交。 */
 export function LocalDanmakuFileButton({
@@ -51,23 +46,10 @@ export function LocalDanmakuFileButton({
     setPending(true)
     onPendingChange?.(true)
     try {
-      const result = await importLocalDanmaku(file, getPlayerLoadingService(), controller.signal)
+      const result = await addDanmakuFile(file, controller.signal)
       if (!result) return
-      void queryClient.invalidateQueries({ queryKey: [danmakuSourceQueryKey, result.hash] })
-      const count = formatNumber(result.entry.content.count)
-      toast({
-        title: result.skippedCount
-          ? t('localImport.importedSkipped', {
-              total: count,
-              skipped: formatNumber(result.skippedCount),
-            })
-          : t('localImport.imported', { total: count }),
-      })
-      onImported?.()
-    } catch (error) {
-      if (!controller.signal.aborted)
-        // 文件校验与「已添加过」的错误码是裸的（invalid_format、duplicate 等），归到 localDanmaku 域
-        toast({ title: describeError(error, t('localImport.failed'), { domain: 'localDanmaku' }) })
+      toast({ title: result.message })
+      if (result.imported) onImported?.()
     } finally {
       pendingRef.current = null
       if (mountedRef.current) {

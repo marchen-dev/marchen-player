@@ -20,7 +20,8 @@ describe('通用视频拖拽区域', () => {
     expect(source).toContain('ActiveVideoDropZone')
     expect(source).toContain('const file = event.dataTransfer.files[0]')
     expect(source).toContain('pointer-events-none')
-    expect(source).toContain('释放以打开视频')
+    expect(source).toContain('dropZone.release')
+    expect(source).toContain('home.dropRelease')
     expect(source).not.toContain('支持 MP4、MKV')
   })
 
@@ -35,8 +36,8 @@ describe('通用视频拖拽区域', () => {
     )
 
     expect(playerSource).toContain('<VideoDropZone')
-    expect(playerSource).toContain('active={!preparedVideo}')
-    expect(playerSource).toContain('点击或拖拽视频到此处播放')
+    expect(playerSource).toContain('active={dropActive}')
+    expect(playerSource).toContain('classifyPlayerDrop(files)')
     expect(librarySource).toContain('<VideoDropZone')
     expect(librarySource).toContain('active={selectedAnime == null}')
     expect(librarySource).toContain('navigate(RouteName.PLAYER)')

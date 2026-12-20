@@ -120,8 +120,8 @@ export const createWebSubtitleCatalogPort = (
       mediaHash = source.hash
       return [...(await listEmbeddedSubtitles(source, signal)), ...descriptors.values()]
     },
-    importExternal: async () => {
-      const file = await selectFile()
+    importExternal: async (dropped) => {
+      const file = dropped ?? (await selectFile())
       if (!file) return null
       const id = createId()
       const descriptor: SubtitleTrackDescriptor = {
@@ -129,9 +129,10 @@ export const createWebSubtitleCatalogPort = (
         title: file.name,
         origin: 'external',
       }
+      const resolved = await createResolvedFileTrack(id, file)
       descriptors.set(id, descriptor)
       files.set(id, file)
-      return createResolvedFileTrack(id, file)
+      return resolved
     },
     restoreExternal: async (_path, title, id = createId(), content) => {
       if (content === undefined) throw new Error(`请重新导入外挂字幕：${title}`)

@@ -99,7 +99,7 @@ export const Subtitle = () => {
 
         {error && (
           <p role="status" className="text-sm text-red-400">
-            {t('subtitle.errorSuffix', { error })}
+            {selectedId === 'off' ? t('subtitle.errorSuffix', { error }) : error}
           </p>
         )}
       </PanelSection>

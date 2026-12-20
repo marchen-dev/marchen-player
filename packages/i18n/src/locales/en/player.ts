@@ -1,5 +1,9 @@
 export default {
   home: {
+    dropRelease: 'Drop to load files',
+    dropSupport: 'Video, subtitle, and danmaku files supported',
+    dropVideoFirst: 'Open a video before adding subtitles or danmaku',
+    dropBusy: 'Loading… Try again in a moment',
     dropHint: 'Click or drop a video here to play',
     trySample: 'Play a sample anime',
     openFromMediaSource: 'Open from media source',
@@ -330,6 +334,7 @@ export default {
     playing: 'Now playing',
   },
   subtitle: {
+    imported: 'Loaded subtitles from {{name}}',
     remoteNoEmbedded: "Embedded subtitles aren't supported for remote videos yet",
     track: 'Subtitle track',
     trackPlaceholder: 'Choose a subtitle track',

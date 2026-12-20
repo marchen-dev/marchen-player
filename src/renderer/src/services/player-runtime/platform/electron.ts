@@ -200,16 +200,23 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
       })
       return [...tracks, ...nearby, ...[...externalTracks.values()].map(({ track }) => track)]
     },
-    importExternal: async () => {
-      const imported = await ipcClient?.player.importSubtitle()
+    importExternal: async (file) => {
+      const imported = file
+        ? { fileName: file.name, filePath: window.api.showFilePath(file) }
+        : await ipcClient?.player.importSubtitle()
       if (!imported) return null
+      if (!imported.filePath) throw new SubtitleError('read_failed', '无法获取字幕文件路径')
+      // 同目录自动发现或历史恢复过的字幕沿用原轨道，重新读取文件内容。
+      const known = [...externalTracks.values()].find((item) => item.path === imported.filePath)
+      const nearbyId = `nearby:${imported.filePath}`
       const track: SubtitleTrackDescriptor = {
-        id: `external:${imported.filePath}`,
+        id: known?.track.id ?? (nearbyTracks.has(nearbyId) ? nearbyId : `external:${imported.filePath}`),
         title: imported.fileName,
         origin: 'external',
       }
-      externalTracks.set(track.id, { track, path: imported.filePath })
-      return resolveSubtitleFile(track, imported.filePath)
+      const resolved = await resolveSubtitleFile(track, imported.filePath)
+      if (!nearbyTracks.has(track.id)) externalTracks.set(track.id, { track, path: imported.filePath })
+      return resolved
     },
     restoreExternal: async (path, title, id = `external:${path}`) => {
       if (!path) throw new Error(`请重新选择外挂字幕：${title}`)

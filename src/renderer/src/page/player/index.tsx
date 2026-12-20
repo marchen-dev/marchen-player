@@ -1,3 +1,4 @@
+import type { PlayerDropHandler } from '@renderer/components/modules/player/PlayerFileDrop'
 import type { ChangeEvent, FC } from 'react'
 import { VIDEO_FILE_ACCEPT } from '@marchen/shared/media'
 import { useLabsSettingsValue } from '@renderer/atoms/settings/labs'
@@ -13,6 +14,7 @@ import {
 import { NativePlayer } from '@renderer/components/modules/player/NativePlayer'
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { Button } from '@renderer/components/ui/button'
+import { useToast } from '@renderer/components/ui/toast'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
 import { ipcClient } from '@renderer/lib/client'
@@ -23,6 +25,7 @@ import {
   usePlayerLoadingSelector,
   usePlayerLoadingService,
 } from '@renderer/services/player-loading/hooks'
+import { classifyPlayerDrop } from '@renderer/services/player-loading/player-drop'
 import { isSampleAvailable, playSample } from '@renderer/services/sample/play'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
@@ -38,6 +41,8 @@ export default function VideoPlayer() {
   const service = usePlayerLoadingService()
   const navigate = useNavigate()
   const { showFailedToast } = usePlayAnimeFailedToast()
+  const { toast } = useToast()
+  const dropRef = useRef<PlayerDropHandler>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const { t } = useTranslation(['player', 'app'])
   // 实验室开关只控制新建入口；失败重试、更换链接和历史远程记录不受影响
@@ -100,7 +105,7 @@ export default function VideoPlayer() {
   const content = useMemo(
     () =>
       preparedVideo ? (
-        <NativePlayer key={preparedVideo.hash} />
+        <NativePlayer key={preparedVideo.hash} dropRef={dropRef} />
       ) : (
         <div key="empty-player" className="flex flex-col items-center gap-5">
           <DragTips onClick={manualImport} />
@@ -173,7 +178,16 @@ export default function VideoPlayer() {
           失败界面由 VideoProvider 内的进度界面原地呈现，本地文件可重新选择 */}
       <VideoDropZone
         active={dropActive}
-        onFileDrop={(_file, files) => importFile(selectFileBatch(files)[0], 'drop')}
+        playing={Boolean(preparedVideo)}
+        onFileDrop={(_file, files) => {
+          const drop = classifyPlayerDrop(files)
+          if (drop.kind === 'video') return importFile(selectFileBatch(drop.videos)[0], 'drop')
+          if (preparedVideo && dropRef.current) return dropRef.current(drop)
+          if (drop.kind === 'unsupported') {
+            return toast({ title: t('home.invalidFormatTitle'), description: t('home.dropSupport') })
+          }
+          toast({ title: preparedVideo ? t('home.dropBusy') : t('home.dropVideoFirst') })
+        }}
         className="size-full"
       >
         <VideoProvider onReselect={manualImport}>

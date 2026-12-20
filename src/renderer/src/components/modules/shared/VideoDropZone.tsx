@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, PropsWithChildren } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { hasDraggedFiles } from './video-drop-utils'
@@ -7,6 +8,7 @@ import { hasDraggedFiles } from './video-drop-utils'
 type VideoDropZoneProps = PropsWithChildren<
   Omit<HTMLAttributes<HTMLDivElement>, 'onDragEnter' | 'onDragLeave' | 'onDragOver' | 'onDrop'> & {
     active?: boolean
+    playing?: boolean
     onFileDrop: (file: File, files: File[]) => void
   }
 >
@@ -20,6 +22,7 @@ type VideoDropZoneProps = PropsWithChildren<
 export const VideoDropZone: FC<VideoDropZoneProps> = ({
   active = true,
   children,
+  playing,
   className,
   onFileDrop,
   ...props
@@ -35,7 +38,12 @@ export const VideoDropZone: FC<VideoDropZoneProps> = ({
   }
 
   return (
-    <ActiveVideoDropZone {...props} className={rootClassName} onFileDrop={onFileDrop}>
+    <ActiveVideoDropZone
+      playing={playing}
+      {...props}
+      className={rootClassName}
+      onFileDrop={onFileDrop}
+    >
       {children}
     </ActiveVideoDropZone>
   )
@@ -43,6 +51,7 @@ export const VideoDropZone: FC<VideoDropZoneProps> = ({
 
 const ActiveVideoDropZone: FC<Omit<VideoDropZoneProps, 'active'>> = ({
   children,
+  playing,
   className,
   onFileDrop,
   ...props
@@ -88,7 +97,7 @@ const ActiveVideoDropZone: FC<Omit<VideoDropZoneProps, 'active'>> = ({
       }}
     >
       {children}
-      {isDragging && <VideoDropOverlay />}
+      {isDragging && (playing ? <PlayingDropOverlay /> : <VideoDropOverlay />)}
     </div>
   )
 }
@@ -112,3 +121,18 @@ const VideoDropOverlay: FC = () => (
     </strong>
   </div>
 )
+
+function PlayingDropOverlay() {
+  const { t } = useTranslation('player')
+  const overlay = (
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-3 z-50 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/60 bg-black/45 text-white"
+    >
+      <i aria-hidden="true" className="icon-[mingcute--download-2-line] text-3xl" />
+      <strong className="text-lg">{t('home.dropRelease')}</strong>
+      <span className="text-sm">{t('home.dropSupport')}</span>
+    </div>
+  )
+  return document.fullscreenElement ? createPortal(overlay, document.fullscreenElement) : overlay
+}

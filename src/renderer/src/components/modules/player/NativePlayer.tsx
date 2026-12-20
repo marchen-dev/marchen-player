@@ -1,3 +1,5 @@
+import type { Ref } from 'react'
+import type { PlayerDropHandler } from './PlayerFileDrop'
 import type { PlayerRotation } from './setting/PlayerSettingsPanel'
 import { isSampleKind } from '@marchen/shared/media'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
@@ -24,6 +26,7 @@ import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlayerControls } from './controls'
 import { MatchResultToast } from './loading/MatchResultToast'
+import { PlayerFileDrop } from './PlayerFileDrop'
 import { SampleSession } from './sample/SampleSession'
 import {
   DanmakuSurface,
@@ -38,7 +41,7 @@ import { useSurfaceClickGestures } from './shell/useSurfaceClickGestures'
 import { usePictureInPicture } from './usePictureInPicture'
 
 /** 双内核共用宿主，控制器、字幕与弹幕跨内核切换保持挂载。 */
-export const NativePlayer = () => {
+export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) => {
   const rootRef = useRef<HTMLElement | null>(null)
   const ports = useMemo(() => createPlayerPorts(), [])
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
@@ -124,6 +127,7 @@ export const NativePlayer = () => {
         <InteractionSurface {...surfaceGestures} />
         {sessionReady && (
           <>
+            <PlayerFileDrop ref={dropRef} />
             <PlayerControls
               onClose={() => getPlayerLoadingService().cancel()}
               capabilities={ports.capabilities}

@@ -42,7 +42,7 @@ interface NativeSubtitleContextValue {
   cancelLoading: () => void
   error: string | null
   selectTrack: (id: string) => Promise<void>
-  importTrack: () => Promise<void>
+  importTrack: (file?: File) => Promise<string | undefined>
   setTimeOffset: (offset: number) => Promise<void>
   /** 截图用：同步取此刻显示的字幕；参数为视频原始分辨率 */
   captureSubtitle: (videoWidth: number, videoHeight: number) => SubtitleCapture
@@ -184,6 +184,9 @@ export const NativeSubtitleProvider = ({
           if (!response.ok) throw new Error(`字幕读取失败：${response.status}`)
           content = await response.text()
           request.signal.throwIfAborted()
+          // libass 会接受没有台词的空脚本，导入时提前拦截，避免替换掉正在显示的字幕。
+          if (prepared && !/^\s*Dialogue:/im.test(content))
+            throw new SubtitleError('empty', '字幕文件中没有可显示的字幕')
           extra = await catalog.prepareFonts?.(content, request.signal)
           request.signal.throwIfAborted()
         } catch (cause) {
@@ -201,12 +204,17 @@ export const NativeSubtitleProvider = ({
         setError(resolved.warning ?? null)
         setSelectedId(option.id)
         if (shouldPersist) await persistSelection(option, resolved)
+        return true
       } catch (cause) {
         if (request.signal.aborted) return
         if (!trackResolved) reportSubtitleFailure('resolve', cause)
-        adapter.close()
-        setSelectedId('off')
+        // 新导入文件尚未交给渲染器就失败时，保留原来正在显示的字幕。
+        if (!prepared || trackResolved) {
+          adapter.close()
+          setSelectedId('off')
+        }
         setError(describeSubtitleError(cause, t('player:subtitle.failed.load')))
+        return false
       } finally {
         if (!request.signal.aborted && requestRef.current === request) {
           setLoading(false)
@@ -221,6 +229,7 @@ export const NativeSubtitleProvider = ({
   useEffect(
     () => () => {
       requestRef.current?.abort()
+      intentRef.current++
       releaseAdapterRef.current?.()
       releaseAdapterRef.current = null
       adapterRef.current = null
@@ -438,7 +447,7 @@ export const NativeSubtitleProvider = ({
     setError(null)
   }, [])
 
-  const importTrack = useCallback(async () => {
+  const importTrack = useCallback(async (file?: File) => {
     const intent = ++intentRef.current
     setLoadingOperation('import')
     requestRef.current?.abort()
@@ -446,7 +455,7 @@ export const NativeSubtitleProvider = ({
     setLoading(true)
     setError(null)
     try {
-      const imported = await catalog.importExternal()
+      const imported = await catalog.importExternal(file)
       if (!imported) return
       if (intent !== intentRef.current) {
         imported.release?.()
@@ -458,18 +467,30 @@ export const NativeSubtitleProvider = ({
         imported.release?.()
         return
       }
-      const historyId = allocateExternalHistoryId(history?.subtitles?.tags ?? [], new Set())
+      const historyId =
+        tracks.find((item) => item.id === imported.id)?.historyId ??
+        allocateExternalHistoryId(
+          history?.subtitles?.tags ?? [],
+          new Set(tracks.map((item) => item.historyId)),
+        )
       const option: SubtitleTrackOption = { ...imported, historyId }
-      setTracks((items) => [...items, option])
-      await activateTrack(option, true, imported)
+      const loaded = await activateTrack(option, true, imported)
+      if (intent !== intentRef.current) return
+      if (!loaded) return t('player:subtitle.failed.load')
+      setTracks((items) =>
+        items.some((item) => item.id === option.id) ? items : [...items, option],
+      )
+      return t('player:subtitle.imported', { name: imported.title })
     } catch (cause) {
       if (intent !== intentRef.current) return
       reportSubtitleFailure('import', cause)
-      setError(describeSubtitleError(cause, t('player:subtitle.failed.import')))
+      const message = describeSubtitleError(cause, t('player:subtitle.failed.import'))
+      setError(message)
+      return message
     } finally {
       if (intent === intentRef.current) setLoading(false)
     }
-  }, [activateTrack, catalog, hash])
+  }, [activateTrack, catalog, hash, tracks])
 
   const updateTimeOffset = useCallback(
     async (offset: number) => {

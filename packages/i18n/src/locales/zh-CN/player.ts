@@ -1,6 +1,10 @@
 /** 播放器：首页、加载与匹配、播放记录。控制栏与设置侧栏的文案也在这个命名空间 */
 export default {
   home: {
+    dropRelease: '松开以加载文件',
+    dropSupport: '支持视频、字幕和弹幕文件',
+    dropVideoFirst: '请先打开视频，再拖入字幕或弹幕',
+    dropBusy: '正在加载，请稍后再试',
     dropHint: '点击或拖拽视频到此处播放',
     /** Web 空态的示例视频入口 */
     trySample: '播放示例番剧',
@@ -350,6 +354,7 @@ export default {
     playing: '正在播放',
   },
   subtitle: {
+    imported: '已加载字幕「{{name}}」',
     remoteNoEmbedded: '远程视频暂不支持内嵌字幕',
     track: '字幕轨道',
     trackPlaceholder: '选择字幕轨道',
