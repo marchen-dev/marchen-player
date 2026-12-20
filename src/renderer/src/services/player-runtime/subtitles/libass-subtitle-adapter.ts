@@ -3,6 +3,7 @@ import SubtitlesOctopus from '@jellyfin/libass-wasm'
 import legacyWorkerUrl from '@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker-legacy.js?url'
 import workerUrl from '@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.js?url'
 import NotoSansSC from '@renderer/styles/fonts/notoSansSC-medium.woff2?url'
+import subtitleSymbols from '@renderer/styles/fonts/symbols.woff2?url'
 
 import { normalizeSubtitleScale, scaleAssFontSize } from './font-scale'
 
@@ -94,7 +95,7 @@ export class LibassSubtitleAdapter {
           canvas: this.canvas,
           subUrl: content === undefined ? url : '',
           subContent: content === undefined ? undefined : scaleAssFontSize(content, this.fontScale),
-          fonts: [NotoSansSC, ...fonts],
+          fonts: [NotoSansSC, ...fonts, subtitleSymbols],
           fallbackFont: NotoSansSC,
           workerUrl,
           legacyWorkerUrl,

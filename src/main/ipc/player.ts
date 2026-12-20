@@ -7,7 +7,7 @@ import {
   getRemoteTransfer,
   releaseMediaLease,
 } from '@main/lib/media-protocol'
-
+import { findSubtitleFallbacks } from '@main/lib/subtitle-fonts'
 import { showFileSelectionDialog } from '@main/modules/showDialog'
 import { tipc } from '@marchen/electron-ipc/main'
 import { UserError } from '@marchen/shared/errors'
@@ -23,6 +23,9 @@ const t = tipc.create()
 let isDialogOpen = false
 
 export const playerGroup = {
+  subtitleFallbacks: t.procedure
+    .input<{ text: string }>()
+    .action(({ input }) => findSubtitleFallbacks(input.text)),
   createRemoteMediaLease: t.procedure
     .input<{ url: string; id: string }>()
     .action(({ input, context }) => createRemoteMediaLease(input.url, input.id, context.sender)),

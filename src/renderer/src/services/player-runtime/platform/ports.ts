@@ -88,6 +88,10 @@ export type BitmapSubtitleSession = PgsSubtitleSession
 export type ResolvedSubtitleTrack = ResolvedTextSubtitleTrack | ResolvedBitmapSubtitleTrack
 
 export interface SubtitleCatalogPort {
+  prepareFonts?: (
+    content: string,
+    signal: AbortSignal,
+  ) => Promise<{ fonts: string[]; close: () => void }>
   list: (
     source: DurableMediaSource,
     signal?: AbortSignal,

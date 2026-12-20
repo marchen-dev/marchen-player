@@ -97,7 +97,8 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 
 ### 字幕渲染与设置
 
-- `services/player-runtime/subtitles/LibassSubtitleAdapter`（文件 `libass-subtitle-adapter.ts`）是 libass 渲染生命周期入口；内置回退字体为 `notoSansSC-medium.woff2`（Noto Sans SC Medium），可加载媒体内附带的字体。
+- `services/player-runtime/subtitles/LibassSubtitleAdapter`（文件 `libass-subtitle-adapter.ts`）是 libass 渲染生命周期入口；内置回退字体为 `notoSansSC-medium.woff2`（Noto Sans SC Medium），可加载媒体内附带的字体。两端用 `symbols.woff2` 补充符号，更新内置字体时用 `scripts/build-subtitle-symbols.py` 同步生成符号字体和覆盖表。
+- 仅桌面端通过 `SubtitleCatalogPort.prepareFonts` 按 ASS 声明读取系统字体。内置字体均未覆盖的字符交给独立的沙箱 `WebContentsView` 查询 Chromium 回退字体，不连接播放页的调试器。Web 不查询系统字体。
 - Electron 自动发现视频同目录、文件名前缀匹配的 `.ass` / `.ssa` / `.srt` / `.vtt` 外挂字幕；Web 需要用户选择文件，不能自动扫描本地目录。
 - 字幕大小保存在 `playerSettingAtom.subtitleScale`，是全局持久化偏好，默认 100%，范围 50%～200%，步进 5%；不存入单视频 HISTORY。
 - 字号缩放由 `services/player-runtime/subtitles/font-scale.ts` 处理：始终基于原始字幕生成内存副本，调整样式和行内绝对字号，保留相对字号指令及定位坐标；禁止覆盖原字幕文件或累积缩放结果。

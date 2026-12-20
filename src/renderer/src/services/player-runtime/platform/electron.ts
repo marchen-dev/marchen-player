@@ -17,12 +17,18 @@ import { t } from '@renderer/lib/i18n'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
+import { reportSubtitleFailure } from '@renderer/services/telemetry/subtitles'
 import { mediaFrameQueue } from '../../media/frame-queue'
-import { parseTextSubtitles, textSubtitlesToAss } from '../../media/subtitles/text'
+import {
+  isConvertedTextSubtitle,
+  parseTextSubtitles,
+  textSubtitlesToAss,
+} from '../../media/subtitles/text'
 import { getSelectedPathPlaylist } from '../../player-loading/file-playlist'
 import { electronPlayerCapabilities } from './capabilities'
 import { listEmbeddedSubtitles, resolveEmbeddedTrack } from './embedded-catalog'
 import { createResourceLifecyclePort } from './resource-lifecycle'
+import { prepareSubtitleFonts } from './subtitle-fonts'
 
 export const createElectronPlayerPorts = (): PlayerPorts => ({
   capabilities: electronPlayerCapabilities,
@@ -136,6 +142,12 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
   >()
 
   return {
+    prepareFonts: (content, signal) =>
+      prepareSubtitleFonts(content, signal, {
+        fallback: async (text) => (await ipcClient?.player.subtitleFallbacks({ text })) ?? [],
+        onError: (error) => reportSubtitleFailure('resolve', error),
+        converted: isConvertedTextSubtitle(content),
+      }),
     list: async (source, signal) => {
       if (source.kind === 'provider-item') {
         nearbyTracks.clear()

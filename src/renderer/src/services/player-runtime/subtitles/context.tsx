@@ -178,17 +178,26 @@ export const NativeSubtitleProvider = ({
           return
         }
         let content: string
+        let extra: { fonts: string[]; close: () => void } | undefined
         try {
           const response = await fetch(resolved.url, { signal: request.signal })
           if (!response.ok) throw new Error(`字幕读取失败：${response.status}`)
           content = await response.text()
           request.signal.throwIfAborted()
+          extra = await catalog.prepareFonts?.(content, request.signal)
+          request.signal.throwIfAborted()
         } catch (cause) {
+          extra?.close()
           resolved.release?.()
           throw cause
         }
         trackResolved = true
-        if (!adapter.setTrack(resolved.url, resolved.release, resolved.fonts, content)) return
+        const release = () => {
+          extra?.close()
+          resolved.release?.()
+        }
+        const fonts = [...(resolved.fonts ?? []), ...(extra?.fonts ?? [])]
+        if (!adapter.setTrack(resolved.url, release, fonts, content)) return
         setError(resolved.warning ?? null)
         setSelectedId(option.id)
         if (shouldPersist) await persistSelection(option, resolved)

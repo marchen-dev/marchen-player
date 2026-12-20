@@ -84,6 +84,9 @@ Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `
 
+/** 转换时写入的 Arial 是占位值，不应据此加载用户系统字体。 */
+export const isConvertedTextSubtitle = (content: string) => content.startsWith(assHeader)
+
 export function textSubtitlesToAss(cues: readonly SubtitleCue[]) {
   let size = 0
   const lines = cues.map((cue) => {
