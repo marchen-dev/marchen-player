@@ -33,6 +33,8 @@ const createPlayerDefaultSettings = () => {
     subtitleScale: 100,
     enableTraditionalToSimplified: false,
     enableAutomaticEpisodeSwitching: false,
+    // 单视频循环：播到结尾后从头重播当前视频；与「自动续播下一集」互斥，开启循环时不切集
+    enableVideoLoop: false,
     // 优先播放：导入后先开播，匹配与在线弹幕在后台接入；默认关闭以保证开头弹幕完整
     enablePlayFirst: false,
     enableDanmaku: true,

@@ -9,6 +9,7 @@ import {
   samePlaylistSource,
   subscribeAutomaticNext,
 } from '../history/playlist'
+import { subscribeVideoLoop } from '../history/video-loop'
 import { PlayerRuntime } from '../runtime'
 
 const mediaSnapshot = (overrides: Partial<PlaybackMediaSnapshot> = {}): PlaybackMediaSnapshot => ({
@@ -346,5 +347,40 @@ describe('媒体源播放列表', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(play).toHaveBeenCalledExactlyOnceWith(playlist[1])
     unsubscribe()
+  })
+})
+
+describe('单视频循环', () => {
+  it('播到结尾从头重播，且同一段结束只重播一次', async () => {
+    const { runtime, media, emit } = createRuntime()
+    const unsubscribe = subscribeVideoLoop(runtime)
+    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(media.seek).toHaveBeenCalledTimes(1)
+    expect(media.seek).toHaveBeenCalledWith(0)
+    // ended 状态的重复通知不再重播
+    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(media.seek).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  it('重新开始播放并再次结束后继续循环', async () => {
+    const { runtime, media, emit } = createRuntime()
+    const unsubscribe = subscribeVideoLoop(runtime)
+    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    emit('play', mediaSnapshot({ currentTime: 0, ended: false }))
+    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    unsubscribe()
+  })
+
+  it('没有订阅时不会自动重播', async () => {
+    const { media, emit } = createRuntime()
+    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(media.seek).not.toHaveBeenCalled()
   })
 })

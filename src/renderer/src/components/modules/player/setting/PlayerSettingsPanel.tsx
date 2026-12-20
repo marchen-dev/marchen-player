@@ -4,11 +4,13 @@ import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/playe
 import type { PictureInPictureControl } from '../usePictureInPicture'
 import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
+import { markNewFeatureSeen } from '@renderer/atoms/settings/app'
 import {
   getAvailablePlayerSettingsSections,
   normalizePlayerSettingsSection,
 } from '@renderer/atoms/player-settings-state'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
+import { NewBadge } from '@renderer/components/common/NewBadge'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
 import { PlayerEngineSetting } from '@renderer/components/modules/shared/setting/PlayerEngineSetting'
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
@@ -303,6 +305,26 @@ const PlaybackSettings = ({
 
       <PanelSection title={t('settingsPanel.preferences')}>
         <PanelCard>
+          {/* 循环与自动续播互斥：循环开启时播完从头重播，不再切集 */}
+          <PanelSwitchRow
+            label={t('settingsPanel.loop')}
+            badge={<NewBadge feature="video-loop" playerMaterial />}
+            description={
+              settings.enableVideoLoop && settings.enableAutomaticEpisodeSwitching
+                ? t('settingsPanel.loopOverridesAutoNext')
+                : undefined
+            }
+            checked={settings.enableVideoLoop}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                markNewFeatureSeen('video-loop')
+                captureFeatureUsed('video_loop', 'enable')
+              } else {
+                captureFeatureUsed('video_loop', 'disable')
+              }
+              setSettings((current) => ({ ...current, enableVideoLoop: checked }))
+            }}
+          />
           {capabilities.playlist && (
             <PanelSwitchRow
               label={t('settingsPanel.autoNext')}

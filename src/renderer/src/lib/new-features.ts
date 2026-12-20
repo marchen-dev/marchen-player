@@ -19,6 +19,8 @@ export const NEW_FEATURES = {
   screenshot: { since: '1.1.11' },
   /** QQ 交流群：设置「关于」页反馈分组里的一行（仅简体中文界面） */
   'qq-group': { since: '1.1.13' },
+  /** 单视频循环：播放器设置「播放偏好」里的开关 */
+  'video-loop': { since: '1.1.16' },
 } as const satisfies Record<string, { since: string }>
 
 export type NewFeatureId = keyof typeof NEW_FEATURES

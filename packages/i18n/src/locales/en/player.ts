@@ -242,6 +242,9 @@ export default {
     resetToDefaultLabel: 'Reset {{name}} to default',
     preferences: 'Playback preferences',
     autoNext: 'Play the next episode automatically',
+    loop: 'Loop the current video',
+    /** 循环开启时自动续播被忽略，说明两者互斥 */
+    loopOverridesAutoNext: 'Auto-next is ignored while looping',
     bottomProgress: 'Show bottom progress when the controller is hidden',
     clickToToggle: 'Click the video to play or pause',
     screenshot: {

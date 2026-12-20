@@ -260,6 +260,9 @@ export default {
     resetToDefaultLabel: '{{name}}恢复默认',
     preferences: '播放偏好',
     autoNext: '自动续播下一集',
+    loop: '循环播放当前视频',
+    /** 循环开启时自动续播被忽略，说明两者互斥 */
+    loopOverridesAutoNext: '开启循环后不再自动续播下一集',
     bottomProgress: '控制器隐藏时显示底部进度',
     clickToToggle: '点击画面暂停/播放',
     screenshot: {

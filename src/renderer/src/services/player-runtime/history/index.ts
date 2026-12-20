@@ -8,3 +8,4 @@ export type { PlaybackSnapshotAdapterOptions } from './playback-snapshot-adapter
 export { resolvePlaylistNeighbors, subscribeAutomaticNext } from './playlist'
 export type { PlaylistNeighbors } from './playlist'
 export { usePlaybackSessionObservers } from './use-playback-session-observers'
+export { subscribeVideoLoop } from './video-loop'

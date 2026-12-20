@@ -18,6 +18,17 @@ import { isVersionUpgrade } from './update-version'
 import { parseReleaseNotes } from './utils'
 
 const releasePage = 'https://github.com/marchen-dev/marchen-player/releases'
+/**
+ * 改名牌构建（electron-builder.lin.yml 打包的 Marchen Lin）：productName 不是官方名，
+ * 其更新源仍是官方仓库，初始化更新器会把官方包装回来覆盖本构建，因此直接跳过。
+ */
+const isForkBuild = () => {
+  try {
+    return app.getName() !== 'Marchen'
+  } catch {
+    return false
+  }
+}
 const { autoUpdater } = updater
 let bridge: SparkleBridge | undefined
 let initialized = false
@@ -258,6 +269,13 @@ async function prepareInstall(resume: () => void) {
 
 export async function autoUpdateInit() {
   if (initialized || !app.isPackaged) return
+  // 改名牌构建（electron-builder.lin.yml 打包的 Marchen Lin）沿用官方更新源会把官方包
+  // 安装回来覆盖本构建，因此不初始化更新器；更新状态停在 idle，关于页显示为不可用。
+  // 保持 initialized 为 false 也没有意义：这里直接返回，不再尝试第二次。
+  if (isForkBuild()) {
+    initialized = true
+    return
+  }
   initialized = true
   if (process.platform === 'darwin' && process.arch === 'arm64') {
     const loaded = loadSparkleBridge(join(process.resourcesPath, 'sparkle/sparkle.node'))

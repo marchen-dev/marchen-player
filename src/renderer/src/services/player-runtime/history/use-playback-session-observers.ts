@@ -11,6 +11,7 @@ import { registerUpdatePreparation } from '../update-preparation'
 import { PlaybackHistoryAdapter } from './playback-history-adapter'
 import { PlaybackSnapshotAdapter } from './playback-snapshot-adapter'
 import { resolvePlaylistNeighbors, subscribeAutomaticNext } from './playlist'
+import { subscribeVideoLoop } from './video-loop'
 
 export interface PlaybackSessionObserversOptions {
   runtime: PlayerRuntime | null
@@ -26,7 +27,7 @@ export const usePlaybackSessionObservers = ({
   hash,
   source,
 }: PlaybackSessionObserversOptions) => {
-  const { enableAutomaticEpisodeSwitching } = usePlayerSettingsValue()
+  const { enableAutomaticEpisodeSwitching, enableVideoLoop } = usePlayerSettingsValue()
   const [playlist, setPlaylist] = useState<ReadonlyArray<PlaylistEntry>>([])
   const playlistRef = useRef(playlist)
   playlistRef.current = playlist
@@ -112,14 +113,29 @@ export const usePlaybackSessionObservers = ({
     }
   }, [hash, ports, runtime, source])
 
+  // 单视频循环优先于自动续播：两者都依赖 ended，同时开启会争抢同一次结束事件，
+  // 这里让循环独占，自动续播只在关闭循环时生效。
+  useEffect(() => {
+    if (!runtime || !source || !enableVideoLoop) return
+    return subscribeVideoLoop(runtime)
+  }, [enableVideoLoop, runtime, source])
+
   // 不依赖已知的下一集：追更时最新一集播完，结束时重新扫描才能续上刚下载好的新集
   useEffect(() => {
-    if (!runtime || !ports.playlist || !source || !enableAutomaticEpisodeSwitching) return
+    if (!runtime || !ports.playlist || !source) return
+    if (enableVideoLoop || !enableAutomaticEpisodeSwitching) return
     return subscribeAutomaticNext(runtime, ports.playlist, async () => {
       const items = (await refreshPlaylist()) ?? playlistRef.current
       return resolvePlaylistNeighbors(items, source).next
     })
-  }, [enableAutomaticEpisodeSwitching, ports, refreshPlaylist, runtime, source])
+  }, [
+    enableAutomaticEpisodeSwitching,
+    enableVideoLoop,
+    ports,
+    refreshPlaylist,
+    runtime,
+    source,
+  ])
 
   return {
     playlist,

@@ -1,0 +1,26 @@
+extends: ./electron-builder.yml
+# 「Marchen Lin」独立构建：与官方 Marchen 完全隔离。
+# 上游 electron-builder.yml 保持原样，这里只覆盖会影响安装身份的字段：
+# appId 决定 userData 目录与单实例锁，executableName 决定 /usr/bin 下的命令名。
+productName: Marchen Lin
+appId: com.suemor.MarchenLin
+# Electron 的 app.getName() 优先读 package.json 的 productName（缺省回退 name），
+# 而 userData 目录与单实例锁都用它。上游 package.json 的 name 是 Marchen，
+# 不注入 productName 就会和官方版共用 ~/.config/Marchen。
+extraMetadata:
+  name: marchen-lin
+  productName: Marchen Lin
+# 只出 deb 与未压缩目录（Fedora 不能直接装 deb，实际以解压目录运行，deb 用于分发）。
+linux:
+  executableName: marchen-lin
+  # desktopName 仍指向 marchen.desktop，必须关掉同步，否则会和官方版互相覆盖菜单项。
+  syncDesktopName: false
+  desktop:
+    entry:
+      Name: Marchen Lin
+      StartupWMClass: marchen-lin
+  target:
+    - deb
+    - dir
+deb:
+  packageName: marchen-lin

@@ -33,3 +33,16 @@ promo/
 
 # Exa 调研输出（本地参考，不提交）
 exa-results/
+
+# 本地打包缓存（Electron 二进制、corepack/pnpm 缓存），不提交
+.cache/electron/
+.cache/electron-dist/
+.cache/electron-builder-cache/
+.corepack/
+.pnpm-store/
+.npm-cache/
+
+# Electron 运行时锁文件（本地启动应用时生成），不提交
+SingletonCookie
+SingletonLock
+SingletonSocket
