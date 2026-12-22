@@ -46,3 +46,17 @@ describe('媒体取帧队列', () => {
     expect(calls.map((call) => call.time)).toEqual([5, 9, 5])
   })
 })
+
+it('关键帧缓存不会覆盖精确取帧，再次悬停仍使用同一关键帧', async () => {
+  const fast = vi.fn(async () => 'key')
+  const exact = vi.fn(async () => 'exact')
+  const queue = new MediaFrameQueue(exact)
+  const request = { source, time: 9 }
+  const hover = () => queue.request('preview', request, 1, fast, true)
+  expect(await hover()).toBe('key')
+  expect(await hover()).toBe('key')
+  expect(await queue.request('preview', request)).toBe('exact')
+  expect(await hover()).toBe('key')
+  expect(fast).toHaveBeenCalledTimes(1)
+  expect(exact).toHaveBeenCalledTimes(1)
+})

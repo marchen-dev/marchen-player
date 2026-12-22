@@ -2,6 +2,7 @@ import type { FrameRequest } from './frame-tools'
 import { captureMediaFrame } from './frame-tools'
 
 interface Task {
+  capture: typeof captureMediaFrame
   owner: string
   key: string
   priority: number
@@ -21,10 +22,18 @@ export class MediaFrameQueue {
   private readonly cache = new Map<string, string>()
   private bytes = 0
   constructor(private readonly capture = captureMediaFrame) {}
-  request(owner: string, request: FrameRequest, priority = 1): Promise<string> {
+  request(
+    owner: string,
+    request: FrameRequest,
+    priority = 1,
+    capture = this.capture,
+    approximate = false,
+  ): Promise<string> {
     request.signal?.throwIfAborted()
     this.cancel(owner)
-    const key = `${request.source.hash}:${request.source.size}:${request.time.toFixed(3)}:${request.rotation ?? 0}:${request.maxWidth ?? 0}`
+    const exactKey = `${request.source.hash}:${request.source.size}:${request.time.toFixed(3)}:${request.rotation ?? 0}:${request.maxWidth ?? 0}`
+    // 关键帧预览与精确帧独立缓存，避免同一位置因其他消费者的取帧而变化。
+    const key = approximate ? `key:${exactKey}` : exactKey
     const cached = this.cache.get(key)
     if (cached) {
       this.cache.delete(key)
@@ -34,6 +43,7 @@ export class MediaFrameQueue {
     return new Promise((resolve, reject) => {
       const cleanup = () => request.signal?.removeEventListener('abort', abort)
       const task: Task = {
+        capture,
         owner,
         key,
         priority,
@@ -86,7 +96,8 @@ export class MediaFrameQueue {
     const signal = task.request.signal
       ? AbortSignal.any([task.request.signal, task.abort.signal])
       : task.abort.signal
-    void this.capture({ ...task.request, signal })
+    void task
+      .capture({ ...task.request, signal })
       .then((result) => {
         signal.throwIfAborted()
         this.bytes -= (this.cache.get(task.key)?.length ?? 0) * 2

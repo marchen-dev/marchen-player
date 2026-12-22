@@ -5,7 +5,7 @@ import { isSampleKind } from '@marchen/shared/media'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { PlayerAnnouncementHost } from '@renderer/components/modules/app/Announcement'
-import { mediaFrameQueue } from '@renderer/services/media/frame-queue'
+import { PreviewSession } from '@renderer/services/media/preview/session'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import {
@@ -23,7 +23,7 @@ import {
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlayerControls } from './controls'
 import { MatchResultToast } from './loading/MatchResultToast'
 import { PlayerFileDrop } from './PlayerFileDrop'
@@ -71,17 +71,12 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
   useEffect(() => () => ports.sourceLifecycle.dispose(), [ports])
   useEffect(() => ports.fullscreen.subscribe((snapshot) => setFullscreen(snapshot.active)), [ports])
 
-  const previewFrame = useCallback(
-    (time: number, signal: AbortSignal) => {
-      if (!preparedVideo) return Promise.reject(new Error('媒体来源已关闭'))
-      return mediaFrameQueue.request(
-        'player-preview',
-        { source: preparedVideo.source, time, rotation, maxWidth: 240, signal },
-        1,
-      )
-    },
-    [preparedVideo, rotation],
+  const previewSource = preparedVideo?.source
+  const preview = useMemo(
+    () => (previewSource ? new PreviewSession(previewSource, rotation) : undefined),
+    [previewSource, rotation],
   )
+  useEffect(() => preview?.close, [preview])
   const toggleFullscreen = () => {
     if (rootRef.current) {
       captureFeatureUsed('fullscreen', fullscreen ? 'exit' : 'enter')
@@ -131,7 +126,7 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
             <PlayerControls
               onClose={() => getPlayerLoadingService().cancel()}
               capabilities={ports.capabilities}
-              onPreview={previewFrame}
+              onPreview={preview?.request}
               playlist={playlistActions.playlist}
               onSelectPlaylist={playlistActions.onSelectPlaylist}
               onRefreshPlaylist={playlistActions.refreshPlaylist}

@@ -66,8 +66,8 @@ export const TimelineScrubber = ({
   const visibleTime = dragTime ?? currentTime
   const progress = disabled ? 0 : clamp(visibleTime / duration, 0, 1)
   const scrub = drag ?? hover
-  // 缩略图按秒复用，鼠标微动不反复销毁正在解码的请求；拖动只更新时间提示。
-  const frameTime = drag === null && hover !== null ? Math.floor(hover.time) : null
+  // 保留小数，避免向下取整选错最近的关键帧；拖动只更新时间提示。
+  const frameTime = drag === null && hover !== null ? hover.time : null
 
   // 视频源或旋转变化时 onPreview 会换成新函数，旧帧不再对应当前画面。
   // seeking 期间 onPreview 会暂时为 undefined，此时保留旧帧，避免预览框塌陷。
@@ -82,17 +82,12 @@ export const TimelineScrubber = ({
     // 不在这里清空旧帧：新帧到达前继续显示上一帧，预览框尺寸保持不变。
     if (frameTime === null || !onPreview) return
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-      void onPreview(frameTime, controller.signal)
-        .then((url) => {
-          if (!controller.signal.aborted) setPreviewUrl(url)
-        })
-        .catch(() => {})
-    }, 100)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
+    void onPreview(frameTime, controller.signal)
+      .then((url) => {
+        if (!controller.signal.aborted) setPreviewUrl(url)
+      })
+      .catch(() => {}) // 预览失败不影响播放
+    return () => controller.abort()
   }, [onPreview, frameTime])
 
   const cancelLeave = () => {

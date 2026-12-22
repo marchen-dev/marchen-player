@@ -64,7 +64,7 @@ export function createHevcDecoder(options: HevcDecoderOptions) {
       if (typeof document !== 'undefined') throw new Error('HEVC 软件解码必须运行在媒体 Worker')
       if (options.threads > 1 && !globalThis.crossOriginIsolated)
         throw new Error('多线程解码需要跨源隔离')
-      const runtime = await loadHevcRuntime(options.assetBase, options.threads)
+      const runtime = this.runtime ?? (await loadHevcRuntime(options.assetBase, options.threads))
       if (this.closed) {
         runtime.terminate()
         return
@@ -96,6 +96,18 @@ export function createHevcDecoder(options: HevcDecoderOptions) {
         this.runtime = undefined
         throw error
       }
+    }
+
+    /** 预览单帧 drain 后已到 EOF。当前构建没有导出 avcodec_flush_buffers，
+     * 只重建 FFmpeg 上下文，保留已加载的 WASM 实例。 */
+    resetForPreview() {
+      return this.enqueue(async () => {
+        const handles = this.handles
+        this.handles = undefined
+        if (handles) await this.runtime?.ff_free_decoder(handles[1], handles[2], handles[3])
+        this.durations.clear()
+        if (!this.closed) await this.initialize()
+      })
     }
 
     decode(packet: EncodedPacket) {

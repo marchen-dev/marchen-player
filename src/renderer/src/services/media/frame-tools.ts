@@ -26,8 +26,6 @@ async function captureFrameOnce(request: FrameRequest, softwareFallback: boolean
   signal.throwIfAborted()
   const resource = await openPlaybackResource(request.source, signal)
   const client = new CompatDecoderClient()
-  const canvas = document.createElement('canvas')
-  const renderer = new PreviewFrameRenderer(canvas)
   const abort = () => client.close()
   signal.addEventListener('abort', abort, { once: true })
   if (signal.aborted) abort()
@@ -51,8 +49,10 @@ async function captureFrameOnce(request: FrameRequest, softwareFallback: boolean
       if (reply.type !== 'video' || !reply.frame) throw new Error('当前位置没有视频画面')
       frame = reply.frame
       signal.throwIfAborted()
+      const owned = frame
+      frame = null
       try {
-        await renderer.draw(frame, () => !signal.aborted, reply.rotation)
+        return await renderThumbnail(owned, reply.rotation, request)
       } catch (error) {
         if (
           !softwareFallback &&
@@ -62,45 +62,6 @@ async function captureFrameOnce(request: FrameRequest, softwareFallback: boolean
           throw new RetryHevcFrame(error.message)
         throw error
       }
-      frame = null
-      signal.throwIfAborted()
-      const rotation = request.rotation ?? 0
-      const swapped = rotation === 90 || rotation === 270
-      const width = swapped ? canvas.height : canvas.width
-      const height = swapped ? canvas.width : canvas.height
-      const scale = Math.min(1, (request.maxWidth ?? width) / width)
-      const output = document.createElement('canvas')
-      output.width = Math.max(1, Math.round(width * scale))
-      output.height = Math.max(1, Math.round(height * scale))
-      try {
-        const context = output.getContext('2d')
-        if (!context) throw new Error('无法创建取帧画布')
-        context.translate(output.width / 2, output.height / 2)
-        context.rotate((rotation * Math.PI) / 180)
-        context.drawImage(
-          canvas,
-          (-canvas.width * scale) / 2,
-          (-canvas.height * scale) / 2,
-          canvas.width * scale,
-          canvas.height * scale,
-        )
-        const blob = await new Promise<Blob>((resolve, reject) =>
-          output.toBlob(
-            (blob) => (blob ? resolve(blob) : reject(new Error('缩略图编码失败'))),
-            'image/jpeg',
-            0.9,
-          ),
-        )
-        signal.throwIfAborted()
-        return await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result))
-          reader.onerror = () => reject(reader.error)
-          reader.readAsDataURL(blob)
-        })
-      } finally {
-        output.width = output.height = 1
-      }
     } finally {
       descriptor.release()
     }
@@ -108,8 +69,63 @@ async function captureFrameOnce(request: FrameRequest, softwareFallback: boolean
     frame?.close()
     signal.removeEventListener('abort', abort)
     client.close()
-    renderer.close()
-    canvas.width = canvas.height = 1
     resource.close()
+  }
+}
+
+/** 接管 frame，包括已取消与绘制失败的路径。 */
+export async function renderThumbnail(
+  frame: VideoFrame,
+  trackRotation: number,
+  request: FrameRequest,
+) {
+  const signal = request.signal ?? new AbortController().signal
+  const canvas = document.createElement('canvas')
+  let renderer: PreviewFrameRenderer | undefined
+  try {
+    renderer = new PreviewFrameRenderer(canvas)
+    await renderer.draw(frame, () => !signal.aborted, trackRotation)
+    signal.throwIfAborted()
+    const rotation = request.rotation ?? 0
+    const swapped = rotation === 90 || rotation === 270
+    const width = swapped ? canvas.height : canvas.width
+    const height = swapped ? canvas.width : canvas.height
+    const scale = Math.min(1, (request.maxWidth ?? width) / width)
+    const output = document.createElement('canvas')
+    output.width = Math.max(1, Math.round(width * scale))
+    output.height = Math.max(1, Math.round(height * scale))
+    try {
+      const context = output.getContext('2d')
+      if (!context) throw new Error('无法创建取帧画布')
+      context.translate(output.width / 2, output.height / 2)
+      context.rotate((rotation * Math.PI) / 180)
+      context.drawImage(
+        canvas,
+        (-canvas.width * scale) / 2,
+        (-canvas.height * scale) / 2,
+        canvas.width * scale,
+        canvas.height * scale,
+      )
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        output.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('缩略图编码失败'))),
+          'image/jpeg',
+          0.9,
+        ),
+      )
+      signal.throwIfAborted()
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(blob)
+      })
+    } finally {
+      output.width = output.height = 1
+    }
+  } finally {
+    if (!renderer) frame.close()
+    renderer?.close()
+    canvas.width = canvas.height = 1
   }
 }

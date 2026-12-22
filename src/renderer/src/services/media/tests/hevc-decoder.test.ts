@@ -100,3 +100,26 @@ it('解码错误后仍可关闭且不再次调用解码器', async () => {
   expect(runtime.ff_free_decoder).toHaveBeenCalledTimes(1)
   expect(runtime.terminate).toHaveBeenCalledTimes(1)
 })
+
+it('预览 drain 后重建解码上下文，沿用同一份 WASM 运行时', async () => {
+  const decoder = create()
+  await decoder.init()
+  await decoder.decode(packet)
+  await decoder.flush()
+  vi.mocked(runtime.ff_init_decoder).mockResolvedValueOnce([1, 5, 6, 7])
+  await decoder.resetForPreview()
+  await decoder.decode(packet)
+  await decoder.flush()
+  expect(loadHevcRuntime).toHaveBeenCalledTimes(1)
+  expect(runtime.ff_free_decoder).toHaveBeenCalledWith(2, 3, 4)
+  expect(runtime.ff_decode_multi).toHaveBeenLastCalledWith(
+    5,
+    6,
+    7,
+    [],
+    expect.objectContaining({ fin: true }),
+  )
+  await decoder.close()
+  expect(runtime.ff_free_decoder).toHaveBeenLastCalledWith(5, 6, 7)
+  expect(runtime.terminate).toHaveBeenCalledTimes(1)
+})

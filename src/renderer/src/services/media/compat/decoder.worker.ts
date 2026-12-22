@@ -15,12 +15,14 @@ import {
 } from 'mediabunny'
 import { DecodeRate, observeVideoDecoder } from '../decode-rate'
 import { createHevcDecoder } from '../hevc-decoder'
+import { KeyframeReader } from '../preview/keyframe-reader'
 import { openRangeSource } from '../range-source'
 import { audioBlocks } from './audio-blocks'
 import { VideoReader } from './video-reader'
 
 let input: Input | undefined
 let audioProbe: AudioProbe | undefined
+let keys: KeyframeReader | undefined
 let video: VideoReader | undefined
 const decoderErrors = new WeakSet<object>()
 let audioSink: ReturnType<typeof audioSource> | undefined
@@ -203,6 +205,14 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       const first = Math.min(videoStart ?? Infinity, audioStart ?? Infinity)
       const activeTracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack]
       selectedAudioTrackId = audioTrack?.id
+      if (request.videoOnly)
+        keys = new KeyframeReader(
+          videoTrack,
+          config,
+          software,
+          request.assetBase,
+          descriptor.kind === 'url' && !!descriptor.remote,
+        )
       video = new VideoReader(
         new VideoSampleSink(videoTrack),
         decoderErrors,
@@ -260,12 +270,24 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
         collectingDecodeRate = true
         send({ ...token, type: 'seeked' })
       }
+    } else if (request.type === 'keyframe') {
+      if (!keys) throw new Error('预览尚未初始化')
+      const result = await keys.read(request.time, request.cachedTime)
+      send({ ...token, type: 'video', ...result }, result.frame ? [result.frame] : [])
     } else if (request.type === 'video') {
       if (!video) throw new Error('视频解码器尚未就绪')
       const { sample, dropped } = await video.readFrame(
         () => generation === request.generation,
         request.mediaTime,
       )
+      if (request.single) {
+        try {
+          await video.reset()
+        } catch (error) {
+          sample?.close()
+          throw error
+        }
+      }
       if (generation !== request.generation) {
         sample?.close()
         return
