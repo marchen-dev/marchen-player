@@ -2,6 +2,14 @@ import { SubtitleError } from '@marchen/shared/media'
 import { expect, it } from 'vitest'
 import { parseTextSubtitles, textSubtitlesToAss } from '../subtitles/text'
 
+it('sRT 和 VTT 转换为 ASS 时使用 1080p 下的默认字号和描边', () => {
+  const ass = textSubtitlesToAss([{ start: 0, end: 1, text: '字幕' }])
+  expect(ass).toContain('PlayResY: 1080')
+  const style = ass.split('\nStyle: ')[1].split('\n')[0].split(',')
+  expect(style[2]).toBe('80') // Fontsize
+  expect(style[16]).toBe('3') // Outline
+})
+
 it('sRT 保留多行中文、逗号、基本装饰和非零时间', () => {
   const doc = parseTextSubtitles(
     '\uFEFF1\r\n00:00:05,125 --> 00:00:07,500\r\n<b>你好,世界</b>\r\n第二行 &amp; 文本\r\n',
