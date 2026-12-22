@@ -393,7 +393,6 @@ export const PlayerControls = ({
                 onPreview={state.status === 'seeking' ? undefined : onPreview}
                 currentTime={currentTime}
                 duration={duration}
-                buffered={clock.snapshot().buffered}
                 onSeek={commands.seek}
                 onSeekingChange={setSeeking}
               />

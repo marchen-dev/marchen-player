@@ -26,7 +26,6 @@
   --player-shadow: 0 12px 40px rgb(0 0 0 / 22%), 0 1px 4px rgb(0 0 0 / 16%);
   --player-focus: #8dd7ff;
   --player-track: rgb(255 255 255 / 16%);
-  --player-buffered: rgb(255 255 255 / 30%);
   --player-progress: rgb(238 246 250 / 92%);
   /* 播放器设置与控制器共用 bg-player-surface 材质，不跟随应用 light/dark 主题。 */
   --player-settings-raised: rgb(255 255 255 / 8%);

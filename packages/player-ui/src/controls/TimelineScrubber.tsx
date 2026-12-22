@@ -9,7 +9,6 @@ export interface TimelineScrubberProps {
   label: string
   currentTime: number
   duration: number
-  buffered: ReadonlyArray<readonly [number, number]>
   onSeek: (time: number) => void
   onPreview?: (time: number, signal: AbortSignal) => Promise<string>
   onSeekingChange?: (seeking: boolean) => void
@@ -41,7 +40,6 @@ export const TimelineScrubber = ({
   label,
   currentTime,
   duration,
-  buffered,
   onSeek,
   onPreview,
   onSeekingChange,
@@ -218,17 +216,6 @@ export const TimelineScrubber = ({
         data-timeline-track
         className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--player-track)] transition-[height] group-hover:h-2"
       >
-        {buffered.map(([start, end]) => {
-          const left = disabled ? 0 : clamp(start / duration, 0, 1) * 100
-          const width = disabled ? 0 : clamp(end / duration, 0, 1) * 100 - left
-          return (
-            <span
-              key={`${start}-${end}`}
-              className="absolute inset-y-0 bg-[var(--player-buffered)]"
-              style={{ left: `${left}%`, width: `${width}%` }}
-            />
-          )
-        })}
         <span
           className="absolute inset-y-0 left-0 bg-[var(--player-progress)]"
           style={{ width: `${progress * 100}%` }}
