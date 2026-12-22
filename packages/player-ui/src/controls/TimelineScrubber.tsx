@@ -203,7 +203,7 @@ export const TimelineScrubber = ({
       aria-valuenow={Math.round(visibleTime)}
       aria-valuetext={`${formatTime(visibleTime)} / ${formatTime(duration)}`}
       className={cn(
-        'no-drag-region group relative flex h-7 min-w-0 flex-1 touch-none items-center outline-none',
+        'no-drag-region group relative flex h-4 min-w-0 flex-1 touch-none items-center outline-none',
         'focus-visible:[&_[data-timeline-track]]:ring-2 focus-visible:[&_[data-timeline-track]]:ring-[var(--player-focus)]',
         disabled && 'pointer-events-none opacity-40',
       )}
@@ -273,7 +273,7 @@ const PreviewBubble = ({
 
   return (
     <m.output
-      className="pointer-events-none absolute bottom-full mb-2 flex w-max flex-col items-center rounded-md bg-black p-1 text-xs text-white tabular-nums"
+      className="pointer-events-none absolute bottom-full mb-3.5 flex w-max flex-col items-center rounded-md bg-black p-1 text-xs text-white tabular-nums"
       style={{ left: placement.center, x: '-50%' }}
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
