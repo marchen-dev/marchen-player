@@ -1,11 +1,11 @@
-version: 1.1.15
+version: 1.1.16
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-windows-x64-setup.exe
-    sha512: ZbLPRVIxC56qHHo93sd3RQECkxTdhx3r1oyTFEs5i+NMCf75YF4LvORIzn96c1e2hzjWnYAy+tYuaCBf9aVF1Q==
-    size: 184620799
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.15/Marchen-1.1.15-windows-x64-setup.exe
-sha512: ZbLPRVIxC56qHHo93sd3RQECkxTdhx3r1oyTFEs5i+NMCf75YF4LvORIzn96c1e2hzjWnYAy+tYuaCBf9aVF1Q==
-releaseNotes: "# Marchen 1.1.15\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-windows-x64-setup.exe
+    sha512: I5YqfmEQKRaYytBTPHYExIsx0el0oj2ZjRCFg9nL1BYkLA9lGRNUAWCaaDlwQmbRQeCo+jsdRWdt8QH0WYFEfA==
+    size: 184995162
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-windows-x64-setup.exe
+sha512: I5YqfmEQKRaYytBTPHYExIsx0el0oj2ZjRCFg9nL1BYkLA9lGRNUAWCaaDlwQmbRQeCo+jsdRWdt8QH0WYFEfA==
+releaseNotes: "# Marchen 1.1.16\r
 
   \r
 
@@ -13,23 +13,27 @@ releaseNotes: "# Marchen 1.1.15\r
 
   \r
 
-  - 兼容内核播放 HEVC 视频时，如果系统解码失败，会自动切换到软件解码。\r
+  - 修复部分 MKV 视频因内嵌附件过大而无法播放的问题。\r
 
-  - 优化 HEVC 软件解码和视频帧预加载，减少高分辨率视频播放时的卡顿。\r
+  - 进度条预览更快，鼠标停下后画面不再跳动。\r
 
-  - 使用兼容内核时，拖动进度条、调整倍速或切换音轨会保留当前画面，减少黑屏闪烁。\r
-
-  \r
-
-  ## 弹幕\r
+  - 进度条不再显示缓冲区间。\r
 
   \r
 
-  - 视频缓冲时，弹幕会跟着暂停，恢复播放后再继续滚动。\r
+  ## 字幕与弹幕\r
 
-  - 鼠标悬停在一条弹幕上时，后方可能撞上它的弹幕也会停下，减少文字重叠。\r
+  \r
 
-  - 优化小窗口下的弹幕排布，减少大量弹幕同时出现时的卡顿。\r
+  - 播放时可直接拖入并启用外挂字幕或本地弹幕。\r
 
-  - 切换繁转简或弹幕翻译后，新出现的弹幕会按最新设置显示，无需重新加载。\r\n"
-releaseDate: 2026-12-19T21:35:00.763Z
+  - 调大部分文本字幕的默认字号，加粗描边，改善缺字和符号显示。\r
+
+  \r
+
+  ## Windows 更新\r
+
+  \r
+
+  - 从 1.1.16 升级到后续版本时，在应用内确认更新即可跳过安装向导，安装完成后 Marchen 会自动重启。\r\n"
+releaseDate: 2026-12-22T15:21:01.788Z
