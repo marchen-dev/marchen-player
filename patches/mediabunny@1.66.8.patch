@@ -1,0 +1,29 @@
+diff --git a/dist/modules/src/matroska/matroska-demuxer.js b/dist/modules/src/matroska/matroska-demuxer.js
+index 0adbd4d5aafe9fb874ea92ecf10c1e198466a4cc..2d676f0c1bf195a8aa9ac64aa420b8493a34fdfc 100644
+--- a/dist/modules/src/matroska/matroska-demuxer.js
++++ b/dist/modules/src/matroska/matroska-demuxer.js
+@@ -232,6 +232,11 @@ export class MatroskaDemuxer extends Demuxer {
+                     this.readContiguousElements(slice);
+                 }
+             }
++            else if (this.reader.fileSize !== null && (id === EBMLId.Tags || id === EBMLId.Attachments)) {
++                // Marchen: defer inline metadata to getMetadataTags(), even without a SeekHead.
++                assertDefinedSize(size);
++                this.currentSegment.seekEntries.push({ id, segmentPosition: elementStartPos - segmentDataStart, inline: true });
++            }
+             else if (id === EBMLId.Tags || id === EBMLId.Attachments) {
+                 // Metadata found at the beginning of the segment, great, let's parse it
+                 if (id === EBMLId.Tags) {
+@@ -610,10 +615,10 @@ export class MatroskaDemuxer extends Demuxer {
+     }
+     async loadSegmentMetadata(segment) {
+         for (const seekEntry of segment.seekEntries) {
+-            if (seekEntry.id === EBMLId.Tags && !segment.tagsSeen) {
++            if (seekEntry.id === EBMLId.Tags && (seekEntry.inline || !segment.tagsSeen)) {
+                 // We need to load the tags
+             }
+-            else if (seekEntry.id === EBMLId.Attachments && !segment.attachmentsSeen) {
++            else if (seekEntry.id === EBMLId.Attachments && (seekEntry.inline || !segment.attachmentsSeen)) {
+                 // We need to load the attachments
+             }
+             else {
