@@ -1,6 +1,26 @@
 # CHANGELOG
 
 
+## [1.1.16](https://github.com/marchen-dev/marchen-player/compare/v1.1.15...v1.1.16) (2026-12-22)
+
+
+### Bug Fixes
+
+* **subtitles:** 增大文本字幕默认字号与描边 ([ddbbf16](https://github.com/marchen-dev/marchen-player/commit/ddbbf1612a88ec90a3c77194c590f6be47c75565))
+* **update:** Windows 应用内更新静默安装并重启 ([f7e3039](https://github.com/marchen-dev/marchen-player/commit/f7e30391a9bcf4c38575750e557935199e3af25a))
+
+
+### Features
+
+* **player:** 支持播放中拖入并启用外挂字幕和本地弹幕 ([758177c](https://github.com/marchen-dev/marchen-player/commit/758177c57370fc7c4ef789b227240b5eaf080679))
+* **subtitles:** 补充符号字体并支持桌面端按需加载系统字体 ([649f4bc](https://github.com/marchen-dev/marchen-player/commit/649f4bcf69f07b3b10824b9230a02e1ab7227dac))
+
+
+### Performance Improvements
+
+* **media:** 延迟解析 MKV 附件与元数据，减少开播读取开销 ([c342858](https://github.com/marchen-dev/marchen-player/commit/c34285859925fbc8888166c90810f4fc36aeb37b))
+* **player:** 复用预览解码会话并按最近关键帧生成缩略图 ([4f5209c](https://github.com/marchen-dev/marchen-player/commit/4f5209c64a0c985033154bb4780a09f9c6845f8d))
+
 ## [1.1.15](https://github.com/marchen-dev/marchen-player/compare/v1.1.14...v1.1.15) (2026-12-19)
 
 
