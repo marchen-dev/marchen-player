@@ -11,6 +11,7 @@ export interface TimelineScrubberProps {
   duration: number
   onSeek: (time: number) => void
   onPreview?: (time: number, signal: AbortSignal) => Promise<string>
+  beginScrub?: () => { move: (time: number) => void; finish: (time?: number) => void } | undefined
   onSeekingChange?: (seeking: boolean) => void
 }
 
@@ -42,6 +43,7 @@ export const TimelineScrubber = ({
   duration,
   onSeek,
   onPreview,
+  beginScrub,
   onSeekingChange,
 }: TimelineScrubberProps) => {
   const activePointerRef = useRef<number | null>(null)
@@ -125,7 +127,10 @@ export const TimelineScrubber = ({
     cancelLeave()
     // 拖动期间不再跟随悬停，预览框收缩为只显示时间的气泡
     setHover(null)
-    setDrag(scrubPointAt(element, event.clientX))
+    const start = scrubPointAt(element, event.clientX)
+    setDrag(start)
+    const gesture = beginScrub?.()
+    gesture?.move(start.time)
     onSeekingChange?.(true)
 
     const targetTime = (clientX: number) => scrubPointAt(element, clientX).time
@@ -145,25 +150,35 @@ export const TimelineScrubber = ({
       onSeekingChange?.(false)
     }
     const move = (pointer: globalThis.PointerEvent) => {
-      if (pointer.pointerId === pointerId) setDrag(scrubPointAt(element, pointer.clientX))
+      if (pointer.pointerId !== pointerId) return
+      const point = scrubPointAt(element, pointer.clientX)
+      setDrag(point)
+      gesture?.move(point.time)
     }
     const finish = (pointer: globalThis.PointerEvent) => {
       if (pointer.pointerId !== pointerId) return
       const target = targetTime(pointer.clientX)
       end()
-      onSeek(target)
+      if (gesture) gesture.finish(target)
+      else onSeek(target)
     }
     const cancel = (pointer: globalThis.PointerEvent) => {
-      if (pointer.pointerId === pointerId) end()
+      if (pointer.pointerId === pointerId) blur()
     }
-    const blur = () => end()
+    const blur = () => {
+      end()
+      gesture?.finish()
+    }
     // Capture 是事件路由机制，不是用户取消意图。中途失去 capture 仍在窗口松开时提交一次；
     // 只有 pointercancel、窗口失焦或组件卸载才取消，避免滑块跳回但定位命令丢失。
     window.addEventListener('pointermove', move, true)
     window.addEventListener('pointerup', finish, true)
     window.addEventListener('pointercancel', cancel, true)
     window.addEventListener('blur', blur)
-    releasePointerListenersRef.current = cleanup
+    releasePointerListenersRef.current = () => {
+      cleanup()
+      gesture?.finish()
+    }
   }
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {

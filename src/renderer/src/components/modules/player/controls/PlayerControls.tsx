@@ -393,6 +393,7 @@ export const PlayerControls = ({
                 onPreview={state.status === 'seeking' ? undefined : onPreview}
                 currentTime={currentTime}
                 duration={duration}
+                beginScrub={runtime.beginNativeScrub}
                 onSeek={commands.seek}
                 onSeekingChange={setSeeking}
               />

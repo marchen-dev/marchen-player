@@ -92,6 +92,17 @@ export class PlayerRuntime {
     }
   }
 
+  beginNativeScrub = () => {
+    const gesture = this.session.beginNativeScrub()
+    if (!gesture) return
+    return {
+      move: gesture.move,
+      finish: (time?: number) => {
+        if (gesture.finish(time) && time !== undefined) this.notifyCommand({ type: 'seek', time })
+      },
+    }
+  }
+
   onCommand(listener: ((intent: PlaybackCommandIntent) => void) | undefined) {
     this.commandListener = listener
   }

@@ -364,3 +364,84 @@ describe('playbackSession', () => {
     expect(session.currentState.status).toBe('playing')
   })
 })
+
+describe('原生进度条拖动', () => {
+  const setup = (paused = false) => {
+    const mock = createMedia()
+    const session = new PlaybackSession(mock.media)
+    session.load(source('video'))
+    mock.setSnapshot({ currentTime: 12, paused })
+    mock.events.next({ type: 'metadata', sessionId: 1, snapshot: mock.media.getSnapshot() })
+    return { ...mock, session }
+  }
+
+  it('拖过片尾不向观察者提交中间位置，目标已就绪时不重复 seek', () => {
+    const { session, media, events, setSnapshot } = setup()
+    const states: string[] = []
+    session.state$.subscribe((state) => states.push(state.status))
+    const drag = session.beginNativeScrub()!
+    expect(media.pause).toHaveBeenCalledTimes(1)
+    drag.move(119)
+    for (const type of [
+      'pause',
+      'seeking',
+      'time-update',
+      'seeked',
+      'can-play',
+      'ended',
+    ] as const) {
+      events.next({ type, sessionId: 1, snapshot: snapshot({ currentTime: 119 }) })
+    }
+    expect(session.currentState).toMatchObject({ status: 'paused', currentTime: 12 })
+    expect(media.play).not.toHaveBeenCalled()
+    drag.move(34)
+    drag.move(34)
+    setSnapshot({ currentTime: 34 })
+    drag.finish(34)
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    expect(media.play).toHaveBeenCalledTimes(1)
+    expect(states).toEqual(['playing', 'paused', 'seeking', 'playing'])
+  })
+
+  it('松手仍在定位时沿用当前请求，在 seeked 后续播一次', () => {
+    const { session, media, events, setSnapshot } = setup()
+    const drag = session.beginNativeScrub()!
+    drag.move(30)
+    setSnapshot({ currentTime: 30, seeking: true })
+    drag.finish(30)
+    expect(session.currentState).toMatchObject({ status: 'seeking', resumeAfterSeek: true })
+    expect(media.seek).toHaveBeenCalledTimes(1)
+    expect(media.play).not.toHaveBeenCalled()
+    events.next({ type: 'seeked', sessionId: 1, snapshot: snapshot({ currentTime: 30 }) })
+    expect(media.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('取消拖动恢复原位置，暂停状态不自动播放', () => {
+    const { session, media, events } = setup(true)
+    const drag = session.beginNativeScrub()!
+    drag.move(65)
+    drag.finish()
+    expect(media.seek).toHaveBeenLastCalledWith(12)
+    events.next({ type: 'seeked', sessionId: 1, snapshot: snapshot({ currentTime: 12 }) })
+    expect(media.play).not.toHaveBeenCalled()
+    expect(session.currentState.status).toBe('paused')
+  })
+
+  it('按逻辑偏移定位，换源后丢弃旧手势，兼容内核不接管拖动', () => {
+    const { session, media, events } = setup()
+    session.load({
+      ...source('offset'),
+      timeline: { offset: 20, originalDuration: 140, calibrated: true },
+    })
+    events.next({ type: 'metadata', sessionId: 2, snapshot: media.getSnapshot() })
+    const drag = session.beginNativeScrub()!
+    drag.move(35)
+    expect(media.seek).toHaveBeenLastCalledWith(15)
+    session.load({ id: 'compat', engine: 'compat', resourceId: 'test' })
+    events.next({ type: 'metadata', sessionId: 3, snapshot: snapshot() })
+    drag.move(55)
+    expect(drag.finish(60)).toBe(false)
+    expect(session.beginNativeScrub()).toBeUndefined()
+    expect(media.seek).toHaveBeenCalledTimes(1)
+  })
+})

@@ -23,6 +23,7 @@ export class PlaybackSession {
   private readonly subscription: Subscription
   private source: PlaybackSource | null = null
   private pendingSeekResume = false
+  private scrub?: { resume: boolean }
   private activeSessionId = 0
   private blockedAutoplay = false
   private explicitPauseRequested = false
@@ -55,6 +56,7 @@ export class PlaybackSession {
 
   load(source: PlaybackSource): void {
     if (this.destroyed) return
+    this.scrub = undefined
     const sessionId = ++this.activeSessionId
     if (this.source) this.media.setSource(null, sessionId)
     this.source = source
@@ -68,6 +70,7 @@ export class PlaybackSession {
   /** 取消当前媒体但保留 Session，可用于退出当前视频后再次加载。 */
   cancel(): void {
     if (this.destroyed) return
+    this.scrub = undefined
     const sessionId = ++this.activeSessionId
     this.source = null
     this.pendingSeekResume = false
@@ -79,6 +82,10 @@ export class PlaybackSession {
 
   async play(): Promise<void> {
     if (this.destroyed || !this.source) return
+    if (this.scrub) {
+      this.scrub.resume = true
+      return
+    }
     this.explicitPauseRequested = false
     const sessionId = this.activeSessionId
     const source = this.source
@@ -105,13 +112,51 @@ export class PlaybackSession {
   pause(): void {
     if (this.destroyed || !this.source) return
     this.blockedAutoplay = false
+    if (this.scrub) this.scrub.resume = false
     this.explicitPauseRequested = true
     this.pendingSeekResume = false
     this.media.pause()
   }
 
+  /** 原生拖动直接驱动同一个媒体元素，中途经过的位置不进入历史、完播和 seek 统计。 */
+  beginNativeScrub() {
+    if (this.destroyed || !this.source || this.source.engine === 'compat' || this.scrub) return
+    const state = this.currentState
+    if (state.status === 'error' || state.status === 'loading') return
+    const start = this.media.getSnapshot()
+    const origin = this.toLogicalTime(start.currentTime)
+    const gesture = { resume: !start.paused || this.pendingSeekResume }
+    this.scrub = gesture
+    this.explicitPauseRequested = false
+    this.blockedAutoplay = false
+    this.pendingSeekResume = false
+    if (!start.paused) this.media.pause()
+    this.stateSubject.next(this.createTimedState('paused', start))
+
+    let lastTarget: number | undefined
+    const move = (time: number) => {
+      if (this.scrub !== gesture || !Number.isFinite(time) || lastTarget === time) return
+      lastTarget = time
+      this.media.seek(this.toElementTime(time, start.duration))
+    }
+    const finish = (time = origin) => {
+      if (this.scrub !== gesture) return false
+      this.scrub = undefined
+      const { mediaSnapshot, targetTime } = this.beginSeek(time, gesture.resume)
+      const target = this.toElementTime(targetTime, mediaSnapshot.duration)
+      if (time !== lastTarget) {
+        this.media.seek(target)
+      } else if (!mediaSnapshot.seeking) {
+        // 松手前已解码到目标，无须再写 currentTime 或等待不会再来的 seeked。
+        this.finishSeek(mediaSnapshot)
+      }
+      return true
+    }
+    return { move, finish }
+  }
+
   seek(time: number): void {
-    if (this.destroyed || !this.source || !Number.isFinite(time)) return
+    if (this.scrub || this.destroyed || !this.source || !Number.isFinite(time)) return
     const { mediaSnapshot, targetTime } = this.beginSeek(time)
     this.media.seek(this.toElementTime(targetTime, mediaSnapshot.duration))
   }
@@ -183,6 +228,7 @@ export class PlaybackSession {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    this.scrub = undefined
     const sessionId = ++this.activeSessionId
     this.source = null
     this.pendingSeekResume = false
@@ -195,6 +241,11 @@ export class PlaybackSession {
 
   private handleMediaEvent(event: MediaEvent): void {
     if (this.destroyed || !this.source || event.sessionId !== this.activeSessionId) return
+
+    if (this.scrub) {
+      if (event.type !== 'error') return
+      this.scrub = undefined
+    }
 
     switch (event.type) {
       case 'load-start':
@@ -247,20 +298,9 @@ export class PlaybackSession {
           })
         }
         break
-      case 'seeked': {
-        const shouldResume = this.pendingSeekResume
-        this.pendingSeekResume = false
-        this.stateSubject.next(
-          this.createTimedState(
-            shouldResume || !event.snapshot.paused ? 'playing' : 'paused',
-            event.snapshot,
-          ),
-        )
-        if (shouldResume) {
-          void this.play()
-        }
+      case 'seeked':
+        this.finishSeek(event.snapshot)
         break
-      }
       case 'ended':
         this.pendingSeekResume = false
         this.stateSubject.next({
@@ -277,6 +317,15 @@ export class PlaybackSession {
     }
   }
 
+  private finishSeek(snapshot: PlaybackMediaSnapshot) {
+    const shouldResume = this.pendingSeekResume
+    this.pendingSeekResume = false
+    this.stateSubject.next(
+      this.createTimedState(shouldResume || !snapshot.paused ? 'playing' : 'paused', snapshot),
+    )
+    if (shouldResume) void this.play()
+  }
+
   private createTimedState(
     status: 'ready' | 'playing' | 'paused',
     snapshot: PlaybackMediaSnapshot,
@@ -291,7 +340,10 @@ export class PlaybackSession {
     }
   }
 
-  private beginSeek(time: number): {
+  private beginSeek(
+    time: number,
+    resume?: boolean,
+  ): {
     mediaSnapshot: PlaybackMediaSnapshot
     targetTime: number
   } {
@@ -299,7 +351,8 @@ export class PlaybackSession {
     const snapshot = this.toLogicalSnapshot(mediaSnapshot)
     const duration = Number.isFinite(snapshot.duration) ? Math.max(snapshot.duration, 0) : 0
     const targetTime = duration > 0 ? clamp(time, 0, duration) : Math.max(time, 0)
-    if (this.currentState.status !== 'seeking')
+    if (resume !== undefined) this.pendingSeekResume = resume
+    else if (this.currentState.status !== 'seeking')
       this.pendingSeekResume = this.currentState.status === 'playing'
     this.stateSubject.next({
       status: 'seeking',
