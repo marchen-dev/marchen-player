@@ -64,7 +64,7 @@ export default {
   },
   link: {
     title: 'Add danmaku from a link',
-    urlPlaceholder: 'Paste a video page link',
+    urlPlaceholder: 'Paste a Bilibili or Youku video link',
     add: 'Add',
     chooseEpisodeLabel: 'Choose an episode',
     chooseEpisodePlaceholder: 'Choose an episode',

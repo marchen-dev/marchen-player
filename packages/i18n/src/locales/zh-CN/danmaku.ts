@@ -75,7 +75,7 @@ export default {
   /** 从视频页面链接（B 站、优酷等）添加弹幕，仅桌面端 */
   link: {
     title: '从链接添加弹幕',
-    urlPlaceholder: '粘贴视频页面链接',
+    urlPlaceholder: '粘贴 B 站或优酷视频链接',
     add: '添加',
     chooseEpisodeLabel: '选择番剧剧集',
     chooseEpisodePlaceholder: '请选择剧集',
