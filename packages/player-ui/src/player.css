@@ -24,7 +24,7 @@
   --player-fg-muted: rgb(220 230 236 / 72%);
   --player-border: rgb(255 255 255 / 12%);
   --player-shadow: 0 12px 40px rgb(0 0 0 / 22%), 0 1px 4px rgb(0 0 0 / 16%);
-  --player-focus: #8dd7ff;
+  --player-focus: rgb(255 255 255 / 45%);
   --player-track: rgb(255 255 255 / 16%);
   --player-progress: rgb(238 246 250 / 92%);
   /* 播放器设置与控制器共用 bg-player-surface 材质，不跟随应用 light/dark 主题。 */
@@ -35,7 +35,7 @@
   --player-settings-muted: rgb(255 255 255 / 58%);
   /* 品牌蓝只有一个来源，播放器强调色直接引用 */
   --player-settings-accent: var(--brand);
-  --player-settings-focus: #64b5ff;
+  --player-settings-focus: var(--player-focus);
   --player-settings-width: clamp(380px, 25vw, 420px);
 }
 

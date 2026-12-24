@@ -152,7 +152,7 @@ export const PlayerSettingsPanel = ({
                       // 只显示文字时实在放不下才允许收缩截断（悬停看全名）；带图标时名称很短，不收缩
                       !showTabIcons && 'min-w-0',
                       'hover:bg-white/6 hover:text-[var(--player-settings-fg)]',
-                      'focus-visible:ring-2 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0',
+                      'focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=active]:focus-visible:bg-white/22',
                       'data-[state=active]:bg-white/14 data-[state=active]:text-[var(--player-settings-fg)] data-[state=active]:shadow-none',
                     )}
                   >
