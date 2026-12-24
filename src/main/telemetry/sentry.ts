@@ -18,10 +18,28 @@ const buildTags = {
   app_session_id: telemetryAppSessionId,
 }
 
+const mainAnrIntegrations = async () => {
+  // 独立 Worker 在主线程阻塞时仍可发送事件。原生模块不可用时保留其余 Sentry 能力。
+  try {
+    const { eventLoopBlockIntegration } = await import('@sentry/electron/native')
+    return [
+      eventLoopBlockIntegration({
+        threshold: 5000,
+        maxEventsPerHour: 1,
+        staticTags: buildTags,
+      }),
+    ]
+  } catch (error) {
+    console.warn('主进程卡死检测初始化失败', error)
+    return []
+  }
+}
+
 export const initializeMainTelemetry = async (): Promise<void> => {
   if (!SENTRY_DSN || !isTelemetryEnabled) return
 
   Sentry.init({
+    integrations: await mainAnrIntegrations(),
     // 默认 Both 会重新注册 Sentry 协议并覆盖 marchen 的 secure 声明。
     // 已有 Preload bridge 承接 SDK 通信，固定 Electron IPC 保留应用协议权限。
     ipcMode: Sentry.IPCMode.Classic,

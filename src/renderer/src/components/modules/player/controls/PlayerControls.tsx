@@ -29,6 +29,7 @@ import {
 import { reconcileControllerRect } from '@renderer/services/player-runtime/screenshot/card-placement'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -95,6 +96,14 @@ export const PlayerControls = ({
     return () => video.removeEventListener('volumechange', syncMuted)
   }, [clock, video])
   const [dragging, setDragging] = useState(false)
+  const controllerDraggingRef = useRef(false)
+  const onControllerDrag = useCallback((active: boolean) => {
+    if (controllerDraggingRef.current !== active) {
+      controllerDraggingRef.current = active
+      recordPlayerAction(active ? 'controller_drag_start' : 'controller_drag_end')
+    }
+    setDragging(active)
+  }, [])
   const [seeking, setSeeking] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [chromeHovered, setChromeHovered] = useState(false)
@@ -260,7 +269,7 @@ export const PlayerControls = ({
             setPlayerSettings((current) => withControllerPosition(current, position))
           }
           visible={visible}
-          onDraggingChange={setDragging}
+          onDraggingChange={onControllerDrag}
           onHoverChange={setHovered}
           onRectChange={reportDesktopControllerRect}
           left={

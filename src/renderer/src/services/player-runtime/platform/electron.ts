@@ -16,6 +16,7 @@ import { handlers, ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
+import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
 import { reportSubtitleFailure } from '@renderer/services/telemetry/subtitles'
 import { mediaFrameQueue } from '../../media/frame-queue'
@@ -119,6 +120,7 @@ const createElectronPlaylistPort = (): PlaylistPort => ({
     }))
   },
   play: (entry) => {
+    recordPlayerAction('switch_episode', entry.provider ? 'media_source' : 'local')
     if (entry.provider) {
       markNextPlayerImportSource('media_source')
       getPlayerLoadingService().loadFromProvider(entry.provider.sourceId, entry.provider.itemRef)

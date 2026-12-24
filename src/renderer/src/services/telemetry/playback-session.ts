@@ -1,7 +1,11 @@
+import type { PlaybackHeartbeat } from '@marchen/shared/constants/telemetry'
 import { nanoid } from 'nanoid'
 
 let updateContext: (sessionId: string | undefined) => void = () => {}
 let activeSessionId: string | undefined
+let readPlayback: (() => PlaybackHeartbeat) | undefined
+
+export const getPlaybackHeartbeat = () => readPlayback?.()
 
 export const configurePlaybackSessionContext = (
   setter?: (sessionId: string | undefined) => void,
@@ -9,7 +13,8 @@ export const configurePlaybackSessionContext = (
   updateContext = setter ?? (() => {})
 }
 
-export const beginPlaybackTelemetrySession = () => {
+export const beginPlaybackTelemetrySession = (snapshot?: () => PlaybackHeartbeat) => {
+  readPlayback = snapshot
   const sessionId = nanoid()
   activeSessionId = sessionId
   updateContext(sessionId)
@@ -19,5 +24,6 @@ export const beginPlaybackTelemetrySession = () => {
 export const endPlaybackTelemetrySession = (sessionId: string) => {
   if (activeSessionId !== sessionId) return
   activeSessionId = undefined
+  readPlayback = undefined
   updateContext(undefined)
 }

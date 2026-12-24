@@ -14,6 +14,7 @@ import { db } from '@renderer/database/db'
 import { describeError } from '@renderer/lib/errors'
 import { getLanguage, t  } from '@renderer/lib/i18n'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { reportBitmapSubtitleSession, reportSubtitleFailure } from '@renderer/services/telemetry/subtitles'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { applySubtitleLayout, computeSubtitleLayout, createSubtitleCanvas } from './canvas-layout'
@@ -422,6 +423,7 @@ export const NativeSubtitleProvider = ({
         requestRef.current?.abort()
         setLoading(false)
         setPendingId(null)
+        recordPlayerAction('subtitle_disable')
         captureFeatureUsed('subtitle', 'disable')
         adapter.close()
         setSelectedId('off')
@@ -431,6 +433,7 @@ export const NativeSubtitleProvider = ({
       }
       const option = tracks.find((track) => track.id === id)
       if (option) {
+        recordPlayerAction('subtitle_select', option.origin)
         captureFeatureUsed('subtitle', 'select', option.origin)
         await activateTrack(option)
       }

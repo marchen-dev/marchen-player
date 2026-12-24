@@ -52,6 +52,9 @@ export class PlaybackTelemetryObserver {
   #buffering = false
   #stallCount = 0
   #stallDurationMs = 0
+  #backend?: string
+  #currentTime?: number
+  #lastSeekTarget?: number
   #lastFrames = 0
   #lastDropped = 0
   #quality: {
@@ -69,7 +72,17 @@ export class PlaybackTelemetryObserver {
     private readonly createId: () => string = () => nanoid(),
     playbackSessionId?: string,
   ) {
-    this.playbackSessionId = playbackSessionId ?? beginPlaybackTelemetrySession()
+    this.playbackSessionId =
+      playbackSessionId ??
+      beginPlaybackTelemetrySession(() => ({
+        playback_session_id: this.playbackSessionId,
+        operation_id: this.operationId,
+        status: this.#lastStatus,
+        engine: this.#attempt?.engine,
+        backend: this.#backend,
+        current_time: this.#currentTime,
+        last_seek_target: this.#lastSeekTarget,
+      }))
     this.#startedAt = this.now()
     this.#lastObservedAt = this.#startedAt
   }
@@ -77,6 +90,7 @@ export class PlaybackTelemetryObserver {
   beginPrepare(generation: number, engine?: 'native' | 'compat'): string {
     this.#finishSeek('cancelled')
     this.#attempt?.finishSpan()
+    this.#backend = undefined
     this.#lastFrames = 0
     this.#lastDropped = 0
     const id = this.createId()
@@ -110,6 +124,7 @@ export class PlaybackTelemetryObserver {
       !presentation.firstFrame
     )
       return false
+    this.#backend = presentation.backend
     attempt.completed = true
     attempt.finishSpan()
     this.sink.capture('media_prepare_completed', {
@@ -176,12 +191,14 @@ export class PlaybackTelemetryObserver {
   observe(state: PlaybackState) {
     if (this.#ended) return
     const at = this.now()
+    if ('currentTime' in state) this.#currentTime = state.currentTime
     if (this.#lastStatus === 'playing' && !this.#buffering)
       this.#watchedMs += Math.max(0, at - this.#lastObservedAt)
     this.#lastObservedAt = at
 
     if (state.status === 'seeking' && (!this.#seek || state.targetTime !== this.#seek.target)) {
       this.#finishSeek('cancelled')
+      this.#lastSeekTarget = state.targetTime
       this.#seek = { target: state.targetTime, startedAt: at }
       this.sink.breadcrumb('seek', {
         operation_id: this.operationId,

@@ -311,3 +311,17 @@ Web 端不持久化日志，只在内存保留最近 2000 条，刷新即清空�
 | site_language_changed | 点击切换语言，带 from 和 to |
 
 **关联分析**。官网和播放器分别保留原有身份，不能假设 distinct_id 相同。用 SQL 按非空 `demo_id` 关联一次试玩，按 `demo_id + attempt` 关联单次握手和播放器事件。先按尝试聚合再连接，避免多条进度事件放大点击量。播放器用 `sample_requested`、`playback_started`、`sample_progress`（1m / 5m / 10m / end）和 `sample_load_failed` 等区分请求、首帧、观看和失败。下载和网页版点击只携带本页最近一次打开的 demo_id，刷新和切换语言后重置。比较试玩后点击与未试玩点击只能描述相关性。
+
+## 桌面端渲染进程无响应（ANR）
+
+- Sentry 启用后，可见主窗口每秒通过本机 IPC 发一次心跳。主进程在首次心跳后开始计时，连续 5 秒没有心跳时捕获一次 `ApplicationNotResponding`（`event.process:renderer`）。正常心跳不写日志、不发网络请求。隐藏、最小化、锁屏、休眠、主文档重载和进程退出会停止计时。恢复可见后等下一次心跳重新计时。Web 端不启用。
+- `renderer_anr` 上下文保存 `incident_id`、PID、心跳间隔、采样期间 Electron 报告的 CPU 百分比和工作集（KB）。播放中还会带上最近一次心跳的操作 ID、播放会话 ID、播放状态、内核、解码后端、播放位置和最近一次 Seek 目标（秒）。最后一秒内的操作可能来不及送达。
+- 主进程只在超时后调用 Electron 原生抓栈，最多 5 次。首份有效栈作为异常栈，原始样本在 `extra.renderer_stacks`。若 `anr_stack:false`，检查主文档的 Document-Policy 和进程状态。原生抓栈可能无结果，单次等待上限 150 ms，超时即停止采样，仍发送事件。
+- 恢复时按 `incident_id` 查 Sentry Logs 的 `renderer_anr_recovered`。本机日志也记录 `renderer_anr` 和 `renderer_anr_recovered`。间隔是最后一次心跳到恢复的时长，不能当作精确卡死时长。窗口中途关闭或隐藏可能没有恢复日志。Electron 自带的 `window_unresponsive` 独立记录，时间和次数可能不同。
+- 仅检测渲染页面心跳中断。视频缓冲但界面仍响应、主进程自身阻塞、首个心跳前的启动卡死不在检测范围。进程调度延迟可能导致误报，需结合栈和资源使用确认。
+
+## 主进程卡死及最近播放操作
+
+- 桌面 Sentry 初始化时加载 `@sentry/electron/native` 的 `eventLoopBlockIntegration`。主进程阻塞阈值 5 秒，SDK 每 2.5 秒轮询，实际触发时间受采样时刻影响。独立 Worker 从原生模块获取线程调用栈并直接发送 `EventLoopBlocked`（`event.process:browser`、`runtime:main`），每个运行实例每个自然小时最多一次。锁屏和系统休眠期间 SDK 暂停检测。主进程定时器严重迟到时会先等待 250 ms，让排队的渲染心跳有机会到达，减少同一次阻塞引起的重复报告。
+- Sentry 上下文 `player_actions.recent` 按时间从早到晚列出最近 10 步，包含 UTC 时间、动作及可选值。记录导入来源、切集、播放、暂停、Seek 目标秒数、倍速、字幕切换及控制栏拖动开始/结束。拖动过程中不逐帧发送。操作通过本机 IPC 即时更新主进程 Sentry 上下文，随异常上报，不单独生成网络事件。主进程报告来自 SDK 最近一次快照，可能缺少阻塞前最后几步。页面重载、渲染进程退出或窗口销毁后清空，切集保留。
+- `@sentry/node-native-stacktrace` 由仓库 postinstall 的 `electron-builder install-app-deps` 按 Electron ABI 编译。安装包应包含 `build/Release/stack-trace.node` 和 `@sentry/node-native` 下的 watchdog 脚本，不需要 `lib` 下其他 Node ABI 的预编译文件。如果本地跳过了安装脚本，先运行 `pnpm exec electron-builder install-app-deps`。原生模块加载失败时保留其他 Sentry 能力。未实现强退后的下次启动补报。

@@ -10,6 +10,7 @@ import type {
   TelemetrySpan,
 } from './contracts'
 import { telemetry } from './client'
+import { recordPlayerAction } from './player-actions'
 
 export type VideoImportSource = TelemetryEventMap['video_import_started']['source']
 
@@ -120,6 +121,7 @@ export class PlayerLoadingTelemetryObserver {
           attributes: { operation_id: id, source },
         }),
       }
+      recordPlayerAction('import', source)
       this.sink.capture('video_import_started', { operation_id: id, source })
       this.sink.breadcrumb('importing', id)
       return
@@ -330,10 +332,10 @@ export const installPlayerLoadingTelemetry = (
     loadSample(video, match)
   }
   const loadFromProvider = service.loadFromProvider.bind(service)
-  service.loadFromProvider = (sourceId, itemRef) => {
+  service.loadFromProvider = (...args) => {
     observer.noteCommand(nextImportSource ?? 'media_source')
     nextImportSource = undefined
-    loadFromProvider(sourceId, itemRef)
+    loadFromProvider(...args)
   }
 
   return service.state$.subscribe((state) => observer.observe(state))

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
 import { writeLog } from '@main/lib/diagnostic-log'
 import { fileOpenRequests } from '@main/lib/file-open-requests'
+import { monitorRenderer } from '@main/telemetry/renderer-anr'
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 
 import { getIconPath } from '../lib/icon'
@@ -72,6 +73,7 @@ export default function createWindow() {
   const { mainWindow } = windows
   mainWindow.webContents.userAgent = `MarchenPlayer/${app.getVersion()}`
   initializeListeningEvent(mainWindow)
+  monitorRenderer(mainWindow)
   attachSmokeTest(mainWindow)
 
   // HMR for renderer base on electron-vite cli.

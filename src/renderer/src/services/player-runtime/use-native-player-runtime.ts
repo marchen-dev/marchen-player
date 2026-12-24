@@ -14,6 +14,7 @@ import { usePlayerLoadingState } from '@renderer/services/player-loading/hooks'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { PlaybackTelemetryObserver } from '@renderer/services/telemetry/playback-observer'
+import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { getPlayerOperationId } from '@renderer/services/telemetry/player-loading-observer'
 import { useEffect, useRef, useState } from 'react'
 import { CompatMediaAdapter } from '../media/compat/media-adapter'
@@ -386,6 +387,9 @@ export const useNativePlayerRuntime = (
       }
     }
     runtime.onCommand((command) => {
+      if (command.type === 'seek') recordPlayerAction('seek', command.time)
+      if (command.type === 'rate') recordPlayerAction('rate', command.rate)
+      if (command.type === 'play' || command.type === 'pause') recordPlayerAction(command.type)
       const state = activeRestore ?? pendingRestore
       if (!state) return
       if (command.type === 'pause' || command.type === 'play')

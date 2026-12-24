@@ -7,6 +7,7 @@ import {
   beginPlaybackTelemetrySession,
   configurePlaybackSessionContext,
   endPlaybackTelemetrySession,
+  getPlaybackHeartbeat,
 } from '../playback-session'
 
 const source = { id: 'source', url: 'private', autoplay: true }
@@ -48,6 +49,34 @@ const harness = () => {
 afterEach(() => configurePlaybackSessionContext())
 
 describe('playback telemetry observer', () => {
+  it('心跳读取当前播放和跳转信息，换片后旧会话结束不清空新会话', () => {
+    const first = new PlaybackTelemetryObserver('first')
+    const next = new PlaybackTelemetryObserver('next')
+    first.finish('source_changed')
+    const attempt = next.beginPrepare(1, 'compat')
+    next.completeEnginePrepare(attempt, presentation, 'native-incompatible')
+    next.observe({
+      status: 'seeking',
+      source,
+      duration: 120,
+      rate: 1,
+      targetTime: 40,
+      resumeAfterSeek: true,
+    })
+    next.observe(playing(41))
+    expect(getPlaybackHeartbeat()).toMatchObject({
+      operation_id: 'next',
+      playback_session_id: next.playbackSessionId,
+      status: 'playing',
+      engine: 'compat',
+      backend: 'hevc-wasm',
+      current_time: 41,
+      last_seek_target: 40,
+    })
+    next.finish('source_changed')
+    expect(getPlaybackHeartbeat()).toBeUndefined()
+  })
+
   it('tracks prepare, first frame and final quality once', () => {
     const { observer, events, tick } = harness()
     const attempt = observer.beginPrepare(1)

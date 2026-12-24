@@ -126,6 +126,7 @@ export default defineConfig(({ mode }) => {
       },
       server: {
         headers: {
+          'Document-Policy': 'include-js-call-stacks-in-crash-reports',
           'Cross-Origin-Opener-Policy': 'same-origin',
           'Cross-Origin-Embedder-Policy': 'credentialless',
         },

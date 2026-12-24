@@ -10,6 +10,8 @@ files:
   - 'out/renderer/**'
   - 'resources/**'
   - package.json
+  # Electron 只使用 install-app-deps 重编译的 build/Release/stack-trace.node。
+  - '!**/@sentry/node-native-stacktrace/lib/*.node'
   - '!**/*.map'
   - '!**/.vscode/*'
   - '!src/*'

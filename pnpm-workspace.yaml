@@ -18,6 +18,8 @@ patchedDependencies:
   mediabunny@1.66.8: patches/mediabunny@1.66.8.patch
 allowBuilds:
   '@sentry/cli': true
+  # Electron 使用 install-app-deps 重编译，跳过仅面向 Node 的安装脚本。
+  '@sentry/node-native-stacktrace': false
   '@swc/core': true
   bufferutil: true
   core-js: true

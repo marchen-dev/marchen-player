@@ -282,6 +282,8 @@ export function createApplicationProtocol(rendererRoot: string) {
               ? 'application/wasm'
               : fromFilename(path)) || 'application/octet-stream',
         )
+        if (extname(path) === '.html')
+          response.headers.set('Document-Policy', 'include-js-call-stacks-in-crash-reports')
         response.headers.set('Cross-Origin-Opener-Policy', 'same-origin')
         response.headers.set('Cross-Origin-Embedder-Policy', 'credentialless')
       } else if (url.host === 'media') {
