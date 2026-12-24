@@ -23,7 +23,7 @@ export class PlaybackSession {
   private readonly subscription: Subscription
   private source: PlaybackSource | null = null
   private pendingSeekResume = false
-  private scrub?: { resume: boolean }
+  private scrub?: { resume: boolean; onSeeked: () => void }
   private activeSessionId = 0
   private blockedAutoplay = false
   private explicitPauseRequested = false
@@ -125,7 +125,14 @@ export class PlaybackSession {
     if (state.status === 'error' || state.status === 'loading') return
     const start = this.media.getSnapshot()
     const origin = this.toLogicalTime(start.currentTime)
-    const gesture = { resume: !start.paused || this.pendingSeekResume }
+    let lastTarget: number | undefined
+    let pending: number | undefined
+    const gesture = {
+      resume: !start.paused || this.pendingSeekResume,
+      onSeeked: () => {
+        if (pending !== undefined) move(pending)
+      },
+    }
     this.scrub = gesture
     this.explicitPauseRequested = false
     this.blockedAutoplay = false
@@ -133,9 +140,15 @@ export class PlaybackSession {
     if (!start.paused) this.media.pause()
     this.stateSubject.next(this.createTimedState('paused', start))
 
-    let lastTarget: number | undefined
     const move = (time: number) => {
-      if (this.scrub !== gesture || !Number.isFinite(time) || lastTarget === time) return
+      if (this.scrub !== gesture || !Number.isFinite(time)) return
+      // 新的 currentTime 会打断正在解码的帧。只等当前帧，期间的移动合并为最后一个目标。
+      pending = undefined
+      if (lastTarget === time) return
+      if (this.media.getSnapshot().seeking) {
+        pending = time
+        return
+      }
       lastTarget = time
       this.media.seek(this.toElementTime(time, start.duration))
     }
@@ -243,6 +256,7 @@ export class PlaybackSession {
     if (this.destroyed || !this.source || event.sessionId !== this.activeSessionId) return
 
     if (this.scrub) {
+      if (event.type === 'seeked') this.scrub.onSeeked()
       if (event.type !== 'error') return
       this.scrub = undefined
     }
@@ -299,6 +313,8 @@ export class PlaybackSession {
         }
         break
       case 'seeked':
+        // 旧的 seeked 可能在松手跳到最终位置后才派发。
+        if (this.source.engine !== 'compat' && event.snapshot.seeking) return
         this.finishSeek(event.snapshot)
         break
       case 'ended':

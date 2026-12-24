@@ -403,6 +403,49 @@ describe('原生进度条拖动', () => {
     expect(states).toEqual(['playing', 'paused', 'seeking', 'playing'])
   })
 
+  it('定位期间仅保留最新目标，完成后立即提交，拖回当前目标撤销排队', () => {
+    const { session, media, events, setSnapshot } = setup()
+    const drag = session.beginNativeScrub()!
+    drag.move(10)
+    setSnapshot({ currentTime: 10, seeking: true })
+    drag.move(20)
+    drag.move(30)
+    expect(media.seek).toHaveBeenCalledTimes(1)
+    setSnapshot({ currentTime: 10 })
+    events.next({ type: 'seeked', sessionId: 1, snapshot: media.getSnapshot() })
+    expect(media.seek).toHaveBeenLastCalledWith(30)
+    setSnapshot({ currentTime: 30, seeking: true })
+    drag.move(50)
+    drag.move(30)
+    setSnapshot({ currentTime: 30 })
+    events.next({ type: 'seeked', sessionId: 1, snapshot: media.getSnapshot() })
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    expect(media.play).not.toHaveBeenCalled()
+    drag.finish(30)
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    expect(media.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('快速松手直接定位到最终时间，不再执行排队中的位置', () => {
+    const { session, media, events, setSnapshot } = setup()
+    const drag = session.beginNativeScrub()!
+    drag.move(10)
+    setSnapshot({ currentTime: 10, seeking: true })
+    drag.move(20)
+    drag.finish(35)
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    expect(media.seek).toHaveBeenLastCalledWith(35)
+    events.next({
+      type: 'seeked',
+      sessionId: 1,
+      snapshot: snapshot({ currentTime: 35, seeking: true }),
+    })
+    expect(media.play).not.toHaveBeenCalled()
+    events.next({ type: 'seeked', sessionId: 1, snapshot: snapshot({ currentTime: 35 }) })
+    expect(media.seek).toHaveBeenCalledTimes(2)
+    expect(media.play).toHaveBeenCalledTimes(1)
+  })
+
   it('松手仍在定位时沿用当前请求，在 seeked 后续播一次', () => {
     const { session, media, events, setSnapshot } = setup()
     const drag = session.beginNativeScrub()!
@@ -417,9 +460,11 @@ describe('原生进度条拖动', () => {
   })
 
   it('取消拖动恢复原位置，暂停状态不自动播放', () => {
-    const { session, media, events } = setup(true)
+    const { session, media, events, setSnapshot } = setup(true)
     const drag = session.beginNativeScrub()!
     drag.move(65)
+    setSnapshot({ currentTime: 65, seeking: true })
+    drag.move(85)
     drag.finish()
     expect(media.seek).toHaveBeenLastCalledWith(12)
     events.next({ type: 'seeked', sessionId: 1, snapshot: snapshot({ currentTime: 12 }) })
