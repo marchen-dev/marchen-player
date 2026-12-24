@@ -598,7 +598,7 @@ export const useNativePlayerRuntime = (
         current.audioTrackId = fallbackId
         engine = 'compat'
       }
-      const progress = history?.progress ?? 0
+      const progress = media.startFromBeginning ? 0 : (history?.progress ?? 0)
       const finished = isCompleted(progress, history?.duration ?? 0)
       await activate(
         engine,

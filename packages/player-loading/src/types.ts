@@ -16,6 +16,8 @@ export type { CommentModel, CommentsData, DanmakuEntry } from '@marchen/shared/d
 
 /** 视频信息（导入后获得） */
 export interface VideoInfo {
+  /** 仅本次打开时忽略历史进度，不写入持久化来源。 */
+  startFromBeginning?: boolean
   source: DurableMediaSource
   matchHash?: string
   hash: string
@@ -189,7 +191,7 @@ export interface ErrorState {
   error: { message: string; previousStep: string; code?: string }
   remoteRequest?: { url: string; recordId?: string }
   /** 媒体源条目打开失败时保留请求，供界面重试 */
-  providerRequest?: { sourceId: string; itemRef: string }
+  providerRequest?: { sourceId: string; itemRef: string; startFromBeginning?: boolean }
   /** 本地文件打开失败时保留文件名与路径（拖入的 File 没有路径），供界面指明是哪个文件 */
   localRequest?: LocalRequest
 }
@@ -223,7 +225,7 @@ export type Command =
   | { type: 'loadFromPath'; path: string }
   | { type: 'loadFromUrl'; url: string; recordId?: string }
   /** 媒体源（WebDAV / Jellyfin / Emby）条目，地址与凭证由平台层解析 */
-  | { type: 'loadFromProvider'; sourceId: string; itemRef: string }
+  | { type: 'loadFromProvider'; sourceId: string; itemRef: string; startFromBeginning?: boolean }
   /** 示例视频：来源与剧集都由宿主预设，跳过识别与匹配，直接加载这一集的弹幕 */
   | { type: 'loadSample'; video: VideoInfo; match: MatchedVideo }
   | { type: 'selectMatch'; match: MatchedVideo }
@@ -314,7 +316,7 @@ export type PipelineEvent =
       previousStep: string
       code?: string
       remoteRequest?: { url: string; recordId?: string }
-      providerRequest?: { sourceId: string; itemRef: string }
+      providerRequest?: { sourceId: string; itemRef: string; startFromBeginning?: boolean }
       localRequest?: LocalRequest
     }
   | { type: 'cancelled' }

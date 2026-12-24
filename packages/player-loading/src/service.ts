@@ -126,7 +126,11 @@ export class PlayerLoadingService {
                   cmd.type === 'loadFromUrl' ? { url: cmd.url, recordId: cmd.recordId } : undefined,
                 providerRequest:
                   cmd.type === 'loadFromProvider'
-                    ? { sourceId: cmd.sourceId, itemRef: cmd.itemRef }
+                    ? {
+                        sourceId: cmd.sourceId,
+                        itemRef: cmd.itemRef,
+                        ...(cmd.startFromBeginning && { startFromBeginning: true }),
+                      }
                     : undefined,
                 localRequest:
                   cmd.type === 'loadFromFile'
@@ -301,8 +305,8 @@ export class PlayerLoadingService {
   }
 
   /** 从媒体源条目加载（媒体源浏览、播放列表、续播） */
-  loadFromProvider(sourceId: string, itemRef: string): void {
-    this.command$.next({ type: 'loadFromProvider', sourceId, itemRef })
+  loadFromProvider(sourceId: string, itemRef: string, startFromBeginning = false): void {
+    this.command$.next({ type: 'loadFromProvider', sourceId, itemRef, startFromBeginning })
   }
 
   /** 从 File 对象加载（拖拽/点击选择） */
@@ -542,6 +546,8 @@ export class PlayerLoadingService {
               : cmd.type === 'loadFromFile'
                 ? await deps.importer.importFromFile(cmd.file)
                 : await deps.importer.importFromPath(cmd.path)
+        if (cmd.type === 'loadFromProvider' && cmd.startFromBeginning)
+          video = { ...video, startFromBeginning: true }
         return { type: 'hashed' as const, video }
       }),
       defer(() => (playFirst ? this.playFirstLoad(video, deps) : this.matchAndLoad(video, deps))),

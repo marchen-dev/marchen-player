@@ -57,10 +57,10 @@ export default function MediaSources() {
   )
 
   const play = useCallback(
-    (node: BrowseVideoNode) => {
+    (node: BrowseVideoNode, startFromBeginning = false) => {
       if (!opened) return
       markNextPlayerImportSource('media_source')
-      service.loadFromProvider(opened.id, node.ref)
+      service.loadFromProvider(opened.id, node.ref, startFromBeginning)
       navigate(RouteName.PLAYER)
     },
     [navigate, opened, service],

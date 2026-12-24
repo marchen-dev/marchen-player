@@ -63,7 +63,8 @@ export const LoadFailure: FC<LoadFailureProps> = ({
     const provider = state.providerRequest
     switch (action) {
       case 'retry':
-        if (provider) service.loadFromProvider(provider.sourceId, provider.itemRef)
+        if (provider)
+          service.loadFromProvider(provider.sourceId, provider.itemRef, provider.startFromBeginning)
         else if (remote) service.loadFromUrl(remote.url, remote.recordId)
         return
       case 'change_link':

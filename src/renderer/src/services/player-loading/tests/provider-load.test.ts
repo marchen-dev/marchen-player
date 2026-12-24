@@ -56,6 +56,19 @@ describe('媒体源加载命令', () => {
     service.destroy()
   })
 
+  it('从头播放仅影响当前加载，不修改导入结果或下一次续播', async () => {
+    const { service } = setup(async () => video)
+    for (const restart of [true, false]) {
+      service.loadFromProvider('s', 'e', restart)
+      const state = await firstValueFrom(
+        service.state$.pipe(filter((next) => next.step === 'waiting_user')),
+      )
+      expect(Boolean(state.step === 'waiting_user' && state.video.startFromBeginning)).toBe(restart)
+    }
+    expect(video.startFromBeginning).toBeUndefined()
+    service.destroy()
+  })
+
   it('有识别前缀时按前缀 hash 匹配', async () => {
     const { deps, service } = setup(async () => ({ ...video, matchHash: 'a'.repeat(32) }))
     service.loadFromProvider('s', 'e')

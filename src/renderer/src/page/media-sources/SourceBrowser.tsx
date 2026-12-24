@@ -1,4 +1,5 @@
 import type { BrowseNode, BrowseVideoNode, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { WatchState } from './BrowseMenu'
 import type { BrowseCrumb } from './state'
 import type { BrowseSort, BrowseView } from './view'
 import { providerHistoryKey } from '@marchen/shared/media'
@@ -27,20 +28,17 @@ import { useAtom } from 'jotai'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorCodeOf, useBrowse } from './api'
+import { BrowseMenu } from './BrowseMenu'
 import { browseViewOverridesAtom, mediaSourceLocationsAtom } from './state'
-import { formatDuration, formatSize, pickBrowseView, visibleNodes } from './view'
 
-interface WatchState {
-  ratio: number
-  done: boolean
-}
+import { formatDuration, formatSize, pickBrowseView, visibleNodes } from './view'
 
 interface SourceBrowserProps {
   source: MediaSourceSummary
   picker: React.ReactNode
   onManage: () => void
   onRelogin: (source: MediaSourceSummary) => void
-  onPlay: (node: BrowseVideoNode) => void
+  onPlay: (node: BrowseVideoNode, startFromBeginning?: boolean) => void
 }
 
 const scrollPositions = new Map<string, number>()
@@ -127,10 +125,10 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   }, [viewKey, ready, query])
   const watch = useWatchStates(source.id, nodes)
 
-  const enter = (node: BrowseNode) => {
+  const enter = (node: BrowseNode, startFromBeginning = false) => {
     // 键盘聚焦或快速滚动后立即打开条目时，scroll 事件可能尚未派发。
     if (!query && viewportRef.current) scrollPositions.set(viewKey, viewportRef.current.scrollTop)
-    if (node.type === 'video') return onPlay(node)
+    if (node.type === 'video') return onPlay(node, startFromBeginning)
     captureFeatureUsed('media_source', 'enter', node.type)
     setTrail([...trail, { ref: node.ref, title: node.title }])
   }
@@ -335,10 +333,22 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
           <p role="status" className="text-muted-foreground p-12 text-center text-sm">
             {t('browser.noResults')}
           </p>
-        ) : view === 'grid' ? (
-          <BrowseGrid nodes={shown} watch={watch} onOpen={enter} />
         ) : (
-          <BrowseList nodes={shown} watch={watch} onOpen={enter} />
+          <BrowseMenu
+            nodes={shown}
+            watch={watch}
+            sourceName={source.name}
+            folder={trail.map((crumb) => crumb.title).join(' / ')}
+            onOpen={enter}
+          >
+            {(activeRef) =>
+              view === 'grid' ? (
+                <BrowseGrid nodes={shown} watch={watch} onOpen={enter} activeRef={activeRef} />
+              ) : (
+                <BrowseList nodes={shown} watch={watch} onOpen={enter} activeRef={activeRef} />
+              )
+            }
+          </BrowseMenu>
         )}
       </div>
     </div>
@@ -362,6 +372,8 @@ function useWatchStates(sourceId: string, nodes: readonly BrowseNode[]) {
       records.forEach((record, index) => {
         if (!record || record.duration <= 0) return
         states.set(keys[index].ref, {
+          progress: record.progress,
+          duration: record.duration,
           ratio: Math.min(1, record.progress / record.duration),
           done: isCompleted(record.progress, record.duration),
         })
@@ -374,12 +386,13 @@ function useWatchStates(sourceId: string, nodes: readonly BrowseNode[]) {
 }
 
 interface BrowseItemsProps {
+  activeRef?: string
   nodes: readonly BrowseNode[]
   watch: Map<string, WatchState>
   onOpen: (node: BrowseNode) => void
 }
 
-export function BrowseGrid({ nodes, watch, onOpen }: BrowseItemsProps) {
+export function BrowseGrid({ nodes, watch, onOpen, activeRef }: BrowseItemsProps) {
   return (
     <div
       className={cn(
@@ -389,13 +402,15 @@ export function BrowseGrid({ nodes, watch, onOpen }: BrowseItemsProps) {
           : 'grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]',
       )}
     >
-      {nodes.map((node) => {
+      {nodes.map((node, index) => {
         const state = watch.get(node.ref)
         return (
           <button
             key={node.ref}
+            data-browse-index={index}
+            data-active={node.ref === activeRef || undefined}
             type="button"
-            className="group hover:text-primary no-drag-region min-w-0 text-left"
+            className="group hover:text-primary data-active:text-primary no-drag-region min-w-0 text-left"
             onClick={() => onOpen(node)}
           >
             <div
@@ -423,17 +438,19 @@ export function BrowseGrid({ nodes, watch, onOpen }: BrowseItemsProps) {
   )
 }
 
-export function BrowseList({ nodes, watch, onOpen }: BrowseItemsProps) {
+export function BrowseList({ nodes, watch, onOpen, activeRef }: BrowseItemsProps) {
   return (
     <>
-      {nodes.map((node) => {
+      {nodes.map((node, index) => {
         const state = watch.get(node.ref)
         const video = node.type === 'video'
         return (
           <button
             key={node.ref}
+            data-browse-index={index}
+            data-active={node.ref === activeRef || undefined}
             type="button"
-            className="hover:bg-accent/60 no-drag-region flex w-full items-center gap-4 border-b px-4 py-3 text-left transition-colors last:border-0"
+            className="hover:bg-accent/60 data-active:bg-accent/60 no-drag-region flex w-full items-center gap-4 border-b px-4 py-3 text-left transition-colors last:border-0"
             onClick={() => onOpen(node)}
           >
             {node.image ? (
