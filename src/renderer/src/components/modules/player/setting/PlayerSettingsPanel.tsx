@@ -19,10 +19,7 @@ import {
   resolvePlayerControlAvailability,
   usePlayerPortalContainer,
 } from '@renderer/services/player-runtime'
-import {
-  createPerformanceRows,
-  createPlaybackInfoRows,
-} from '@renderer/services/player-runtime/playback-info'
+import { createPlaybackInfoRows } from '@renderer/services/player-runtime/playback-info'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtom, useSetAtom } from 'jotai'
 import { lazy, useEffect, useState } from 'react'
@@ -225,7 +222,6 @@ const PlaybackSettings = ({
   const setPanel = useSetAtom(playerSettingsPanelAtom)
   const portalContainer = usePlayerPortalContainer()
   const playbackInfoRows = createPlaybackInfoRows(playbackInfo)
-  const performanceRows = import.meta.env.DEV && createPerformanceRows(playbackInfo)
   const { t } = useTranslation('player')
   const positionPresets = [
     { id: 'top', xRatio: 0.5, yRatio: 0.18 },
@@ -253,28 +249,6 @@ const PlaybackSettings = ({
               </span>
             </div>
           ))}
-          {import.meta.env.DEV && performanceRows && performanceRows.length > 0 && (
-            <details className="px-4 text-sm">
-              <summary className="cursor-pointer py-3 font-medium">
-                {t('mediaInfo.performance')}
-              </summary>
-              <dl className="space-y-2 pb-3">
-                {performanceRows.map(({ label, value }) => (
-                  <div key={label} className="flex justify-between gap-3">
-                    <dt>{label}</dt>
-                    <dd className="text-right text-[var(--player-settings-muted)] tabular-nums">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {playbackInfo?.engine === 'compat' && (
-                <p className="pb-3 text-xs leading-relaxed text-[var(--player-settings-muted)]">
-                  {t('mediaInfo.timingNote')}
-                </p>
-              )}
-            </details>
-          )}
         </PanelCard>
       </PanelSection>
 
