@@ -200,7 +200,7 @@ const UpdateProgress = ({ update }: { update: DesktopUpdateState }) => {
         aria-label={t('about.update.progressLabel')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={percent}
+        aria-valuenow={preparing ? undefined : percent}
         className="bg-muted h-1.5 overflow-hidden rounded-full"
       >
         <div
@@ -211,19 +211,19 @@ const UpdateProgress = ({ update }: { update: DesktopUpdateState }) => {
           style={{ width: `${percent}%` }}
         />
       </div>
-      <div className="flex justify-between gap-4 text-xs text-[var(--settings-muted)] tabular-nums">
-        <span>
-          {total ? `${formatBytes(transferred ?? 0)} / ${formatBytes(total)} · ` : ''}
-          {percent}%
-        </span>
-        {!preparing && (
+      {!preparing && (
+        <div className="flex justify-between gap-4 text-xs text-[var(--settings-muted)] tabular-nums">
+          <span>
+            {total ? `${formatBytes(transferred ?? 0)} / ${formatBytes(total)} · ` : ''}
+            {percent}%
+          </span>
           <span>
             {bytesPerSecond
               ? `${formatBytes(bytesPerSecond)}/s${eta === undefined ? '' : ` · ${formatEta(eta, t)}`}`
               : t('about.update.estimating')}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
