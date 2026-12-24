@@ -3,33 +3,29 @@
   <channel>
     <title>Marchen</title>
     <item>
-      <title>1.1.16</title>
-      <pubDate>Tue, 22 Dec 2026 16:25:38 +0000</pubDate>
-      <sparkle:version>1.1.16</sparkle:version>
-      <sparkle:shortVersionString>1.1.16</sparkle:shortVersionString>
+      <title>1.1.17</title>
+      <pubDate>Thu, 24 Dec 2026 20:13:17 +0000</pubDate>
+      <sparkle:version>1.1.17</sparkle:version>
+      <sparkle:shortVersionString>1.1.17</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="markdown"># Marchen 1.1.16
+      <description sparkle:format="markdown"># Marchen 1.1.17
+
+## 媒体源
+
+- 自动回到上次浏览的目录，支持在当前目录搜索和按名称排序。
+- 右键菜单支持查看详情、复制名称、继续播放或从头播放。
 
 ## 播放
 
-- 修复部分 MKV 视频因内嵌附件过大而无法播放的问题。
-- 进度条预览更快，鼠标停下后画面不再跳动。
-- 进度条不再显示缓冲区间。
-
-## 字幕与弹幕
-
-- 播放时可直接拖入并启用外挂字幕或本地弹幕。
-- 调大部分文本字幕的默认字号，加粗描边，改善缺字和符号显示。
-
-## Windows 更新
-
-- 从 1.1.16 升级到后续版本时，在应用内确认更新即可跳过安装向导，安装完成后 Marchen 会自动重启。
+- 使用原生内核时，画面随进度条拖动实时更新。
+- 修复切换页面后双击其他视频文件无法播放的问题。
+- 修复拖动播放控制栏时可能卡死的问题。
 </description>
-      <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-macos-arm64.zip" length="192236351" type="application/octet-stream" sparkle:edSignature="hKJ+j1W6pBWVPqfPQ8No6mGkq9noPumelHYsTO45yKa41eHh7FBUWik44aUH4C7misSC5GAI9OEYG7vJTRiRAQ=="/>
+      <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-macos-arm64.zip" length="192274040" type="application/octet-stream" sparkle:edSignature="RaToACQLuZSvFTwkH9noNJ48+CWovcFwH6bZ7x8gtpvUW+kYXQlhkZU0s920P5wBbdQEkmnikZtwyE/g1ZeICQ=="/>
       <sparkle:deltas>
-        <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen1.1.16-1.1.15.delta" sparkle:deltaFrom="1.1.15" length="409278" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="awkcrCX7IhXNhhIvt4SEkq+txxMDpyRM84Kz/hPfPp5mD3nP5p7Wj1pYZneOhCQ1IElJvgM7K/WeEcbUk4IPAA=="/>
-        <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen1.1.16-1.1.14.delta" sparkle:deltaFrom="1.1.14" length="4501270" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="0QO+6awTbGd37IbTSQF8y1kRZMn0B2z5MAKjo3EjS0rYu8AGIvyCphdjIUQD8jVvAzyuhqHW86BtrUOjVGk0Cw=="/>
+        <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen1.1.17-1.1.16.delta" sparkle:deltaFrom="1.1.16" length="84550" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="mkuVDYHPFoJnqVEpcRgCEIyTQNU7cvEP4J3i4aGzq+fuTfYqfhHhTAko4u6GgGcBj26e+BN2JcTxbSPUj6peCQ=="/>
+        <enclosure url="https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen1.1.17-1.1.15.delta" sparkle:deltaFrom="1.1.15" length="459966" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="C9brb0yGCK0I/zFW3sKo8kpksAEOevtiZFVdVOYswB/FM50+uhtPCBt9JR20QepXRkR2+zPTaoFzJJPIce52Dg=="/>
       </sparkle:deltas>
     </item>
   </channel>

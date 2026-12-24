@@ -1,29 +1,25 @@
-version: 1.1.16
+version: 1.1.17
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-linux-x86_64.AppImage
-    sha512: +WOU61J4RiRu2M3Ox9U0YAyxtN1FG6+tr1er3tgAj4tZHNQHT8GbsLZaCtOF9EAVR7xNivq2JT4uT6yL58RPSw==
-    size: 203110040
-    blockMapSize: 210604
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-linux-amd64.deb
-    sha512: PJVpBni5PUNbqCuKItZKO8TBn1yfWnnyTc3ypAS3swbB7/6vC89RC7ppmMkipnJ479/7BkAg4mFLBRQoRY5zrw==
-    size: 160060236
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.16/Marchen-1.1.16-linux-x86_64.AppImage
-sha512: +WOU61J4RiRu2M3Ox9U0YAyxtN1FG6+tr1er3tgAj4tZHNQHT8GbsLZaCtOF9EAVR7xNivq2JT4uT6yL58RPSw==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-x86_64.AppImage
+    sha512: POYO2AiN7U2/oLnf8q4ChVQmhl13aKwySQTVWQIdYE4aDC/m3TIAOWpzEc/DsA8oED0K9kvGCZrcpmoA1nVUNA==
+    size: 203172385
+    blockMapSize: 211509
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-amd64.deb
+    sha512: YIoNo90SKUtOp58y/HAqnxBqOld5Ip2F5BnSMsueBepAXZ+OtWtvgfx75ZClmr56mZUWC+pal4ht9L39WaN1Ow==
+    size: 160194692
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-x86_64.AppImage
+sha512: POYO2AiN7U2/oLnf8q4ChVQmhl13aKwySQTVWQIdYE4aDC/m3TIAOWpzEc/DsA8oED0K9kvGCZrcpmoA1nVUNA==
 releaseNotes: |
-  # Marchen 1.1.16
+  # Marchen 1.1.17
+
+  ## 媒体源
+
+  - 自动回到上次浏览的目录，支持在当前目录搜索和按名称排序。
+  - 右键菜单支持查看详情、复制名称、继续播放或从头播放。
 
   ## 播放
 
-  - 修复部分 MKV 视频因内嵌附件过大而无法播放的问题。
-  - 进度条预览更快，鼠标停下后画面不再跳动。
-  - 进度条不再显示缓冲区间。
-
-  ## 字幕与弹幕
-
-  - 播放时可直接拖入并启用外挂字幕或本地弹幕。
-  - 调大部分文本字幕的默认字号，加粗描边，改善缺字和符号显示。
-
-  ## Windows 更新
-
-  - 从 1.1.16 升级到后续版本时，在应用内确认更新即可跳过安装向导，安装完成后 Marchen 会自动重启。
-releaseDate: 2026-12-22T15:20:17.104Z
+  - 使用原生内核时，画面随进度条拖动实时更新。
+  - 修复切换页面后双击其他视频文件无法播放的问题。
+  - 修复拖动播放控制栏时可能卡死的问题。
+releaseDate: 2026-12-24T19:53:43.312Z
