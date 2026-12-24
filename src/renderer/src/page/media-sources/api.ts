@@ -95,8 +95,12 @@ export function useSaveMediaSource() {
     },
     onSuccess: (summary) => {
       // 凭证或地址可能变了，丢弃该来源的浏览缓存
-      void client.invalidateQueries({ queryKey: SOURCES_KEY })
-      client.removeQueries({ queryKey: ['media-sources', summary.id] })
+      client.setQueryData<MediaSourceSummary[]>(SOURCES_KEY, (list = []) =>
+        list.some((item) => item.id === summary.id)
+          ? list.map((item) => (item.id === summary.id ? summary : item))
+          : [...list, summary],
+      )
+      void client.resetQueries({ queryKey: ['media-sources', summary.id] })
     },
   })
 }
@@ -114,7 +118,9 @@ export function useRemoveMediaSource() {
     },
     onSuccess: (_, id) => {
       client.removeQueries({ queryKey: ['media-sources', id] })
-      void client.invalidateQueries({ queryKey: SOURCES_KEY })
+      client.setQueryData<MediaSourceSummary[]>(SOURCES_KEY, (list) =>
+        list?.filter((item) => item.id !== id),
+      )
     },
   })
 }

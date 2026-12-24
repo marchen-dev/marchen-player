@@ -1,6 +1,14 @@
 import type { MediaSourceKind, MediaSourceSummary } from '@marchen/shared/media-sources'
 import { MEDIA_SOURCE_KIND_LABELS } from '@marchen/shared/media-sources'
 import { Button } from '@renderer/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@renderer/components/ui/dropdownMenu'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -9,6 +17,7 @@ import {
   ContextMenuTrigger,
 } from '@renderer/components/ui/menu'
 import { describeError } from '@renderer/lib/errors'
+import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { useBrowse } from './api'
@@ -32,40 +41,100 @@ interface SourcesOverviewProps {
   actions: SourceCardActions
 }
 
-export function SourcesOverview({ sources, onAdd, actions }: SourcesOverviewProps) {
+export function SourcePicker({
+  sources,
+  source,
+  onAdd,
+  onManage,
+  onOpen,
+}: Pick<SourcesOverviewProps, 'sources' | 'onAdd'> & {
+  source: MediaSourceSummary
+  onManage: () => void
+  onOpen: SourceCardActions['onOpen']
+}) {
   const { t } = useTranslation('mediaSources')
   return (
-    <>
-      <header className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold">{t('overview.title')}</h1>
-          <p className="text-muted-foreground mt-2 text-sm">{t('overview.subtitle')}</p>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="max-w-44 shrink-0 gap-2" title={source.name}>
+          <i className={cn(KIND_ICON[source.kind], 'shrink-0 text-base')} />
+          <span lang={CONTENT_LANG} className="truncate font-semibold">
+            {source.name}
+          </span>
+          <i className="icon-[mingcute--down-small-line] shrink-0 text-base" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-64 rounded-xl p-1.5">
+        <div className="max-h-[45vh] overflow-y-auto">
+          {sources.map((item) => (
+            <DropdownMenuItem className="gap-2 py-2" key={item.id} onSelect={() => onOpen(item)}>
+              <i
+                className={cn(
+                  item.id === source.id ? 'icon-[mingcute--check-line]' : KIND_ICON[item.kind],
+                  'shrink-0 text-base',
+                )}
+              />
+              <span className="min-w-0 truncate" lang={CONTENT_LANG} title={item.url}>
+                {item.name}
+              </span>
+              {item.name !== MEDIA_SOURCE_KIND_LABELS[item.kind] && (
+                <span className="text-muted-foreground ml-auto text-xs">
+                  {MEDIA_SOURCE_KIND_LABELS[item.kind]}
+                </span>
+              )}
+            </DropdownMenuItem>
+          ))}
         </div>
-        {sources.length > 0 && (
-          <Button className="rounded-full" onClick={onAdd}>
-            <i className="icon-[mingcute--add-line] mr-2" />
-            {t('overview.add')}
-          </Button>
-        )}
-      </header>
-      {sources.length === 0 ? (
-        <div className="rounded-2xl border border-dashed p-16 text-center">
-          <i className="icon-[mingcute--server-line] text-muted-foreground mb-4 text-4xl" />
-          <h2 className="text-lg font-medium">{t('overview.emptyTitle')}</h2>
-          <p className="text-muted-foreground mt-2 text-sm">{t('overview.emptyDescription')}</p>
-          <Button className="mt-5 rounded-full" onClick={onAdd}>
-            <i className="icon-[mingcute--add-line] mr-2" />
-            {t('overview.add')}
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="py-2" onSelect={onAdd}>
+          <i className="icon-[mingcute--add-line] mr-2 size-4" />
+          {t('overview.add')}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="py-2" onSelect={onManage}>
+          <i className="icon-[mingcute--settings-1-line] mr-2 size-4" />
+          {t('overview.manage')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function SourcesOverview({
+  sources,
+  onAdd,
+  actions,
+  onClose,
+}: SourcesOverviewProps & { onClose: () => void }) {
+  const { t } = useTranslation('mediaSources')
+  const add = (
+    <Button className="rounded-full" onClick={onAdd}>
+      <i className="icon-[mingcute--add-line] mr-2" />
+      {t('overview.add')}
+    </Button>
+  )
+  if (!sources.length)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
+        <i className="icon-[mingcute--server-line] text-muted-foreground text-4xl" />
+        <h2 className="text-lg font-medium">{t('overview.emptyTitle')}</h2>
+        <p className="text-muted-foreground max-w-md text-sm">{t('overview.emptyDescription')}</p>
+        {add}
+      </div>
+    )
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{t('overview.manage')}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[55vh] divide-y overflow-y-auto">
           {sources.map((source) => (
             <SourceCard key={source.id} source={source} actions={actions} />
           ))}
         </div>
-      )}
-    </>
+        <div className="flex justify-end">{add}</div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -101,69 +170,69 @@ function SourceCard({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <article className="bg-card hover:bg-accent/50 no-drag-region relative flex flex-col rounded-2xl border p-5 transition-colors">
-          {/* 按钮的 ::after 铺满整张卡片，点状态行或留白也能进入；重试、重新登录按钮叠在上层 */}
+        <article className="no-drag-region flex items-center gap-1 py-3">
           <button
             type="button"
-            className="flex items-start gap-4 text-left after:absolute after:inset-0 after:rounded-2xl"
             onClick={open}
+            className="hover:bg-accent flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
           >
-            <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-xl">
-              <i className={cn(KIND_ICON[source.kind], 'text-xl')} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{source.name}</span>
-              <span className="text-muted-foreground mt-1 block truncate text-xs">
-                {MEDIA_SOURCE_KIND_LABELS[source.kind]} · {source.url}
+            <i className={cn(KIND_ICON[source.kind], 'shrink-0 text-xl')} />
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="flex items-baseline gap-2.5">
+                <span
+                  lang={CONTENT_LANG}
+                  title={source.name}
+                  className="truncate text-sm font-medium"
+                >
+                  {source.name}
+                </span>
+                <span
+                  title={status.text}
+                  className={cn(
+                    'max-w-[55%] shrink-0 truncate text-xs',
+                    status.tone === 'error' ? 'text-destructive' : 'text-muted-foreground',
+                  )}
+                >
+                  {status.text}
+                </span>
+              </span>
+              <span
+                title={source.url}
+                className="text-muted-foreground truncate text-[13px] leading-5"
+              >
+                {source.url}
               </span>
             </span>
           </button>
-          <div className="mt-4 flex min-h-8 items-center justify-between gap-2 text-xs">
-            <span
-              className={cn(
-                'flex min-w-0 items-center gap-1.5',
-                status.tone === 'error' && 'text-destructive',
-                status.tone === 'warn' && 'text-amber-600 dark:text-amber-400',
-                (status.tone === 'muted' || status.tone === 'ok') && 'text-muted-foreground',
-              )}
-            >
-              <span
-                className={cn(
-                  'size-1.5 shrink-0 rounded-full',
-                  status.tone === 'ok' && 'bg-emerald-500',
-                  status.tone === 'error' && 'bg-destructive',
-                  status.tone === 'warn' && 'bg-amber-500',
-                  status.tone === 'muted' && 'bg-muted-foreground/50',
-                )}
-              />
-              <span className="truncate" title={status.text}>
-                {status.text}
-              </span>
-            </span>
-            {source.needsLogin ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="relative z-10"
-                onClick={() => actions.onRelogin(source)}
-              >
-                {t('overview.relogin')}
+          {source.needsLogin ? (
+            <Button size="sm" variant="ghost" onClick={() => actions.onRelogin(source)}>
+              {t('overview.relogin')}
+            </Button>
+          ) : (
+            root.isError && (
+              <Button size="sm" variant="ghost" onClick={() => void root.refetch()}>
+                {t('common:action.retry')}
               </Button>
-            ) : (
-              root.isError && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="relative z-10"
-                  disabled={root.isFetching}
-                  onClick={() => void root.refetch()}
-                >
-                  <i className="icon-[mingcute--refresh-2-line] mr-1" aria-hidden="true" />
-                  {t('common:action.retry')}
-                </Button>
-              )
-            )}
-          </div>
+            )
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            title={t('overview.menu.edit')}
+            aria-label={t('overview.menu.edit')}
+            onClick={() => actions.onEdit(source)}
+          >
+            <i className="icon-[mingcute--edit-2-line] text-base" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            title={t('overview.menu.remove')}
+            aria-label={t('overview.menu.remove')}
+            onClick={() => actions.onRemove(source)}
+          >
+            <i className="icon-[mingcute--delete-2-line] text-base" />
+          </Button>
         </article>
       </ContextMenuTrigger>
       <ContextMenuContent className="min-w-40">

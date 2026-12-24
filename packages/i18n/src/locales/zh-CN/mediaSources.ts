@@ -1,11 +1,10 @@
 /** 媒体源：WebDAV / Jellyfin / Emby（仅桌面端） */
 export default {
   overview: {
-    title: '媒体源',
-    subtitle: '连接 Jellyfin、Emby 或 WebDAV，直接浏览并播放服务器上的视频',
+    manage: '管理媒体源',
     add: '添加媒体源',
     emptyTitle: '还没有媒体源',
-    emptyDescription: '添加家里 NAS 上的 Jellyfin、Emby 或 WebDAV，弹幕会像本地视频一样自动匹配',
+    emptyDescription: '支持 Jellyfin、Emby 和 WebDAV',
     status: {
       needsLogin: '需要重新登录',
       connecting: '正在连接…',
@@ -26,8 +25,10 @@ export default {
   },
   browser: {
     breadcrumbLabel: '浏览位置',
-    back: '返回媒体源列表',
-    root: '媒体源',
+    root: '根目录',
+    search: '搜索当前目录',
+    noResults: '当前目录没有匹配项',
+    sort: { default: '默认顺序', ascending: '名称升序', descending: '名称降序' },
     viewGrid: '海报网格',
     viewList: '列表',
     refresh: '刷新',
@@ -56,7 +57,6 @@ export default {
       relogin: '重新登录',
     },
     reloginHint: '登录已失效，请重新输入「{{name}}」的密码。',
-    saveHint: '保存前会先测试连接，账号信息只保存在本地。',
     kind: '类型',
     name: '名称',
     url: '服务器地址',

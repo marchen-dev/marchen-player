@@ -21,3 +21,10 @@ export const mediaSourceLocationsAtom = atomWithStorage<Record<string, BrowseCru
 
 /** 用户手动切换的网格 / 列表，只在本次运行内对「来源 + 层级」生效 */
 export const browseViewOverridesAtom = atom<Record<string, BrowseView>>({})
+
+export const lastSourceAtom = atomWithStorage<string | null>(
+  getStorageNS('last-media-source'),
+  null,
+  undefined,
+  { getOnInit: true },
+)

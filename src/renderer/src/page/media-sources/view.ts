@@ -38,3 +38,20 @@ export function formatSize(bytes: number) {
   }
   return `${value >= 100 || unit === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`
 }
+
+export type BrowseSort = 'default' | 'ascending' | 'descending'
+
+export function visibleNodes(
+  nodes: readonly BrowseNode[],
+  query: string,
+  sort: BrowseSort,
+  language: string,
+) {
+  const term = query.trim().toLowerCase()
+  const matches = term ? nodes.filter((node) => node.title.toLowerCase().includes(term)) : nodes
+  if (sort === 'default') return matches
+  const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' })
+  return [...matches].sort(
+    (a, b) => (sort === 'ascending' ? 1 : -1) * collator.compare(a.title, b.title),
+  )
+}

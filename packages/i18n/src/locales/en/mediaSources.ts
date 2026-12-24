@@ -1,11 +1,9 @@
 export default {
   overview: {
-    title: 'Media Sources',
-    subtitle: 'Connect to Jellyfin, Emby, or WebDAV to browse and play videos on your server',
+    manage: 'Manage media sources',
     add: 'Add media source',
     emptyTitle: 'No media sources yet',
-    emptyDescription:
-      'Add Jellyfin, Emby, or WebDAV from your home NAS. Danmaku are matched automatically, just like for local videos',
+    emptyDescription: 'Supports Jellyfin, Emby, and WebDAV',
     status: {
       needsLogin: 'Sign-in required',
       connecting: 'Connecting…',
@@ -29,8 +27,10 @@ export default {
   },
   browser: {
     breadcrumbLabel: 'Location',
-    back: 'Back to Media Sources',
-    root: 'Media Sources',
+    root: 'Root',
+    search: 'Search this folder',
+    noResults: 'No matches in this folder',
+    sort: { default: 'Default order', ascending: 'Name (A–Z)', descending: 'Name (Z–A)' },
     viewGrid: 'Poster grid',
     viewList: 'List',
     refresh: 'Refresh',
@@ -58,8 +58,6 @@ export default {
       relogin: 'Sign in again',
     },
     reloginHint: 'The sign-in has expired. Enter the password for “{{name}}” again.',
-    saveHint:
-      'The connection is tested before saving. Account information is stored only on this device.',
     kind: 'Type',
     name: 'Name',
     url: 'Server address',

@@ -93,16 +93,18 @@ function SourceForm({
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent
         className="max-w-md"
-        aria-describedby={`${id}-description`}
+        aria-describedby={relogin ? `${id}-description` : undefined}
         // 填写表单时误点遮罩不关闭，保留 Esc 和显式取消
         onPointerDownOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle>{t(`form.title.${request.mode}`)}</DialogTitle>
         </DialogHeader>
-        <p id={`${id}-description`} className="text-muted-foreground -mt-2 text-sm">
-          {relogin ? t('form.reloginHint', { name: current?.name ?? '' }) : t('form.saveHint')}
-        </p>
+        {relogin && (
+          <p id={`${id}-description`} className="text-muted-foreground -mt-2 text-sm">
+            {t('form.reloginHint', { name: current?.name ?? '' })}
+          </p>
+        )}
         <form
           className="space-y-4"
           onSubmit={(event) => {

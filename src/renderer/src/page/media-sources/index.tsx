@@ -9,15 +9,15 @@ import { RouteName } from '@renderer/router/name'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
-import { useSetAtom } from 'jotai'
-import { useCallback, useMemo, useState } from 'react'
+import { useAtom, useSetAtom } from 'jotai'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useMediaSources, useRemoveMediaSource } from './api'
 import { SourceBrowser } from './SourceBrowser'
 import { SourceFormDialog } from './SourceFormDialog'
-import { SourcesOverview } from './SourcesOverview'
-import { mediaSourceLocationsAtom } from './state'
+import { SourcePicker, SourcesOverview } from './SourcesOverview'
+import { lastSourceAtom, mediaSourceLocationsAtom } from './state'
 
 /**
  * 媒体源 tab（仅桌面端）。当前打开的来源放在 ?source= 查询参数里：
@@ -38,17 +38,23 @@ export default function MediaSources() {
   const [form, setForm] = useState<SourceFormRequest | null>(null)
 
   const list = useMemo(() => sources.data ?? [], [sources.data])
-  const openedId = params.get('source')
-  const opened = list.find((source) => source.id === openedId)
+  const [managing, setManaging] = useState(false)
+  const [lastId, setLastId] = useAtom(lastSourceAtom)
+  const openedId = params.get('source') ?? lastId
+  const opened = list.find((source) => source.id === openedId) ?? list[0]
+  useEffect(() => {
+    if (opened) setLastId(opened.id)
+  }, [opened, setLastId])
+  const add = () => setForm({ mode: 'add' })
 
   const open = useCallback(
     (source: MediaSourceSummary) => {
       captureFeatureUsed('media_source', 'open_source', source.kind)
-      setParams({ source: source.id })
+      setManaging(false)
+      setParams({ source: source.id }, { replace: true })
     },
     [setParams],
   )
-  const back = useCallback(() => setParams({}), [setParams])
 
   const play = useCallback(
     (node: BrowseVideoNode) => {
@@ -73,7 +79,8 @@ export default function MediaSources() {
             remove.mutate(source.id, {
               onSuccess: () => {
                 setLocations(({ [source.id]: _, ...rest }) => rest)
-                if (openedId === source.id) back()
+                if (opened?.id === source.id) setParams({}, { replace: true })
+                if (list.length === 1) setManaging(false)
               },
               onError: (error) =>
                 toast({
@@ -85,32 +92,41 @@ export default function MediaSources() {
           },
         }),
     }),
-    [back, confirm, open, openedId, remove, setLocations, t, toast],
+    [setParams, list.length, confirm, open, opened?.id, remove, setLocations, t, toast],
   )
 
   return (
-    <div className="bg-background h-full overflow-y-auto px-8 py-9">
-      <div className="mx-auto max-w-6xl">
-        {sources.isPending ? null : sources.isError ? (
-          <p role="alert" className="text-destructive p-12 text-center text-sm">
-            {describeError(sources.error, t('overview.readFailed'), { domain: 'mediaSource' })}
-          </p>
-        ) : opened ? (
-          <SourceBrowser
-            key={opened.id}
-            source={opened}
-            onBack={back}
-            onRelogin={actions.onRelogin}
-            onPlay={play}
-          />
-        ) : (
-          <SourcesOverview
-            sources={list}
-            onAdd={() => setForm({ mode: 'add' })}
-            actions={actions}
-          />
-        )}
-      </div>
+    <div className="bg-background h-full">
+      {sources.isPending ? null : sources.isError ? (
+        <p role="alert" className="text-destructive p-12 text-center text-sm">
+          {describeError(sources.error, t('overview.readFailed'), { domain: 'mediaSource' })}
+        </p>
+      ) : opened ? (
+        <SourceBrowser
+          key={opened.id}
+          source={opened}
+          picker={
+            <SourcePicker
+              source={opened}
+              sources={list}
+              onAdd={add}
+              onManage={() => setManaging(true)}
+              onOpen={open}
+            />
+          }
+          onManage={() => setManaging(true)}
+          onRelogin={actions.onRelogin}
+          onPlay={play}
+        />
+      ) : null}
+      {sources.isSuccess && (!opened || managing) && (
+        <SourcesOverview
+          sources={list}
+          onAdd={add}
+          actions={actions}
+          onClose={() => setManaging(false)}
+        />
+      )}
       <SourceFormDialog
         request={form}
         onClose={() => setForm(null)}
