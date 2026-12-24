@@ -1,11 +1,32 @@
 # CHANGELOG
 
 
+## [1.1.17](https://github.com/marchen-dev/marchen-player/compare/v1.1.16...v1.1.17) (2026-12-24)
+
+
+### Bug Fixes
+
+* **danmaku:** 在链接输入框提示支持 B 站和优酷 ([8b0fb42](https://github.com/marchen-dev/marchen-player/commit/8b0fb4253c3f41d4b582b139540988fbf330f9ac))
+* **desktop:** 修复切换路由后双击视频无法切换播放的问题 ([25bc51c](https://github.com/marchen-dev/marchen-player/commit/25bc51c60b253a44b916f8ea3148b3c44d3260ba))
+* **playback-core:** 合并原生拖动定位请求并忽略过期的 seeked 事件 ([5255b6e](https://github.com/marchen-dev/marchen-player/commit/5255b6ee7b20ce3cc9b020d6f6f45b6b4597a54e))
+* **player:** 避免控制栏拖动时重复更新截图避让区域导致卡死 ([fe5b50c](https://github.com/marchen-dev/marchen-player/commit/fe5b50c45357e17b70f87a58107dc3c46de6e879))
+* **settings:** 准备更新时隐藏尚未确定的下载进度 ([a06fec1](https://github.com/marchen-dev/marchen-player/commit/a06fec127d3b1561f4acdfa2696f2d9f098c5d8d))
+
+
+### Features
+
+* **media-sources:** 直接恢复浏览目录，整合来源管理、搜索和排序 ([fb0e8f9](https://github.com/marchen-dev/marchen-player/commit/fb0e8f9f62c18e0316d2774ebb7a5e21b4f47030))
+* **media-sources:** 添加条目右键菜单、详情和从头播放 ([8d2ce4e](https://github.com/marchen-dev/marchen-player/commit/8d2ce4ec5aa4f0d0bda8b528b996bf34f7d84b9d))
+* **player:** H5 内核拖动进度条时实时更新画面，松手恢复播放状态 ([df5c797](https://github.com/marchen-dev/marchen-player/commit/df5c79703cf4f297abe29a66b2479ae9d0430e91))
+* **site:** 添加官网中英文分享图 ([dfddc5f](https://github.com/marchen-dev/marchen-player/commit/dfddc5fb63773ea2669593631daae11ff8d31605))
+* **telemetry:** 检测桌面端主进程和渲染进程卡死并记录播放操作 ([7ff46fa](https://github.com/marchen-dev/marchen-player/commit/7ff46fa9f2151b66ab4eb156479c44325ec261ff))
+
 ## [1.1.16](https://github.com/marchen-dev/marchen-player/compare/v1.1.15...v1.1.16) (2026-12-22)
 
 
 ### Bug Fixes
 
+* **player:** 缩小进度条交互区域，减少拖动控制栏时的误触 ([a56252b](https://github.com/marchen-dev/marchen-player/commit/a56252bcac99121ac05c0c38454d5ccf305ccac9))
 * **subtitles:** 增大文本字幕默认字号与描边 ([ddbbf16](https://github.com/marchen-dev/marchen-player/commit/ddbbf1612a88ec90a3c77194c590f6be47c75565))
 * **update:** Windows 应用内更新静默安装并重启 ([f7e3039](https://github.com/marchen-dev/marchen-player/commit/f7e30391a9bcf4c38575750e557935199e3af25a))
 
