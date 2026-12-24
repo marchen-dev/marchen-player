@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { SCREENSHOT_CARD_MARGIN, screenshotCardBottom } from '../screenshot/card-placement'
+import {
+  reconcileControllerRect,
+  SCREENSHOT_CARD_MARGIN,
+  screenshotCardBottom,
+} from '../screenshot/card-placement'
 
 const container = { left: 0, top: 0, right: 1280, bottom: 720 }
 const card = { width: 280, height: 158 }
+
+describe('控制栏位置更新', () => {
+  const rect = { left: 10, top: 600, right: 500, bottom: 690 }
+
+  it('拖动回调重复上报相同边界时保留原引用，避免触发布局循环', () => {
+    expect(reconcileControllerRect(rect, { ...rect })).toBe(rect)
+  })
+
+  it.each(['left', 'top', 'right', 'bottom'] as const)('保留 %s 的亚像素变化', (edge) => {
+    const next = { ...rect, [edge]: rect[edge] + 0.5 }
+    expect(reconcileControllerRect(rect, next)).toBe(next)
+  })
+
+  it('显隐切换时更新避让区域', () => {
+    expect(reconcileControllerRect(null, rect)).toBe(rect)
+    expect(reconcileControllerRect(rect, null)).toBeNull()
+  })
+})
 
 describe('截图卡片位置', () => {
   it('默认贴在左下角', () => {

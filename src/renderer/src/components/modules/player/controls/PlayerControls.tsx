@@ -26,6 +26,7 @@ import {
   usePlayerScreenshot,
   useScreenshotCard,
 } from '@renderer/services/player-runtime/screenshot'
+import { reconcileControllerRect } from '@renderer/services/player-runtime/screenshot/card-placement'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
@@ -137,7 +138,7 @@ export const PlayerControls = ({
     (rect: DOMRect | null) => {
       setExclusionRect(rect)
       // 截图卡片在左下角，控制栏被拖到那里时卡片要让开
-      setControllerRect(rect)
+      setControllerRect((previous) => reconcileControllerRect(previous, rect))
     },
     [setExclusionRect],
   )

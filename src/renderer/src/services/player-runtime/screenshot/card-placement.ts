@@ -9,6 +9,17 @@ interface Box {
   bottom: number
 }
 
+// Motion 在布局更新时可能再次触发 onDrag。边界不变时复用旧引用，避免反复触发 React 更新。
+export function reconcileControllerRect<T extends Box>(previous: T | null, next: T | null): T | null {
+  if (!previous || !next) return next
+  return previous.left === next.left &&
+    previous.top === next.top &&
+    previous.right === next.right &&
+    previous.bottom === next.bottom
+    ? previous
+    : next
+}
+
 /**
  * 预览卡片在左下角的位置：返回距播放区域底边的距离。
  * 浮动控制栏可以被拖到任何位置；与左下角的卡片重叠时，卡片移到控制栏上方。
