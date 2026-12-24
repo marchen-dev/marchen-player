@@ -87,7 +87,7 @@ const SheetContent = ({
     {overlay && <SheetOverlay className={classNames?.sheetOverlay} />}
     <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
       {children}
-      <SheetPrimitive.Close className="data-[state=open]:bg-secondary no-drag-region ring-offset-background focus:ring-ring absolute top-4 right-4 cursor-default rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none">
+      <SheetPrimitive.Close className="data-[state=open]:bg-secondary no-drag-region ring-offset-background focus-visible:ring-ring absolute top-4 right-4 cursor-default rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none">
         {closeIcon ?? <X className="size-4" />}
         <span className="sr-only">{closeLabel ?? <CloseLabel />}</span>
       </SheetPrimitive.Close>

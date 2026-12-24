@@ -21,9 +21,8 @@ import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// 与字幕、来源控件保持同一套深色样式；焦点环不带 offset，避免在毛玻璃面板上出现白色双圈。
-const inputClass =
-  'border-white/11 bg-white/8 text-white placeholder:text-white/40 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0'
+// 按钮焦点环不带 offset，避免在毛玻璃面板上出现白色双圈。
+const inputClass = 'border-white/11 bg-white/8 text-white placeholder:text-white/40'
 const buttonClass =
   'border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0'
 
@@ -172,7 +171,7 @@ function EpisodeSelection({
       <Select value={episode} onValueChange={setEpisode} disabled={disabled}>
         <SelectTrigger
           aria-label={t('link.chooseEpisodeLabel')}
-          className="w-full border-white/11 bg-white/8 text-white focus:ring-[var(--player-settings-focus)] focus:ring-offset-0"
+          className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
         >
           <SelectValue placeholder={t('link.chooseEpisodePlaceholder')} />
         </SelectTrigger>
@@ -293,7 +292,7 @@ function SourceOffset({
         <Select value={selected.source} onValueChange={onSelect}>
           <SelectTrigger
             aria-label={t('link.offset.sourceLabel')}
-            className="w-full border-white/11 bg-white/8 text-white focus:ring-[var(--player-settings-focus)] focus:ring-offset-0"
+            className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
           >
             <SelectValue />
           </SelectTrigger>

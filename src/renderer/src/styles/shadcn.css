@@ -18,7 +18,7 @@
   --destructive-foreground: 0 0% 98%;
   --border: 240 5.9% 90%;
   --input: 240 5.9% 90%;
-  --ring: 210.1 100% 52%;
+  --ring: 240 4% 48%;
   /*
    * 控件专用表面：基础组件只写一个 bg-field / bg-raised，不用 dark: 变体，
    * 这样调用方（如播放器毛玻璃）传入的 bg 类可以被 tailwind-merge 正常覆盖。
@@ -80,7 +80,7 @@
   /* field 介于卡片 L2 与 L3 之间：比卡片、弹层略亮，又不抢过选中态 */
   --field: 240 5% 14.5%;
   --raised: 240 4% 21%;
-  --ring: 213.1 93.9% 67.8%;
+  --ring: 240 5% 65%;
   --chart-1: 220 70% 50%;
   --chart-2: 160 60% 45%;
   --chart-3: 30 80% 55%;
@@ -88,7 +88,22 @@
   --chart-5: 340 75% 55%;
 }
 
+/* 文本框在鼠标点击时也匹配 :focus-visible，只有 Tab 导航额外显示内描边。 */
+.focus-field:focus-within {
+  --focus-tint: hsl(var(--foreground) / 5%);
+  background-image: linear-gradient(var(--focus-tint), var(--focus-tint));
+}
+
+:root[data-tab-focus] .focus-field:focus-within {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
 @layer base {
+  :focus-visible {
+    outline-color: hsl(var(--ring));
+  }
+
   * {
     @apply border-border;
   }

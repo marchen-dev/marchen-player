@@ -13,9 +13,9 @@ const Input = ({
     <input
       type={type}
       className={cn(
-        'border-input bg-field ring-offset-background flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0',
+        'focus-field border-input bg-field flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0',
         'file:text-foreground placeholder:text-muted-foreground file:bg-transparent file:text-sm file:font-medium focus-visible:outline-none',
-        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       ref={ref}

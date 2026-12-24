@@ -104,7 +104,6 @@ export function RemoteVideoDialog() {
               }}
               placeholder={t('remoteDialog.urlPlaceholder')}
               disabled={busy}
-              className="focus-visible:ring-1 focus-visible:ring-offset-0"
             />
             <p id="remote-video-description" className="text-muted-foreground text-sm">
               {t('remoteDialog.hint')}

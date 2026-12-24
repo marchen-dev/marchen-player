@@ -48,7 +48,7 @@ export const Subtitle = () => {
         <Select value={pendingId ?? selectedId} onValueChange={(value) => void selectTrack(value)}>
           <SelectTrigger
             aria-label={t('subtitle.track')}
-            className="w-full border-white/11 bg-white/8 text-white focus:ring-[var(--player-settings-focus)] focus:ring-offset-0"
+            className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
           >
             <SelectValue placeholder={t('subtitle.trackPlaceholder')} />
           </SelectTrigger>

@@ -49,14 +49,16 @@ export const SettingSelect: FC<SettingSelectProps> = (props) => {
           // shrink-0：左边的标题较长时让标题换行，下拉框保持完整
           'h-9 w-auto max-w-[260px] min-w-[150px] shrink-0 gap-2',
           playerMaterial &&
-            'border-white/11 bg-white/8 text-white focus:ring-[var(--player-settings-focus)] focus:ring-offset-0',
+            'border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0',
         )}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent
         container={container}
-        className={cn(playerMaterial && 'border-white/11 bg-player-popover player-glass text-white')}
+        className={cn(
+          playerMaterial && 'bg-player-popover player-glass border-white/11 text-white',
+        )}
       >
         <SelectGroup>
           {groups.map((group) => (

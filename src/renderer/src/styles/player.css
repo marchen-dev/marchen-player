@@ -32,12 +32,6 @@
   outline-color: hsl(var(--ring));
 }
 
-/* 下拉框等通用控件在鼠标点击后也会获得焦点，仅键盘操作时显示焦点环。 */
-[data-player-root] button:focus:not(:focus-visible) {
-  --tw-ring-shadow: 0 0 #0000;
-  --tw-ring-offset-shadow: 0 0 #0000;
-}
-
 /*
  * 播放器弹层色板：播放器内所有弹窗、下拉、提示都挂在这个节点下，
  * 在此局部重定义应用色板变量，里面的弹层自动换肤，不必逐个组件覆盖样式。
@@ -91,12 +85,6 @@
   & :is(input, textarea) {
     background-color: hsl(var(--muted));
     border-color: transparent;
-  }
-
-  /* 焦点环收成一条细线：弹窗打开即聚焦搜索框时，粗的亮蓝环是面板上最刺眼的元素 */
-  & :is(input, textarea):focus-visible {
-    border-color: hsl(var(--ring));
-    box-shadow: 0 0 0 1px hsl(var(--ring));
   }
 }
 

@@ -223,7 +223,7 @@ const FeedbackForm = ({
                 }
               }}
               className={cn(
-                'border-input placeholder:text-muted-foreground focus-visible:ring-ring w-full resize-none rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none disabled:opacity-50',
+                'border-input placeholder:text-muted-foreground focus-field w-full resize-none rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:outline-none disabled:opacity-50',
               )}
             />
           </div>
