@@ -107,11 +107,7 @@ function Web() {
   const [round, setRound] = useState(0)
   return (
     <section className="panel web" data-section="web">
-      <div ref={ref} className="browser">
-        <div className="address">
-          <span />
-          marchen-play.suemor.com
-        </div>
+      <div ref={ref} className="web-preview">
         <div className={visible ? 'sequence playing' : 'sequence'} key={round}>
           <img src={language === 'en' ? '/screens/web-en.png' : '/screens/web.png'} alt="" />
           <div className="file">

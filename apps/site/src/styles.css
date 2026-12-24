@@ -173,7 +173,7 @@ footer a {
 }
 .windows img,
 .slides img,
-.browser {
+.web-preview {
   border-radius: 13px;
   box-shadow:
     0 25px 45px -12px #182c4b38,
@@ -388,29 +388,10 @@ footer a {
   border-radius: 50%;
   background: #fff9;
 }
-.browser {
+.web-preview {
+  border-radius: 16px;
   background: white;
   overflow: hidden;
-}
-.address {
-  position: relative;
-  text-align: center;
-  line-height: 35px;
-  color: #48546b;
-  font-size: 12px;
-  background: #f5f5fa;
-}
-.address span {
-  width: 9px;
-  height: 9px;
-  background: #ff645f;
-  border-radius: 50%;
-  position: absolute;
-  left: 14px;
-  top: 13px;
-  box-shadow:
-    15px 0 #ffc134,
-    30px 0 #39c853;
 }
 .sequence {
   position: relative;
@@ -672,7 +653,7 @@ footer p {
   .library p {
     min-height: 0;
   }
-  .web .browser {
+  .web .web-preview {
     order: 2;
   }
   .tracks {
