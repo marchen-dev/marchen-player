@@ -385,6 +385,7 @@ function useWatchStates(sourceId: string, nodes: readonly BrowseNode[]) {
   )
 }
 
+// 滚动条目不要设置 no-drag-region，Electron 会把滚出视口的条目也从标题栏拖动区域中扣除。
 interface BrowseItemsProps {
   activeRef?: string
   nodes: readonly BrowseNode[]
@@ -410,7 +411,7 @@ export function BrowseGrid({ nodes, watch, onOpen, activeRef }: BrowseItemsProps
             data-browse-index={index}
             data-active={node.ref === activeRef || undefined}
             type="button"
-            className="group hover:text-primary data-active:text-primary no-drag-region min-w-0 text-left"
+            className="group hover:text-primary data-active:text-primary min-w-0 text-left"
             onClick={() => onOpen(node)}
           >
             <div
@@ -450,7 +451,7 @@ export function BrowseList({ nodes, watch, onOpen, activeRef }: BrowseItemsProps
             data-browse-index={index}
             data-active={node.ref === activeRef || undefined}
             type="button"
-            className="hover:bg-accent/60 data-active:bg-accent/60 no-drag-region flex w-full items-center gap-4 border-b px-4 py-3 text-left transition-colors last:border-0"
+            className="hover:bg-accent/60 data-active:bg-accent/60 flex w-full items-center gap-4 border-b px-4 py-3 text-left transition-colors last:border-0"
             onClick={() => onOpen(node)}
           >
             {node.image ? (
