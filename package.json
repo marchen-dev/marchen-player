@@ -52,7 +52,7 @@
   "dependencies": {
     "@mediabunny/ac3": "1.66.8",
     "@mediabunny/dts": "1.66.8",
-    "@sentry/electron": "7.17.0",
+    "@sentry/electron": "8.6.0",
     "@sentry/node-native": "10.70.0",
     "@soundtouchjs/audio-worklet": "2.1.1",
     "@suemor/libav-hevc": "0.2.0",
