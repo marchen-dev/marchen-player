@@ -90,9 +90,8 @@ export const getMainWindow = () => {
 }
 
 const initializeListeningEvent = (mainWindow: BrowserWindow) => {
-  // 重载和关闭后，必须重新等待新页面注册接收监听。
-  mainWindow.webContents.on('did-start-loading', () => {
-    fileOpenRequests.rendererUnavailable()
+  mainWindow.webContents.on('did-start-navigation', (details) => {
+    fileOpenRequests.navigationStarted(details)
   })
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     fileOpenRequests.rendererUnavailable()

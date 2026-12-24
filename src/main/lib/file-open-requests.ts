@@ -46,6 +46,11 @@ export class FileOpenRequests {
     this.flush()
   }
 
+  // Hash 路由切换也会触发 did-start-loading，但原页面的 IPC 监听仍在，不会重新注册。
+  navigationStarted(details: { isMainFrame: boolean; isSameDocument: boolean }) {
+    if (details.isMainFrame && !details.isSameDocument) this.rendererUnavailable()
+  }
+
   rendererUnavailable() {
     this.deliver = undefined
     this.torrentDeliver = undefined

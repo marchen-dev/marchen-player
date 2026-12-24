@@ -2,6 +2,34 @@ import { describe, expect, it, vi } from 'vitest'
 import { FileOpenRequests } from './file-open-requests'
 
 describe('系统文件打开请求', () => {
+  it('切换播放器路由或加载子框架后仍能连续打开视频和种子', () => {
+    const requests = new FileOpenRequests()
+    const video = vi.fn()
+    const torrent = vi.fn()
+    requests.rendererReady(video)
+    requests.torrentReady(torrent)
+    requests.request('/第一集.mkv')
+    requests.navigationStarted({ isMainFrame: true, isSameDocument: true })
+    requests.request('/第二集.mkv')
+    requests.navigationStarted({ isMainFrame: false, isSameDocument: false })
+    requests.request('/第三集.mkv')
+    requests.request('/下一季.torrent')
+    expect(video.mock.calls).toEqual([['/第一集.mkv'], ['/第二集.mkv'], ['/第三集.mkv']])
+    expect(torrent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ path: '/下一季.torrent' }))
+  })
+
+  it('主框架重载时等待新页面注册，再投递期间收到的视频', () => {
+    const requests = new FileOpenRequests()
+    const oldPage = vi.fn()
+    const newPage = vi.fn()
+    requests.rendererReady(oldPage)
+    requests.navigationStarted({ isMainFrame: true, isSameDocument: false })
+    requests.request('/第二集.mkv')
+    expect(oldPage).not.toHaveBeenCalled()
+    requests.rendererReady(newPage)
+    expect(newPage).toHaveBeenCalledExactlyOnceWith('/第二集.mkv')
+  })
+
   it('二次启动早于窗口创建时保留激活意图，之后可直接唤醒窗口', () => {
     const requests = new FileOpenRequests()
     const wake = vi.fn()
