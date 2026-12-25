@@ -3,6 +3,7 @@ import {
   allocateExternalHistoryId,
   resolveTrackHistoryId,
   selectPreferredSubtitleTrack,
+  selectRemoteSubtitleTrack,
 } from '../subtitles/preferences'
 
 const tracks = [
@@ -142,10 +143,36 @@ describe('图片字幕（PGS）的选择记忆', () => {
   })
 
   it('历史默认轨为 PGS 时恢复它；没有历史时优先中文 PGS 轨', () => {
-    const options = [pgs(6, 'chs&jpn', 'zh-Hans'), pgs(8, 'cht Mandarin', 'zh-Hant'), pgs(11, 'eng', 'en')].map(
-      (track) => ({ ...track, historyId: track.embedded.number }),
-    )
+    const options = [
+      pgs(6, 'chs&jpn', 'zh-Hans'),
+      pgs(8, 'cht Mandarin', 'zh-Hant'),
+      pgs(11, 'eng', 'en'),
+    ].map((track) => ({ ...track, historyId: track.embedded.number }))
     expect(selectPreferredSubtitleTrack(options, 8)?.id).toBe('embedded:8')
     expect(selectPreferredSubtitleTrack(options)?.id).toBe('embedded:6')
+  })
+})
+
+describe('远程文本自动选择', () => {
+  const traditional = { ...tracks[1]!, title: '繁体', language: 'zh' }
+  const simple = { ...traditional, title: '简体', historyId: 3, id: 'embedded:3' }
+  const options = [traditional, simple, tracks[0]!]
+  it('同为 zh 时按名称选择简体，英文界面仍优先英文', () => {
+    expect(selectRemoteSubtitleTrack(options, undefined, 'zh-CN')).toBe(simple)
+    expect(selectRemoteSubtitleTrack(options, undefined, 'en')).toBe(tracks[0])
+    expect(
+      selectRemoteSubtitleTrack(
+        [traditional, { ...simple, title: 'Chinese', language: 'zh-Hans' }],
+        undefined,
+        'zh-CN',
+      )?.id,
+    ).toBe(simple.id)
+  })
+  it('恢复手选和关闭状态，排除不支持的字幕轨', () => {
+    expect(selectRemoteSubtitleTrack(options, 1, 'zh-CN')).toBe(traditional)
+    expect(selectRemoteSubtitleTrack(options, -1, 'zh-CN')).toBeUndefined()
+    expect(
+      selectRemoteSubtitleTrack([traditional, { ...simple, supported: false }], undefined, 'zh-CN'),
+    ).toBe(traditional)
   })
 })

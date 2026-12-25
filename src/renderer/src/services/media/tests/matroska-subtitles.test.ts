@@ -399,3 +399,50 @@ it('逃出的解析错误带稳定原因码', async () => {
   expect(await reasonOf(MatroskaSubtitles.open({ size: 4, read: async () => new Uint8Array(4) }))).toBe('container_invalid')
   expect(await reasonOf(Promise.resolve().then(() => assDialogue({ start: 0, end: 1, text: 'x' }, 'S_TEXT/ASS')))).toBe('event_invalid')
 })
+
+it('远程大索引复用探测前缀，一次补齐剩余数据，索引末尾的字幕也能定位', async () => {
+  const info = e(0x1549A966, e(0x2AD7B1, uint(1000000)))
+  const tracks = e(0x1654AE6B, track(1, 'S_TEXT/UTF8'))
+  const point = (time: number) =>
+    e(
+      0xBB,
+      concat(
+        e(0xB3, uint(time)),
+        e(0xB7, concat(e(0xF7, uint(1)), e(0xF1, uint(123)), e(0xF0, uint(42)))),
+      ),
+    )
+  const padding = e(0xEC, new Uint8Array(12000))
+  const body = concat(
+    point(1000),
+    ...Array.from<Uint8Array>({ length: 15 }).fill(padding),
+    point(4817150),
+  )
+  const index = new Uint8Array([
+    0x1C,
+    0x53,
+    0xBB,
+    0x6B,
+    0x20 | (body.length >> 16),
+    body.length >> 8,
+    body.length,
+  ])
+  const bytes = concat(e(0x18538067, concat(info, tracks), true), index, body, padding)
+  const reads: [number, number][] = []
+  const reader = await MatroskaSubtitles.open(
+    {
+      size: bytes.length,
+      read: async (start, end) => {
+        reads.push([start, end])
+        return bytes.slice(start, end)
+      },
+    },
+    undefined,
+    65536,
+  )
+  reads.length = 0
+  const positions = await reader.cueIndex(1, undefined, { remote: true })
+  expect(positions).toHaveLength(2)
+  expect(positions?.[1].time).toBeCloseTo(4817.15)
+  expect(reads).toHaveLength(2)
+  expect(reads[1]).toEqual([reads[0][1], bytes.length - padding.length])
+})

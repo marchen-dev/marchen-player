@@ -4,12 +4,16 @@ import { createServer } from 'node:http'
 import { extname, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
-const output = resolve(process.env.MARCHEN_TEST_EVIDENCE ?? '.tmp/subtitle-incremental')
+const rebuild = ['--rebuild', '--replace', '--append'].some((flag) => process.argv.includes(flag))
+const output = resolve(
+  process.env.MARCHEN_TEST_EVIDENCE ?? (rebuild ? '.tmp/subtitle-rebuild' : '.tmp/subtitle-incremental'),
+)
 await mkdir(output, { recursive: true })
 const assets = resolve('node_modules/@jellyfin/libass-wasm/dist/js')
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   try {
+    if (path === '/favicon.ico') return res.writeHead(204).end()
     if (path === '/') {
       res.setHeader('Content-Type', 'text/html')
       res.end(
@@ -84,6 +88,17 @@ try {
       }
     }
   })
+  if (rebuild) {
+    const { checkRebuild } = await import('./subtitle-rebuild.mjs')
+    await checkRebuild(page, output, errors)
+  } else await checkLegacyGate()
+  await page.evaluate(() => Object.values(window.instances).forEach((i) => i.dispose()))
+} finally {
+  await browser.close()
+  await new Promise((r) => server.close(r))
+}
+
+async function checkLegacyGate() {
   await page.exposeFunction('captureGate', async (name) =>
     page.screenshot({ path: `${output}/${name}.png` }),
   )
@@ -140,8 +155,4 @@ try {
   )
   if (failed.length || errors.length) process.exitCode = 1
   console.log(JSON.stringify({ samples: result.samples, removed: result.removed, errors }, null, 2))
-  await page.evaluate(() => Object.values(window.instances).forEach((i) => i.dispose()))
-} finally {
-  await browser.close()
-  await new Promise((r) => server.close(r))
 }

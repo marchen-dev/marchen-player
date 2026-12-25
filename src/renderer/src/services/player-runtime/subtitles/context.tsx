@@ -24,6 +24,7 @@ import {
   allocateExternalHistoryId,
   resolveTrackHistoryId,
   selectPreferredSubtitleTrack,
+  selectRemoteSubtitleTrack,
 } from './preferences'
 import { embeddedSubtitlesAvailable } from './source-policy'
 import { SubtitleRenderers } from './subtitle-renderers'
@@ -54,6 +55,8 @@ interface NativeSubtitleContextValue {
  * 其余是解析器的内部细节：简体中文界面照原样显示，其他语言只显示概括说明。
  */
 const describeSubtitleError = (cause: unknown, fallback: string) => {
+  if (cause instanceof DOMException && cause.name === 'TimeoutError')
+    return t('player:subtitle.failed.timeout')
   // 外挂字幕导入失败（SubtitleError）用 reason 作错误码，对应 errors:subtitle.<reason>
   if (cause instanceof SubtitleError)
     return describeError({ code: cause.reason, message: cause.message }, fallback, {
@@ -83,7 +86,8 @@ export const NativeSubtitleProvider = ({
   children,
 }: NativeSubtitleProviderProps) => {
   const { subtitleScale } = usePlayerSettingsValue()
-  const embeddedSupported = embeddedSubtitlesAvailable(source)
+  const remoteText = catalog.supportsRemoteText?.(source) ?? false
+  const embeddedSupported = embeddedSubtitlesAvailable(source) || remoteText
   const [loadingOperation, setLoadingOperation] = useState<'catalog' | 'track' | 'import'>(
     'catalog',
   )
@@ -201,7 +205,14 @@ export const NativeSubtitleProvider = ({
           resolved.release?.()
         }
         const fonts = [...(resolved.fonts ?? []), ...(extra?.fonts ?? [])]
-        if (!adapter.setTrack(resolved.url, release, fonts, content)) return
+        if (resolved.session) {
+          resolved.session.onReadStatus = (cause) => {
+            if (request.signal.aborted) return
+            if (cause) reportSubtitleFailure('resolve', cause)
+            setError(cause ? t('player:subtitle.failed.remoteRead') : null)
+          }
+        }
+        if (!adapter.setTrack(resolved.url, release, fonts, content, resolved.session)) return
         setError(resolved.warning ?? null)
         setSelectedId(option.id)
         if (shouldPersist) await persistSelection(option, resolved)
@@ -390,12 +401,29 @@ export const NativeSubtitleProvider = ({
         )
         // 只在选择的这一刻读取界面语言，不订阅它的变化：
         // 播放中切换界面语言不应该让当前影片换字幕轨
-        const preferred = selectPreferredSubtitleTrack(
-          options.filter((option) => option.supported !== false),
-          sameTrack?.historyId,
-          getLanguage(),
-        )
-        if (preferred) await activateTrack(preferred)
+        const available = options.filter((option) => option.supported !== false)
+        const language = getLanguage()
+        const preferred = remoteText
+          ? selectRemoteSubtitleTrack(available, sameTrack?.historyId, language)
+          : selectPreferredSubtitleTrack(available, sameTrack?.historyId, language)
+        if (!preferred) return
+        const activated = await activateTrack(preferred)
+        // 无索引等情况仍可使用原来的外挂；用户已换轨或关闭时不再接管选择。
+        if (
+          activated === false &&
+          remoteText &&
+          preferred.origin === 'embedded' &&
+          !cancelled &&
+          initialIntent === intentRef.current &&
+          !requestRef.current?.signal.aborted
+        ) {
+          const external = selectPreferredSubtitleTrack(
+            available.filter((option) => option.origin === 'external'),
+            undefined,
+            language,
+          )
+          if (external) await activateTrack(external, false)
+        }
       } catch (cause) {
         if (!cancelled && initialIntent === intentRef.current) {
           adapter.close()
@@ -412,7 +440,7 @@ export const NativeSubtitleProvider = ({
       initializeAbort.abort()
       requestRef.current?.abort()
     }
-  }, [activateTrack, catalog, hash, readyAdapter, source])
+  }, [activateTrack, catalog, hash, readyAdapter, remoteText, source])
 
   const selectTrack = useCallback(
     async (id: string) => {

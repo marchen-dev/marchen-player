@@ -346,6 +346,8 @@ export default {
     savedTooLarge:
       'Subtitles loaded. The saved content exceeds 32 MiB, so you need to choose this subtitle again next time.',
     failed: {
+      timeout: 'Subtitle request timed out. Select the track again to retry.',
+      remoteRead: 'Couldn’t load some subtitles. Previously loaded subtitles are still available.',
       load: "Couldn't load subtitles",
       render: "Couldn't render subtitles",
       reselect: 'The external subtitles need to be chosen again',

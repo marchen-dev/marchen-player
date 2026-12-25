@@ -1,5 +1,6 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
 import type { PgsSubtitleSession } from '@renderer/services/media/subtitles/pgs/session'
+import type { RemoteTextSession } from '../subtitles/remote-text'
 import type { PlayerCapabilities } from './types'
 
 export type PlayerPortDisposer = () => void
@@ -64,9 +65,10 @@ interface ResolvedSubtitleCommon extends SubtitleTrackDescriptor {
   release?: PlayerPortDisposer
 }
 
-/** 文本字幕：完整内容通过 URL 交给 libass */
+/** 文本字幕：URL 提供完整内容，远程内嵌轨只提供脚本头，正文由会话追加 */
 export interface ResolvedTextSubtitleTrack extends ResolvedSubtitleCommon {
   kind: 'text'
+  session?: RemoteTextSession
   fonts?: readonly string[]
   url: string
   persistencePath?: string
@@ -88,6 +90,7 @@ export type BitmapSubtitleSession = PgsSubtitleSession
 export type ResolvedSubtitleTrack = ResolvedTextSubtitleTrack | ResolvedBitmapSubtitleTrack
 
 export interface SubtitleCatalogPort {
+  supportsRemoteText?: (source: DurableMediaSource) => boolean
   prepareFonts?: (
     content: string,
     signal: AbortSignal,

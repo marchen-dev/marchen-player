@@ -28,6 +28,7 @@ import {
 import { getSelectedPathPlaylist } from '../../player-loading/file-playlist'
 import { electronPlayerCapabilities } from './capabilities'
 import { listEmbeddedSubtitles, resolveEmbeddedTrack } from './embedded-catalog'
+import { listRemoteText, resolveRemoteText, supportsRemoteText } from './remote-text-catalog'
 import { createResourceLifecyclePort } from './resource-lifecycle'
 import { prepareSubtitleFonts } from './subtitle-fonts'
 
@@ -132,7 +133,7 @@ const createElectronPlaylistPort = (): PlaylistPort => ({
 
 const createElectronSnapshotPort = (): SnapshotPort => ({
   capture: (request) =>
-    mediaFrameQueue.request(`history:${request.source.hash}`, { ...request, maxWidth: 640 }, 0),
+    mediaFrameQueue.request(`history:${request.source.hash}`, { ...request, maxWidth: 1280 }, 0),
 })
 
 export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
@@ -144,6 +145,7 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
   >()
 
   return {
+    supportsRemoteText,
     prepareFonts: (content, signal) =>
       prepareSubtitleFonts(content, signal, {
         fallback: async (text) => (await ipcClient?.player.subtitleFallbacks({ text })) ?? [],
@@ -176,12 +178,16 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
             persistenceKey: id,
           }
         })
-        return [...tracks, ...[...externalTracks.values()].map(({ track }) => track)]
+        return [
+          ...tracks,
+          ...(await listRemoteText(source, signal)),
+          ...[...externalTracks.values()].map(({ track }) => track),
+        ]
       }
       if (source.kind === 'remote-url') {
         nearbyTracks.clear()
         return [
-          ...(await listEmbeddedSubtitles(source, signal)),
+          ...(await listRemoteText(source, signal)),
           ...[...externalTracks.values()].map(({ track }) => track),
         ]
       }
@@ -259,6 +265,7 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
         return resolveSubtitleFile(track, nearby.filePath)
       }
 
+      if (supportsRemoteText(source)) return resolveRemoteText(source, track, signal)
       return resolveEmbeddedTrack(source, track, signal)
     },
   }

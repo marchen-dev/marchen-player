@@ -56,3 +56,25 @@ export const selectPreferredSubtitleTrack = (
   tracks.find((track) => matchesUiLanguage(uiLanguage, track.language)) ??
   tracks.find((track) => isChineseLanguage(track.language)) ??
   tracks[0]
+
+/** 网盘文件常把简繁轨都标为 zh，需同时看轨道名和语言标签。 */
+export function selectRemoteSubtitleTrack(
+  tracks: readonly SubtitleTrackOption[],
+  defaultId: number | undefined,
+  language: RuntimeLanguage,
+) {
+  if (defaultId === -1) return
+  const available = tracks.filter((track) => track.supported !== false)
+  const previous = available.find((track) => track.historyId === defaultId)
+  if (previous) return previous
+  if (language !== 'zh-CN') {
+    const english = available.find((track) => isEnglishLanguage(track.language))
+    if (english) return english
+  }
+  const simplified = available.find(
+    (track) =>
+      /简体|簡體|简中|簡中|\b(?:chs|sc|gb2312|gbk|simplified)\b/i.test(track.title) ||
+      /^(?:chs|(?:zh|zho|chi)[-_](?:hans|cn|sg))(?:[-_]|$)/i.test(track.language ?? ''),
+  )
+  return simplified ?? selectPreferredSubtitleTrack(available, undefined, language)
+}

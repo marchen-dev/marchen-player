@@ -369,6 +369,8 @@ export default {
     },
     savedTooLarge: '字幕已加载；保存内容超过 32 MiB，下次需要重新选择此字幕。',
     failed: {
+      timeout: '字幕读取超时，请重新选择字幕轨道',
+      remoteRead: '部分字幕读取失败，已加载的字幕仍可显示',
       load: '字幕加载失败',
       render: '字幕渲染失败',
       reselect: '外挂字幕需要重新选择',

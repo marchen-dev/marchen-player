@@ -22,6 +22,8 @@ export type VideoTransfer = 'pq' | 'hlg' | 'sdr'
 
 /** 某条轨道的一个 Cues 索引项；cluster 为文件内的绝对偏移，relative 相对 Cluster 数据起点 */
 export interface CuePosition {
+  /** CueDuration（秒），用于跳转时找出仍在显示的长事件。 */
+  duration?: number
   /** 块的绝对时间（秒） */
   time: number
   cluster: number
@@ -137,6 +139,21 @@ class Reader {
       this.window = bytes
     }
     return bytes.subarray(0, end - start)
+  }
+
+  /** findCues 已读到索引头。保留这次预读的前缀，剩余索引一次取完。 */
+  async cacheCues(index: Element) {
+    const end = this.windowStart + this.window.byteLength
+    if (end >= index.end) return
+    const prefix = this.window.subarray(index.start - this.windowStart)
+    const tail = await this.source.read(end, index.end, this.signal)
+    this.signal?.throwIfAborted()
+    if (tail.length !== index.end - end) throw fail('read_failed', '字幕索引读取不完整')
+    const data = new Uint8Array(index.end - index.start)
+    data.set(prefix)
+    data.set(tail, prefix.length)
+    this.windowStart = index.start
+    this.window = data
   }
 
   async element(offset: number, limit: number): Promise<Element> {
@@ -263,8 +280,8 @@ export class MatroskaSubtitles {
     private readonly cuesOffset: number | null | undefined,
   ) {}
 
-  static async open(source: SubtitleSource, signal?: AbortSignal) {
-    const reader = new Reader(source, signal, 1024 * 1024)
+  static async open(source: SubtitleSource, signal?: AbortSignal, metadataReadAhead = 1024 * 1024) {
+    const reader = new Reader(source, signal, metadataReadAhead)
     let segment: Element | undefined
     for (let offset = 0; offset < source.size;) {
       const element = await reader.element(offset, source.size)
@@ -398,25 +415,31 @@ export class MatroskaSubtitles {
 
   /**
    * 按 Cues 找到某条轨道的全部索引项（Cues 本身按时间排序）。
-   * 没有 Cues、索引损坏或该轨没有索引项时返回 null；只有取消会抛出。
+   * 没有 Cues、索引损坏或该轨没有索引项时返回 null。远程读取错误向上传递，避免误报缺少索引。
    */
-  async cueIndex(trackNumber: number, signal?: AbortSignal): Promise<CuePosition[] | null> {
+  async cueIndex(
+    trackNumber: number,
+    signal?: AbortSignal,
+    { remote = false } = {},
+  ): Promise<CuePosition[] | null> {
     try {
       const metadata = new Reader(this.source, signal, 64 * 1024)
       const index = await this.findCues(metadata)
       if (!index || index.unknown || index.end - index.start > 8 * 1024 * 1024) return null
+      if (remote) await metadata.cacheCues(index)
       const positions: CuePosition[] = []
       for await (const point of metadata.children(index)) {
         if (point.id !== 0xBB) continue
         let time = -1
-        const entries: { track: number; cluster: number; relative: number }[] = []
+        const entries: { track: number; cluster: number; relative: number; duration?: number }[] = []
         for await (const field of metadata.children(point)) {
           if (field.id === 0xB3) time = Number(await metadata.uint(field))
           if (field.id !== 0xB7) continue
-          const entry = { track: -1, cluster: -1, relative: -1 }
+          const entry: (typeof entries)[number] = { track: -1, cluster: -1, relative: -1 }
           for await (const value of metadata.children(field)) {
             if (value.id === 0xF7) entry.track = Number(await metadata.uint(value))
             if (value.id === 0xF1) entry.cluster = Number(await metadata.uint(value))
+            if (value.id === 0xB2) entry.duration = Number(await metadata.uint(value)) * this.timestampScale
             if (value.id === 0xF0) entry.relative = Number(await metadata.uint(value))
           }
           entries.push(entry)
@@ -433,20 +456,23 @@ export class MatroskaSubtitles {
             time: time * this.timestampScale,
             cluster: this.segment.start + entry.cluster,
             relative: entry.relative,
+            ...(entry.duration !== undefined && { duration: entry.duration }),
           })
           if (positions.length > 100000) return null
         }
       }
       return positions.length ? positions : null
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted()
+      if (remote && error instanceof SubtitleError && ['read_failed', 'too_large'].includes(error.reason))
+        throw error
       return null
     }
   }
 
   /**
    * 按索引读取单个字幕块并按轨道内容编码还原。
-   * 每个块一次读 64 KB（块更大时补读）；Cluster 头按 Cluster 缓存，同一 Cluster 内的后续块只需一次请求。
+   * 位图每块预读 64 KiB，文本预读 1 KiB（块更大时补读）；Cluster 头按 Cluster 缓存，同一 Cluster 内的后续块只需一次请求。
    * 返回的数据是独立副本，可以跨读取长期保留。
    */
   async readCueBlock(trackNumber: number, position: CuePosition, signal?: AbortSignal) {
@@ -455,7 +481,7 @@ export class MatroskaSubtitles {
     try {
       const block = await this.readIndexedBlock(
         new Reader(this.source, signal),
-        new Reader(this.source, signal, 64 * 1024),
+        new Reader(this.source, signal, track.kind === 'text' ? 1024 : 64 * 1024),
         this.clusterHeaders,
         position,
         track,
@@ -470,6 +496,16 @@ export class MatroskaSubtitles {
         detail: 'indexed_block',
       })
     }
+  }
+
+  async readTextCue(trackNumber: number, position: CuePosition, signal?: AbortSignal): Promise<SubtitleCue | null> {
+    const track = this.tracks.find((track) => track.number === trackNumber)
+    if (!track?.supported || track.kind !== 'text') throw fail('unsupported_format', '字幕不是支持的文本轨')
+    const block = await this.readCueBlock(trackNumber, position, signal)
+    const duration = block.duration ?? track.defaultDuration
+    const text = decodeText(block.data)
+    if (skipZeroDurationEvent(track.codec, text, duration, block.duration !== undefined)) return null
+    return { start: position.time, end: position.time + duration, text }
   }
 
   /** Cluster 位置 → Cluster 元素；失败的读取不缓存，避免一次取消毒化后续读取 */

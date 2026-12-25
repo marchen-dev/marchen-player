@@ -1,4 +1,5 @@
 import type { PlaybackClock } from '@marchen/playback-core'
+import type { EventSink, RemoteTextSession } from './remote-text'
 import SubtitlesOctopus from '@jellyfin/libass-wasm'
 import legacyWorkerUrl from '@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker-legacy.js?url'
 import workerUrl from '@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.js?url'
@@ -7,7 +8,7 @@ import subtitleSymbols from '@renderer/styles/fonts/symbols.woff2?url'
 
 import { normalizeSubtitleScale, scaleAssFontSize } from './font-scale'
 
-export interface LibassInstance {
+export interface LibassInstance extends Partial<EventSink> {
   timeOffset: number
   setTrackByUrl: (url: string) => void
   setTrack: (content: string) => void
@@ -54,6 +55,7 @@ const createDefaultInstance: LibassInstanceFactory = (options) => {
 /** libass-wasm 的唯一生命周期入口，确保换轨与销毁会释放上一轨资源。 */
 export class LibassSubtitleAdapter {
   private instance: LibassInstance | null = null
+  private remote?: RemoteTextSession
   private releaseTrack: (() => void) | null = null
   private disposed = false
   private generation = 0
@@ -72,7 +74,7 @@ export class LibassSubtitleAdapter {
     private readonly createInstance: LibassInstanceFactory = createDefaultInstance,
   ) {}
 
-  setTrack(url: string, release?: () => void, fonts: readonly string[] = [], content?: string): boolean {
+  setTrack(url: string, release?: () => void, fonts: readonly string[] = [], content?: string, remote?: RemoteTextSession): boolean {
     if (this.disposed) {
       release?.()
       return false
@@ -81,10 +83,11 @@ export class LibassSubtitleAdapter {
     // 字体是实例初始化资源，换字体必须先销毁旧 Worker，再撤销其 URL。
     const fontsChanged =
       fonts.length !== this.fonts.length || fonts.some((font, index) => font !== this.fonts[index])
-    if (fontsChanged) {
+    if (fontsChanged || remote || this.remote) {
       this.dropInstance()
     }
     this.releaseCurrentTrack()
+    this.remote = remote
     this.originalContent = content
     this.fonts = [...fonts]
     this.releaseTrack = release ?? null
@@ -103,6 +106,7 @@ export class LibassSubtitleAdapter {
           timeOffset: 0,
           onReady: () => {
             if (this.disposed || generation !== this.generation) return
+            this.bindRemote()
             this.resize()
             this.sync(true)
           },
@@ -126,9 +130,27 @@ export class LibassSubtitleAdapter {
     }
   }
 
+  private bindRemote() {
+    const generation = this.generation
+    if (!this.remote) return
+    this.withInstance((instance) => {
+      if (!instance.createEvent || !instance.getStyles) throw new Error('字幕引擎缺少追加接口')
+      this.remote?.bind(
+        {
+          createEvent: instance.createEvent.bind(instance),
+          getStyles: instance.getStyles.bind(instance),
+          setCurrentTime: instance.setCurrentTime.bind(instance),
+        },
+        this.fontScale,
+        (error) => this.fail(error, generation),
+      )
+    })
+  }
+
   close(): void {
     if (this.disposed) return
-    this.withInstance((instance) => instance.freeTrack())
+    if (this.remote) this.dropInstance()
+    else this.withInstance((instance) => instance.freeTrack())
     this.releaseCurrentTrack()
   }
 
@@ -139,6 +161,7 @@ export class LibassSubtitleAdapter {
     if (this.originalContent !== undefined) {
       const content = scaleAssFontSize(this.originalContent, scale)
       this.withInstance((instance) => instance.setTrack(content))
+      this.bindRemote()
       this.sync(true)
     }
   }
@@ -179,6 +202,7 @@ export class LibassSubtitleAdapter {
     this.withInstance((instance) => {
       const snapshot = this.clock.snapshot()
       const time = this.clock.now() + this.timeOffset
+      this.remote?.sync(time, snapshot.seeking)
       const paused = snapshot.paused || snapshot.seeking
       if (force || snapshot.rate !== this.lastRate) instance.setRate(snapshot.rate)
       if (force || paused !== this.lastPaused) instance.setIsPaused(paused, time)
@@ -201,6 +225,7 @@ export class LibassSubtitleAdapter {
   private dropInstance(): void {
     const instance = this.instance
     this.instance = null
+    if (this.remote) this.canvas.getContext('2d')?.clearRect(0, 0, this.canvas.width, this.canvas.height)
     this.generation++
     try { instance?.dispose() } catch { /* Worker 已崩溃或由库释放时，清理仍须幂等。 */ }
   }
@@ -233,6 +258,7 @@ export class LibassSubtitleAdapter {
   private releaseCurrentTrack(): void {
     const release = this.releaseTrack
     this.releaseTrack = null
+    this.remote = undefined
     this.originalContent = undefined
     release?.()
   }

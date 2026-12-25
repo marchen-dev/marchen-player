@@ -1,8 +1,9 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
-import { providerHistoryKey } from '@marchen/shared/media'
+import { providerHistoryKey, SubtitleError } from '@marchen/shared/media'
 import { describe, expect, it, vi } from 'vitest'
 import { createElectronSubtitleCatalogPort } from '../platform/electron'
 import { listEmbeddedSubtitles } from '../platform/embedded-catalog'
+import { readRemoteSubtitleRange } from '../platform/remote-text-catalog'
 import { supportsEmbeddedSubtitles } from '../subtitles/source-policy'
 import { asText } from './subtitle-track'
 
@@ -73,5 +74,72 @@ describe('媒体源字幕', () => {
     })
     await expect(catalog.resolve(source, track)).rejects.toThrow('无法连接服务器')
     await expect(catalog.restoreExternal('provider:2', '中文')).rejects.toThrow('媒体源字幕')
+  })
+})
+
+it('桌面端只对 WebDAV 和直链的 Matroska 文件启用按窗口读取', () => {
+  const catalog = createElectronSubtitleCatalogPort()
+  const dav = { ...source, provider: 'webdav' as const }
+  expect(catalog.supportsRemoteText?.(dav)).toBe(true)
+  expect(catalog.supportsRemoteText?.({ ...dav, name: 'video.mp4' })).toBe(false)
+  expect(catalog.supportsRemoteText?.(source)).toBe(false)
+  expect(catalog.supportsRemoteText?.({ ...dav, provider: 'emby' })).toBe(false)
+  expect(
+    catalog.supportsRemoteText?.({
+      kind: 'remote-url',
+      name: 'a.MKV',
+      url: 'https://example.test/a.MKV',
+      size: 5,
+      hash: 'a',
+    }),
+  ).toBe(true)
+})
+
+describe('远程字幕分段重试', () => {
+  it('短暂断网后只重试失败的读取', async () => {
+    vi.useFakeTimers()
+    try {
+      const read = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('offline'))
+        .mockResolvedValue(new Uint8Array([1]))
+      const result = readRemoteSubtitleRange(read, new AbortController().signal)
+      await vi.advanceTimersByTimeAsync(999)
+      expect(read).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await result).toEqual(new Uint8Array([1]))
+      expect(read).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('持续失败时限制重试次数，超出预算直接停止', async () => {
+    vi.useFakeTimers()
+    try {
+      const read = vi.fn().mockRejectedValue(new TypeError('offline'))
+      const signal = new AbortController().signal
+      const result = expect(readRemoteSubtitleRange(read, signal)).rejects.toMatchObject({
+        reason: 'read_failed',
+      })
+      await vi.advanceTimersByTimeAsync(12000)
+      await result
+      expect(read).toHaveBeenCalledTimes(4)
+      const limit = vi.fn().mockRejectedValue(new SubtitleError('too_large', '预算不足'))
+      await expect(readRemoteSubtitleRange(limit, signal)).rejects.toMatchObject({
+        reason: 'too_large',
+      })
+      expect(limit).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('取消立即结束等待，不再请求', async () => {
+    const read = vi.fn().mockRejectedValue(new TypeError('offline'))
+    const controller = new AbortController()
+    const result = readRemoteSubtitleRange(read, controller.signal)
+    await Promise.resolve()
+    controller.abort()
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(read).toHaveBeenCalledTimes(1)
   })
 })
