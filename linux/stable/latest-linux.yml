@@ -1,25 +1,35 @@
-version: 1.1.17
+version: 1.2.0
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-x86_64.AppImage
-    sha512: POYO2AiN7U2/oLnf8q4ChVQmhl13aKwySQTVWQIdYE4aDC/m3TIAOWpzEc/DsA8oED0K9kvGCZrcpmoA1nVUNA==
-    size: 203172385
-    blockMapSize: 211509
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-amd64.deb
-    sha512: YIoNo90SKUtOp58y/HAqnxBqOld5Ip2F5BnSMsueBepAXZ+OtWtvgfx75ZClmr56mZUWC+pal4ht9L39WaN1Ow==
-    size: 160194692
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-linux-x86_64.AppImage
-sha512: POYO2AiN7U2/oLnf8q4ChVQmhl13aKwySQTVWQIdYE4aDC/m3TIAOWpzEc/DsA8oED0K9kvGCZrcpmoA1nVUNA==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-x86_64.AppImage
+    sha512: FXAUSy05WTFK+0DtkhPDOXTM3utMQV29ADVGmjHcW9JwlElS9TXbRgpht51n2la2S7Ut1vHrOEspxEt4Mm8qgA==
+    size: 203200703
+    blockMapSize: 211155
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-amd64.deb
+    sha512: PJTTPNq58TpKFpCaCXTVEq9mlJmpZaxURJ2F73SjRdSnOvMiN6jQU64tGBpHm3YWMr12e2jIVxXtOTwVYuza+Q==
+    size: 160219336
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-x86_64.AppImage
+sha512: FXAUSy05WTFK+0DtkhPDOXTM3utMQV29ADVGmjHcW9JwlElS9TXbRgpht51n2la2S7Ut1vHrOEspxEt4Mm8qgA==
 releaseNotes: |
-  # Marchen 1.1.17
+  # Marchen 1.2.0
+
+  ## 全新影视库
+
+  - 「继续观看」新增剧照和播放进度，看完一集后可直接播放下一集（如有）。
+  - 详情页支持按剧照选集、筛选可播放剧集和按集数范围跳转。
+  - 作品可按最近添加、最近观看或名称排序。
+
+  ## 远程字幕
+
+  - 通过 WebDAV 或网络链接播放 MKV、MK3D、WebM 时，支持内嵌 ASS、SSA 和 UTF-8 文本字幕，需有可用的字幕索引。
+  - 字幕随播放进度分段加载，网络中断时自动重试。
 
   ## 媒体源
 
-  - 自动回到上次浏览的目录，支持在当前目录搜索和按名称排序。
-  - 右键菜单支持查看详情、复制名称、继续播放或从头播放。
+  - 列表新增按大小、修改时间、时长和年份排序。
+  - 拖动表头分隔线调整列宽，双击自动适应内容。
 
   ## 播放
 
-  - 使用原生内核时，画面随进度条拖动实时更新。
-  - 修复切换页面后双击其他视频文件无法播放的问题。
-  - 修复拖动播放控制栏时可能卡死的问题。
-releaseDate: 2026-12-24T19:53:43.312Z
+  - 可在播放设置中开启「自动调整窗口大小」，让窗口适应视频比例。
+  - 优化兼容内核的多声道混音，改善部分音轨对白过轻或缺失的问题。
+releaseDate: 2026-12-25T19:27:35.520Z

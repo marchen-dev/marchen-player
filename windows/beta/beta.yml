@@ -1,11 +1,33 @@
-version: 1.1.17
+version: 1.2.0
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-windows-x64-setup.exe
-    sha512: n9fPelRy7U7KBTPsp6OW5cNbVUi0SOe4U3YRfFJyj8cVNb0mjS1gJRfnu9Pk7Be7W3Im2N2CC7GS93k86lnxMA==
-    size: 185591090
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.1.17/Marchen-1.1.17-windows-x64-setup.exe
-sha512: n9fPelRy7U7KBTPsp6OW5cNbVUi0SOe4U3YRfFJyj8cVNb0mjS1gJRfnu9Pk7Be7W3Im2N2CC7GS93k86lnxMA==
-releaseNotes: "# Marchen 1.1.17\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-windows-x64-setup.exe
+    sha512: uqje0NOpLP4lP65McXnFZ36I2xa5JBOliSRF9Rdl3lSGyN91YxTHyzo5bu0pY044d2L3GNtb4XTOY/Dz5Z53OQ==
+    size: 185629126
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-windows-x64-setup.exe
+sha512: uqje0NOpLP4lP65McXnFZ36I2xa5JBOliSRF9Rdl3lSGyN91YxTHyzo5bu0pY044d2L3GNtb4XTOY/Dz5Z53OQ==
+releaseNotes: "# Marchen 1.2.0\r
+
+  \r
+
+  ## 全新影视库\r
+
+  \r
+
+  - 「继续观看」新增剧照和播放进度，看完一集后可直接播放下一集（如有）。\r
+
+  - 详情页支持按剧照选集、筛选可播放剧集和按集数范围跳转。\r
+
+  - 作品可按最近添加、最近观看或名称排序。\r
+
+  \r
+
+  ## 远程字幕\r
+
+  \r
+
+  - 通过 WebDAV 或网络链接播放 MKV、MK3D、WebM 时，支持内嵌 ASS、SSA 和 UTF-8 文本字幕，需有可用的字幕索引。\r
+
+  - 字幕随播放进度分段加载，网络中断时自动重试。\r
 
   \r
 
@@ -13,9 +35,9 @@ releaseNotes: "# Marchen 1.1.17\r
 
   \r
 
-  - 自动回到上次浏览的目录，支持在当前目录搜索和按名称排序。\r
+  - 列表新增按大小、修改时间、时长和年份排序。\r
 
-  - 右键菜单支持查看详情、复制名称、继续播放或从头播放。\r
+  - 拖动表头分隔线调整列宽，双击自动适应内容。\r
 
   \r
 
@@ -23,9 +45,7 @@ releaseNotes: "# Marchen 1.1.17\r
 
   \r
 
-  - 使用原生内核时，画面随进度条拖动实时更新。\r
+  - 可在播放设置中开启「自动调整窗口大小」，让窗口适应视频比例。\r
 
-  - 修复切换页面后双击其他视频文件无法播放的问题。\r
-
-  - 修复拖动播放控制栏时可能卡死的问题。\r\n"
-releaseDate: 2026-12-24T19:54:30.277Z
+  - 优化兼容内核的多声道混音，改善部分音轨对白过轻或缺失的问题。\r\n"
+releaseDate: 2026-12-25T19:28:28.049Z
