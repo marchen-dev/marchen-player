@@ -165,6 +165,21 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `announcement_dismissed`：点了关闭。
 - 点击率 = `announcement_clicked` / `announcement_shown`，按 `announcement_id` 拆分。
 
+## 影视库事件
+
+桌面影视库复用 `feature_used`，按 `feature=library` 过滤。下表列出 `action` 与 `value` 的含义。旧版本的播放和详情事件没有入口值。
+
+| action | value 与统计口径 |
+|---|---|
+| `play_episode` | 有文件关联并发起播放时记录一次。入口为 `hero`（横幅）、`watching`（继续观看）、`detail`（详情主按钮）、`episode`（选集）、`context_menu`（右键）。不代表成功开播。已有 `context_play` 单独记录右键操作，不能与本事件相加。 |
+| `open_details` | `hero`、`watching`、`all`（全部作品）。右键查看详情仍单独记录 `context_details`。 |
+| `hero_artwork` | 存在续播候选时，每次挂载影视库最多记一次首页首幅选图结果。`tmdb` 为远程横幅（含缓存），`local` 为播放截图，`none` 为没有可展示的图。该事件衡量最终选图，不代表网络请求或实际曝光。 |
+| `hero_switch` | 手动切换方向 `previous`、`next` 或点击其他指示点 `dot`。 |
+| `watching_view_all` | 打开继续观看分区。 |
+| `sort_change` | 作品排序切换为 `added`、`recent` 或 `name`。 |
+| `episode_filter` | 剧集范围切换为 `playable` 或 `all`。 |
+| `episode_range` / `episode_locate` | 手动切换分段或点击定位当前集。自动定位不计入，不传集号。 |
+
 ## 播放记录事件
 
 - 从播放记录或影视库续播失败（来源已移除、记录无可用路径等）按 `player` 域的 `history.resume.history` / `history.resume.library` 上报；记录缺少路径标记为已恢复，媒体源环境类错误按上条降为 warning。

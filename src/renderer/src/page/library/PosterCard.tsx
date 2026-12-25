@@ -9,7 +9,7 @@ import { PlaybackArtwork } from './PlaybackArtwork'
 import { episodeName } from './selectors'
 export interface CardEvents {
   onPlay: (entry: LibraryEntry) => void
-  onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
+  onDetails: (entry: LibraryEntry, anchor: HTMLElement, source: 'watching' | 'all') => void
 }
 export const PosterCard = memo(
   ({ entry, wide, onPlay, onDetails }: CardEvents & { entry: LibraryEntry; wide: boolean }) => {
@@ -79,7 +79,9 @@ export const PosterCard = memo(
         <button
           className="library-poster"
           aria-label={t(direct ? 'card.quick' : 'card.info', { title: item.title })}
-          onClick={(e) => (direct ? onPlay(entry) : onDetails(entry, e.currentTarget))}
+          onClick={(e) =>
+            direct ? onPlay(entry) : onDetails(entry, e.currentTarget, wide ? 'watching' : 'all')
+          }
         >
           {direct ? (
             <PlaybackArtwork sources={sources} playable position={position} />
@@ -90,7 +92,10 @@ export const PosterCard = memo(
             </span>
           )}
         </button>
-        <button className="library-name" onClick={(e) => onDetails(entry, e.currentTarget)}>
+        <button
+          className="library-name"
+          onClick={(e) => onDetails(entry, e.currentTarget, wide ? 'watching' : 'all')}
+        >
           <strong title={item.title} lang={CONTENT_LANG}>
             {item.title}
           </strong>

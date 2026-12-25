@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@renderer/components/ui/dropdownMenu'
+import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -115,7 +116,10 @@ function SortMenu({
           <DropdownMenuCheckboxItem
             key={value}
             checked={order === value}
-            onSelect={() => onChange(value)}
+            onSelect={() => {
+              if (value !== order) captureFeatureUsed('library', 'sort_change', value)
+              onChange(value)
+            }}
           >
             {t(`shelf.${value}`)}
           </DropdownMenuCheckboxItem>

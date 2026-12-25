@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { LibraryEntry } from './selectors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
+import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sceneStyle, useFixedBackdrops } from './artwork'
@@ -12,12 +13,21 @@ import { episodeName, summaryLine } from './selectors'
 interface HeroProps {
   children: ReactNode
   enabled: boolean
+  onInitialArtwork: (source: 'tmdb' | 'local' | 'none') => void
   watching: LibraryEntry[]
   localScenes: (Scene & { row: LibraryEntry })[]
   onPlay: (entry: LibraryEntry) => void
   onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
 }
-export function Hero({ children, enabled, localScenes, watching, onPlay, onDetails }: HeroProps) {
+export function Hero({
+  children,
+  enabled,
+  onInitialArtwork,
+  localScenes,
+  watching,
+  onPlay,
+  onDetails,
+}: HeroProps) {
   const { t } = useTranslation('library')
   const candidates = watching.slice(0, 8)
   const ids = candidates
@@ -28,14 +38,18 @@ export function Hero({ children, enabled, localScenes, watching, onPlay, onDetai
     if (enabled && ids) for (const id of ids.split(',')) requestArtwork(Number(id))
   }, [ids, enabled])
   const remote = useFixedBackdrops(candidates.map((row) => row.item))
-  const scenes: (Scene & { row: LibraryEntry })[] = []
+  const scenes: (Scene & { row: LibraryEntry; source: 'tmdb' | 'local' })[] = []
   // 只追加已经按顺序确定的作品，后到的图不能改变当前索引。
   for (const [i, row] of candidates.entries()) {
     if (remote[i] === undefined) break
     const frame = remote[i] ?? localScenes.find((x) => x.row === row)
-    if (frame) scenes.push({ ...frame, row })
+    if (frame) scenes.push({ ...frame, row, source: remote[i] ? 'tmdb' : 'local' })
     if (scenes.length === 4) break
   }
+  const source = scenes[0]?.source ?? (remote.includes(undefined) ? undefined : 'none')
+  useEffect(() => {
+    if (enabled && source) onInitialArtwork(source)
+  }, [enabled, source, onInitialArtwork])
   const [index, setIndex] = useState(0)
   const active = index % Math.max(scenes.length, 1)
   const scene = scenes[active]
@@ -45,7 +59,9 @@ export function Hero({ children, enabled, localScenes, watching, onPlay, onDetai
   const count = scenes.length
   const move = useCallback(
     (dir: number) => {
-      if (count > 1) setIndex((i) => (i + dir + count) % count)
+      if (count < 2) return
+      captureFeatureUsed('library', 'hero_switch', dir > 0 ? 'next' : 'previous')
+      setIndex((i) => (i + dir + count) % count)
     },
     [count],
   )
@@ -182,7 +198,11 @@ export function Hero({ children, enabled, localScenes, watching, onPlay, onDetai
                 key={img.row.item.animeId}
                 aria-pressed={active === i}
                 aria-label={img.row.item.title}
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  if (i === active) return
+                  captureFeatureUsed('library', 'hero_switch', 'dot')
+                  setIndex(i)
+                }}
               />
             ))}
           </div>

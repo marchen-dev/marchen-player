@@ -23,7 +23,7 @@ interface Props {
   entry: LibraryEntry
   section: Section | null
   onBack: () => void
-  onPlay: (ep: DB_LibraryEpisode) => void
+  onPlay: (ep: DB_LibraryEpisode, source: 'detail' | 'episode') => void
 }
 export function DetailPage({ entry, section, onBack, onPlay }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -174,13 +174,13 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
               label={label}
               position={position}
               disabled={!next}
-              onPlay={() => next && onPlay(next)}
+              onPlay={() => next && onPlay(next, 'detail')}
             />
           </div>
         </div>
       </section>
       {item.episodes.length > 1 && info && (
-        <EpisodeGrid entry={entry} info={info} onPlay={onPlay} />
+        <EpisodeGrid entry={entry} info={info} onPlay={(ep) => onPlay(ep, 'episode')} />
       )}
     </main>
   )

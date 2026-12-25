@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { imageUrl } from '@renderer/services/library/artwork'
 import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
+import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { useMemo, useRef, useState } from 'react'
@@ -118,6 +119,7 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
                     key={index}
                     aria-pressed={activePage === index}
                     onClick={() => {
+                      if (index !== activePage) captureFeatureUsed('library', 'episode_range')
                       setPage(index)
                       setOpen(false)
                     }}
@@ -130,6 +132,7 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
                 <button
                   className="library-locate"
                   onClick={() => {
+                    captureFeatureUsed('library', 'episode_locate')
                     locateRef.current = true
                     setPage(currentPage)
                     setOpen(false)
@@ -150,6 +153,7 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
                 aria-pressed={onlyPlayable === playableOnly}
                 onClick={() => {
                   if (onlyPlayable === playableOnly) return
+                  captureFeatureUsed('library', 'episode_filter', playableOnly ? 'playable' : 'all')
                   setOnlyPlayable(playableOnly)
                   setPage(undefined)
                 }}

@@ -231,8 +231,8 @@ export default function Library() {
     [setParams],
   )
   const onDetails = useCallback(
-    (entry: LibraryEntry, anchor: HTMLElement) => {
-      captureFeatureUsed('library', 'open_details')
+    (entry: LibraryEntry, anchor: HTMLElement, source: 'hero' | 'watching' | 'all') => {
+      captureFeatureUsed('library', 'open_details', source)
       showDetails(entry.item, anchor)
     },
     [showDetails],
@@ -253,10 +253,19 @@ export default function Library() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [section, detailEntry, closeDetails])
+  const heroReportedRef = useRef(false)
+  const reportHero = useCallback((source: 'tmdb' | 'local' | 'none') => {
+    if (heroReportedRef.current) return
+    heroReportedRef.current = true
+    captureFeatureUsed('library', 'hero_artwork', source)
+  }, [])
   const playEpisode = useCallback(
-    (episode: DB_LibraryEpisode) => {
+    (
+      episode: DB_LibraryEpisode,
+      source: 'hero' | 'watching' | 'detail' | 'episode' | 'context_menu',
+    ) => {
       if (!episode.fileHash) return
-      captureFeatureUsed('library', 'play_episode')
+      captureFeatureUsed('library', 'play_episode', source)
       navigate(RouteName.PLAYER, { state: { hash: episode.fileHash } })
     },
     [navigate],
@@ -264,7 +273,7 @@ export default function Library() {
 
   const onPlay = useCallback(
     (entry: LibraryEntry) => {
-      if (entry.next) playEpisode(entry.next)
+      if (entry.next) playEpisode(entry.next, 'watching')
     },
     [playEpisode],
   )
@@ -291,7 +300,7 @@ export default function Library() {
       onPlay: (item) => {
         captureFeatureUsed('library', 'context_play')
         const next = entries?.byId.get(item.animeId)?.next
-        if (next) playEpisode(next)
+        if (next) playEpisode(next, 'context_menu')
       },
       onDetails: (item) => {
         captureFeatureUsed('library', 'context_details')
@@ -343,8 +352,11 @@ export default function Library() {
               enabled={!section && !detailEntry}
               localScenes={entries.banner}
               watching={entries.watching}
-              onPlay={onPlay}
-              onDetails={onDetails}
+              onInitialArtwork={reportHero}
+              onPlay={(row) => {
+                if (row.next) playEpisode(row.next, 'hero')
+              }}
+              onDetails={(row, anchor) => onDetails(row, anchor, 'hero')}
             >
               <Rail
                 section="watching"
@@ -352,7 +364,10 @@ export default function Library() {
                 onPlay={onPlay}
                 onDetails={onDetails}
                 actions={cardActions}
-                onAll={() => setSection('watching')}
+                onAll={() => {
+                  captureFeatureUsed('library', 'watching_view_all')
+                  setSection('watching')
+                }}
               />
             </Hero>
           )}
