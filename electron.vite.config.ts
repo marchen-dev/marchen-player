@@ -75,6 +75,8 @@ export default defineConfig(({ mode }) => {
       define: telemetryDefine,
     },
     renderer: {
+      // 与 Web 和独立测试隔离，防止另一实例重建预打包目录后，播放时按需加载的解码器失效。
+      cacheDir: resolve(__dirname, 'node_modules/.vite-electron-renderer'),
       worker: { format: 'es' },
       optimizeDeps: {
         include: [

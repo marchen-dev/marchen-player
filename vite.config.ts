@@ -46,6 +46,7 @@ const vite = ({ mode }: { mode: string }) => {
       },
     },
     root: ROOT,
+    cacheDir: resolve(__dirname, 'node_modules/.vite-web'),
     envDir: resolve(__dirname, '.'),
     worker: { format: 'es' },
     optimizeDeps: {
