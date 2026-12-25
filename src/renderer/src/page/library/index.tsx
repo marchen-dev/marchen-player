@@ -335,18 +335,17 @@ export default function Library() {
       <div className="size-full" inert={!!detailEntry}>
         <main className="library-main" hidden={!!section}>
           {entries.watching.length > 0 && (
-            <div>
-              <Hero
-                key={entries.watching
-                  .slice(0, 8)
-                  .map((row) => row.item.animeId)
-                  .join(',')}
-                enabled={!section && !detailEntry}
-                localScenes={entries.banner}
-                watching={entries.watching}
-                onPlay={onPlay}
-                onDetails={onDetails}
-              />
+            <Hero
+              key={entries.watching
+                .slice(0, 8)
+                .map((row) => row.item.animeId)
+                .join(',')}
+              enabled={!section && !detailEntry}
+              localScenes={entries.banner}
+              watching={entries.watching}
+              onPlay={onPlay}
+              onDetails={onDetails}
+            >
               <Rail
                 section="watching"
                 entries={entries.watching.slice(0, 12)}
@@ -355,7 +354,7 @@ export default function Library() {
                 actions={cardActions}
                 onAll={() => setSection('watching')}
               />
-            </div>
+            </Hero>
           )}
           <AllTitles
             entries={entries.all}

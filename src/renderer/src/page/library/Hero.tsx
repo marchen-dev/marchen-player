@@ -1,4 +1,5 @@
 import type { Scene } from '@renderer/services/library/scenes'
+import type { ReactNode } from 'react'
 import type { LibraryEntry } from './selectors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
@@ -9,13 +10,14 @@ import { PlaybackButton } from './PlaybackButton'
 import { episodeName, summaryLine } from './selectors'
 
 interface HeroProps {
+  children: ReactNode
   enabled: boolean
   watching: LibraryEntry[]
   localScenes: (Scene & { row: LibraryEntry })[]
   onPlay: (entry: LibraryEntry) => void
   onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
 }
-export function Hero({ enabled, localScenes, watching, onPlay, onDetails }: HeroProps) {
+export function Hero({ children, enabled, localScenes, watching, onPlay, onDetails }: HeroProps) {
   const { t } = useTranslation('library')
   const candidates = watching.slice(0, 8)
   const ids = candidates
@@ -70,11 +72,19 @@ export function Hero({ enabled, localScenes, watching, onPlay, onDetails }: Hero
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
   }, [move, count])
+  const withRail = (banner: ReactNode) => (
+    <div style={sceneStyle(scene)}>
+      {banner}
+      {children}
+    </div>
+  )
   if (!entry || !entry.next)
-    return remote.includes(undefined) ? <div className="library-hero" aria-busy="true" /> : null
+    return withRail(
+      remote.includes(undefined) ? <div className="library-hero" aria-busy="true" /> : null,
+    )
   const { item, next } = entry
   const title = episodeName(next.title)
-  return (
+  return withRail(
     <section
       className="library-hero"
       ref={heroRef}
@@ -113,7 +123,7 @@ export function Hero({ enabled, localScenes, watching, onPlay, onDetails }: Hero
           <img src={frame.src} alt="" draggable={false} />
         </div>
       ))}
-      <div key={item.animeId} className="library-copy" style={sceneStyle(scene)}>
+      <div key={item.animeId} className="library-copy">
         <div className="library-meta">
           {item.airDate && <span>{item.airDate.slice(0, 4)}</span>}
           <span>
@@ -192,6 +202,6 @@ export function Hero({ enabled, localScenes, watching, onPlay, onDetails }: Hero
           </button>
         </>
       )}
-    </section>
+    </section>,
   )
 }

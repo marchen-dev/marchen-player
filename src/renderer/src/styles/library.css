@@ -496,7 +496,7 @@
 .library-track > span {
   display: block;
   height: 100%;
-  background: var(--brand);
+  background: var(--progress-accent, var(--brand));
 }
 .library-art .library-track {
   position: absolute;
@@ -815,6 +815,12 @@
   box-shadow: 0 1px 3px #0002;
   color: var(--library-ink);
   font-weight: 550;
+}
+.library-rail {
+  --progress-accent: var(--play-icon, var(--brand));
+}
+.dark .library-rail {
+  --progress-accent: var(--play-fill, var(--brand));
 }
 .library-episodes {
   display: grid;
