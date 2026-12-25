@@ -197,9 +197,11 @@ export function createJellyfinFamilyProvider(options: {
         ref: item.Id,
         title,
         poster: movie,
+        year: movie ? item.ProductionYear : undefined,
         wide: !movie,
         index: item.Type === 'Episode' ? item.IndexNumber : undefined,
         duration: item.RunTimeTicks ? Math.round(item.RunTimeTicks / 10_000_000) : undefined,
+        format: item.MediaSources?.[0]?.Container?.split(',')[0].trim(),
         size: item.MediaSources?.[0]?.Size,
         image: image(item, 'Primary', 320),
       }

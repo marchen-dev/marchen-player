@@ -28,3 +28,11 @@ export const lastSourceAtom = atomWithStorage<string | null>(
   undefined,
   { getOnInit: true },
 )
+
+/** 仅按可见列组合区分，不随文件夹数量增长。 */
+export const browseWidthsAtom = atomWithStorage<Record<string, number[]>>(
+  getStorageNS('media-source-column-widths'),
+  {},
+  undefined,
+  { getOnInit: true },
+)

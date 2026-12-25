@@ -1,5 +1,7 @@
 import type { BrowseNode, BrowseVideoNode, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { CSSProperties } from 'react'
 import type { WatchState } from './BrowseMenu'
+import type { Column } from './columns'
 import type { BrowseCrumb } from './state'
 import type { BrowseSort, BrowseView } from './view'
 import { providerHistoryKey } from '@marchen/shared/media'
@@ -11,25 +13,22 @@ import {
   DropdownMenuTrigger,
 } from '@renderer/components/ui/dropdownMenu'
 import { segmentedActiveClassName } from '@renderer/components/ui/tabs'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@renderer/components/ui/Tooltip'
 import { db } from '@renderer/database/db'
 import { describeError } from '@renderer/lib/errors'
 import { CONTENT_LANG, t } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
 import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useAtom } from 'jotai'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorCodeOf, useBrowse } from './api'
 import { BrowseMenu } from './BrowseMenu'
-import { browseViewOverridesAtom, mediaSourceLocationsAtom } from './state'
+import { ColumnHeader } from './ColumnHeader'
+import { allColumns, columnTracks, fitColumns, visibleColumns } from './columns'
+import { browseViewOverridesAtom, browseWidthsAtom, mediaSourceLocationsAtom } from './state'
 
 import { formatDuration, formatSize, pickBrowseView, visibleNodes } from './view'
 
@@ -54,9 +53,13 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   const errorCode = errorCodeOf(browse.error)
 
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [sort, setSort] = useState<BrowseSort>('default')
   const setTrail = useCallback(
     (next: BrowseCrumb[]) => {
+      setSearchOpen(false)
       setQuery('')
       setLocations((current) => ({ ...current, [source.id]: next }))
     },
@@ -125,6 +128,46 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   }, [viewKey, ready, query])
   const watch = useWatchStates(source.id, nodes)
 
+  const hasYear = nodes.some((node) => node.type === 'video' && node.year != null)
+  const hasDuration = nodes.some((node) => node.type === 'video' && !!node.duration)
+  const hasType = nodes.some((node) => node.type !== 'video' || !!node.format)
+  const hasSize = nodes.some((node) => node.type === 'video' && node.size != null)
+  const hasProgress = nodes.some((node) => (watch.get(node.ref)?.progress ?? 0) > 0)
+  const descending = sort === 'descending' || sort.endsWith('Descending')
+  const sizeSort = sort === 'sizeAscending' || sort === 'sizeDescending'
+  const hasModified = nodes.some((node) => node.modifiedAt != null)
+  const modifiedSort = sort === 'modifiedAscending' || sort === 'modifiedDescending'
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  const [saved, setSaved] = useAtom(browseWidthsAtom)
+  useLayoutEffect(() => {
+    const el = rootRef.current!
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const available = {
+    name: true,
+    size: hasSize,
+    duration: hasDuration,
+    type: hasType,
+    year: hasYear,
+    modified: hasModified,
+    progress: hasProgress,
+  }
+  const columns = visibleColumns(
+    allColumns.filter((key) => available[key]),
+    width,
+  )
+  const profile = columns.join('-')
+  const widths = fitColumns(columns, width, saved?.[profile])
+  const sorts: BrowseSort[] = ['default', 'ascending', 'descending']
+  if (hasModified || modifiedSort) sorts.push('modifiedDescending', 'modifiedAscending')
+  if (hasSize || sizeSort) sorts.push('sizeAscending', 'sizeDescending')
+  if (hasDuration || sort.startsWith('duration'))
+    sorts.push('durationAscending', 'durationDescending')
+  if (hasYear || sort.startsWith('year')) sorts.push('yearDescending', 'yearAscending')
+  const showHeader = view === 'list' && ready && !source.needsLogin && shown.length > 0
   const enter = (node: BrowseNode, startFromBeginning = false) => {
     // 键盘聚焦或快速滚动后立即打开条目时，scroll 事件可能尚未派发。
     if (!query && viewportRef.current) scrollPositions.set(viewKey, viewportRef.current.scrollTop)
@@ -135,67 +178,135 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
 
   return (
     <div
-      className="mx-auto flex h-full max-w-[100rem] flex-col px-[4%]"
+      ref={rootRef}
+      style={{ '--browse-cols': columnTracks(widths) } as CSSProperties}
+      className="@container flex h-full flex-col px-5"
       onMouseUp={(event) => {
         if (event.button !== 3 || !event.currentTarget.contains(event.target as Node)) return
         event.preventDefault()
         if (trail.length) goUp(trail.length - 1)
       }}
     >
-      <header className="no-drag-region flex shrink-0 items-center justify-between gap-3 border-b py-5">
+      <header className="no-drag-region flex shrink-0 items-center gap-3 py-4">
         <nav
           aria-label={t('browser.breadcrumbLabel')}
-          className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
+          className="flex min-w-0 flex-1 items-center gap-1 text-sm"
         >
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-8 shrink-0 p-0 text-lg"
+            aria-label={t('browser.up')}
+            title={t('browser.up')}
+            disabled={!trail.length}
+            onClick={() => goUp(trail.length - 1)}
+          >
+            <i className="icon-[mingcute--arrow-left-line]" aria-hidden="true" />
+          </Button>
+          <span className="mx-1 h-4 shrink-0 border-l" aria-hidden="true" />
           {picker}
-          <span className="mx-2 h-4 shrink-0 border-l" aria-hidden="true" />
-          <Crumb root label={t('browser.root')} current={!trail.length} onClick={() => goUp(0)} />
-          {trail.length > 3 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" aria-label={t('browser.breadcrumbLabel')}>
-                  <i className="icon-[mingcute--more-3-line] text-base" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="max-h-72 max-w-72 overflow-y-auto">
-                {trail.slice(0, -2).map((crumb, index) => (
-                  <DropdownMenuItem key={crumb.ref} onSelect={() => goUp(index + 1)}>
-                    <span className="truncate" lang={CONTENT_LANG}>
-                      {crumb.title}
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {trail.map((crumb, index) =>
-            trail.length > 3 && index < trail.length - 2 ? null : (
-              <span key={crumb.ref} className="flex min-w-0 items-center gap-1">
+          <div
+            className={cn('flex min-w-0 flex-1 items-center gap-1', searchOpen && 'max-lg:hidden')}
+          >
+            <Separator />
+            <button
+              type="button"
+              aria-current={!trail.length ? 'location' : undefined}
+              className={cn(
+                'shrink-0 rounded-md px-1 py-1',
+                trail.length && 'text-muted-foreground hover:text-foreground',
+              )}
+              onClick={() => goUp(0)}
+            >
+              {t('browser.root')}
+            </button>
+            {trail.length > 1 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="size-7 shrink-0 p-0"
+                    aria-label={t('browser.breadcrumbLabel')}
+                  >
+                    <i className="icon-[mingcute--more-3-line] text-base" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="max-h-72 max-w-72 overflow-y-auto">
+                  {trail.slice(0, -1).map((crumb, index) => (
+                    <DropdownMenuItem key={crumb.ref} onSelect={() => goUp(index + 1)}>
+                      <span className="truncate" title={crumb.title} lang={CONTENT_LANG}>
+                        {crumb.title}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {trail.length > 0 && (
+              <>
                 <Separator />
-                <Crumb
-                  label={crumb.title}
-                  current={index === trail.length - 1}
-                  onClick={() => goUp(index + 1)}
-                />
-              </span>
-            ),
-          )}
+                <span
+                  aria-current="location"
+                  className="text-foreground truncate px-1"
+                  lang={CONTENT_LANG}
+                  title={trail.at(-1)?.title}
+                >
+                  {trail.at(-1)?.title}
+                </span>
+              </>
+            )}
+          </div>
         </nav>
-        <div className="flex shrink-0 items-center gap-1">
-          <label className="bg-muted text-muted-foreground focus-field flex h-9 w-40 items-center gap-2 rounded-lg px-3">
+        <div className="text-foreground/75 flex shrink-0 items-center gap-1 [&_button]:p-0 [&_button]:text-lg [&>button]:size-8">
+          <label
+            className={cn(
+              'bg-muted text-muted-foreground focus-field mr-1 flex h-8 w-44 items-center gap-2 rounded-lg px-2.5 xl:w-52',
+              !searchOpen && 'max-lg:hidden',
+            )}
+          >
             <i className="icon-[mingcute--search-line] shrink-0" />
             <input
+              ref={inputRef}
               type="search"
               aria-label={t('browser.search')}
               placeholder={t('browser.search')}
               className="text-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              onBlur={() => {
+                if (!query) setSearchOpen(false)
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                event.currentTarget.blur()
+                setQuery('')
+                setSearchOpen(false)
+                requestAnimationFrame(() => searchButtonRef.current?.focus())
+              }}
             />
           </label>
+          {!searchOpen && (
+            <button
+              ref={searchButtonRef}
+              type="button"
+              className="hover:bg-accent inline-flex items-center justify-center rounded-md lg:hidden"
+              title={t('browser.search')}
+              aria-label={t('browser.search')}
+              onClick={() => {
+                setSearchOpen(true)
+                requestAnimationFrame(() => inputRef.current?.focus())
+              }}
+            >
+              <i className="icon-[mingcute--search-line]" aria-hidden="true" />
+            </button>
+          )}
           <Button
             size="sm"
             variant="ghost"
+            title={t('browser.refresh')}
             aria-label={t('browser.refresh')}
             disabled={browse.isFetching || source.needsLogin}
             onClick={() => {
@@ -211,40 +322,25 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
               aria-hidden="true"
             />
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={t('overview.manage')}
-            title={t('overview.manage')}
-            onClick={onManage}
-          >
-            <i className="icon-[mingcute--more-3-line] text-lg" />
-          </Button>
-        </div>
-      </header>
-      <div className="no-drag-region flex shrink-0 items-center gap-3 py-4">
-        <DirectoryTitle key={viewKey} title={trail.at(-1)?.title ?? source.name} />
-        {ready && (
-          <span className="text-muted-foreground shrink-0 text-xs">
-            {t('overview.status.items', { count: shown.length })}
-          </span>
-        )}
-        <div className="ml-auto flex shrink-0 items-center gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                title={t(`browser.sort.${sort}`)}
+                aria-label={t(`browser.sort.${sort}`)}
+              >
                 <i
                   className={
-                    sort === 'descending'
+                    descending
                       ? 'icon-[mingcute--sort-descending-line]'
                       : 'icon-[mingcute--sort-ascending-line]'
                   }
                 />
-                {t(`browser.sort.${sort}`)}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {(['default', 'ascending', 'descending'] as const).map((value) => (
+              {sorts.map((value) => (
                 <DropdownMenuItem key={value} onSelect={() => setSort(value)}>
                   {t(`browser.sort.${value}`)}
                   {sort === value && <i className="icon-[mingcute--check-line] ml-auto" />}
@@ -252,7 +348,7 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="bg-muted flex rounded-xl p-1">
+          <div className="bg-muted mx-1 flex gap-0.5 rounded-lg p-0.5">
             {(['grid', 'list'] as const).map((value) => (
               <Button
                 key={value}
@@ -260,7 +356,11 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
                 variant="ghost"
                 aria-label={value === 'grid' ? t('browser.viewGrid') : t('browser.viewList')}
                 aria-pressed={view === value}
-                className={view === value ? segmentedActiveClassName : undefined}
+                title={value === 'grid' ? t('browser.viewGrid') : t('browser.viewList')}
+                className={cn(
+                  'text-muted-foreground h-7 w-8',
+                  view === value && segmentedActiveClassName,
+                )}
                 onClick={() => {
                   captureFeatureUsed('media_source', 'switch_view', value)
                   setOverrides((current) => ({ ...current, [viewKey]: value }))
@@ -277,21 +377,46 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
               </Button>
             ))}
           </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('overview.manage')}
+                title={t('overview.manage')}
+              >
+                <i className="icon-[mingcute--more-3-line] text-lg" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onManage}>{t('overview.manage')}</DropdownMenuItem>
+              {showHeader && (
+                <DropdownMenuItem onSelect={() => setSaved({})}>
+                  {t('browser.resetWidths')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </div>
-
+      </header>
+      {showHeader && (
+        <ColumnHeader
+          key={profile}
+          columns={columns}
+          widths={widths}
+          root={rootRef}
+          sort={sort}
+          setSort={setSort}
+          save={(next) => setSaved((prev) => ({ ...prev, [profile]: next }))}
+        />
+      )}
       <div
         key={viewKey}
         ref={viewportRef}
         onScroll={(event) => {
           if (ready && !query) scrollPositions.set(viewKey, event.currentTarget.scrollTop)
         }}
-        className={cn(
-          '[&::-webkit-scrollbar-thumb]:bg-foreground/20 [&::-webkit-scrollbar-thumb:hover]:bg-foreground/35 min-h-0 [scrollbar-gutter:stable] overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full',
-          view === 'list' && ready && !source.needsLogin && shown.length > 0
-            ? 'mb-6 rounded-2xl border [&::-webkit-scrollbar-track]:my-3'
-            : '-mr-4 flex-1 pr-3 pb-8',
-        )}
+        className="[&::-webkit-scrollbar-thumb]:bg-foreground/20 [&::-webkit-scrollbar-thumb:hover]:bg-foreground/35 -mr-5 min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto pr-4 pb-2 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full"
       >
         {source.needsLogin || errorCode === 'auth_failed' ? (
           <StatusPanel
@@ -345,12 +470,23 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
               view === 'grid' ? (
                 <BrowseGrid nodes={shown} watch={watch} onOpen={enter} activeRef={activeRef} />
               ) : (
-                <BrowseList nodes={shown} watch={watch} onOpen={enter} activeRef={activeRef} />
+                <BrowseList
+                  columns={columns}
+                  nodes={shown}
+                  watch={watch}
+                  onOpen={enter}
+                  activeRef={activeRef}
+                />
               )
             }
           </BrowseMenu>
         )}
       </div>
+      {ready && !source.needsLogin && (
+        <footer className="text-muted-foreground shrink-0 border-t px-3 py-3 text-xs">
+          {t('overview.status.items', { count: shown.length })}
+        </footer>
+      )}
     </div>
   )
 }
@@ -439,77 +575,125 @@ export function BrowseGrid({ nodes, watch, onOpen, activeRef }: BrowseItemsProps
   )
 }
 
-export function BrowseList({ nodes, watch, onOpen, activeRef }: BrowseItemsProps) {
+export function BrowseList({
+  nodes,
+  watch,
+  onOpen,
+  activeRef,
+  columns,
+}: BrowseItemsProps & { columns: Column[] }) {
   return (
     <>
       {nodes.map((node, index) => {
         const state = watch.get(node.ref)
         const video = node.type === 'video'
+        const typeLabel =
+          node.type === 'video'
+            ? node.format?.toUpperCase() || t('mediaSources:browser.type.video')
+            : describe(node) || t('mediaSources:browser.type.folder')
+        const values = {
+          size: video && node.size != null ? formatSize(node.size) : null,
+          duration: video && node.duration ? formatDuration(node.duration) : null,
+          type: typeLabel,
+          year: video ? node.year : null,
+          modified:
+            node.modifiedAt != null ? dayjs(node.modifiedAt).format('YYYY/MM/DD HH:mm') : null,
+        }
+        const started = state && state.progress > 0
         return (
           <button
             key={node.ref}
             data-browse-index={index}
             data-active={node.ref === activeRef || undefined}
             type="button"
-            className="hover:bg-accent/60 data-active:bg-accent/60 flex w-full items-center gap-4 border-b px-4 py-3 text-left transition-colors last:border-0"
+            className="even:bg-muted/60 hover:bg-foreground/[0.07] dark:hover:bg-foreground/10 data-active:bg-primary/10 focus-visible:bg-primary/10 relative grid h-[52px] w-full grid-cols-[var(--browse-preview,var(--browse-cols))] items-center rounded-lg text-left transition-colors focus-visible:-outline-offset-2"
             onClick={() => onOpen(node)}
           >
-            {node.image ? (
-              <div
-                className={cn(
-                  'bg-muted relative shrink-0 overflow-hidden rounded-lg',
-                  node.wide ? 'aspect-video w-28' : 'aspect-[2/3] w-12',
-                )}
-              >
-                <NodeImage node={node} />
-              </div>
-            ) : (
-              <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
-                <i
-                  className={cn(
-                    video ? 'icon-[mingcute--video-line]' : 'icon-[mingcute--folder-line]',
-                    'text-muted-foreground text-lg',
-                  )}
-                  aria-hidden="true"
-                />
-              </span>
-            )}
-            <span className="min-w-0 flex-1">
-              <span
-                className="block truncate text-sm font-medium"
-                lang={CONTENT_LANG}
-                title={node.title}
-              >
-                {node.type === 'video' && node.index !== undefined && (
-                  <span className="text-muted-foreground mr-2 tabular-nums">
-                    {String(node.index).padStart(2, '0')}
+            {columns.map((id) => {
+              if (id === 'name')
+                return (
+                  <span key={id} className="min-w-0 overflow-hidden px-3 text-left">
+                    <span data-measure className="flex items-center gap-3">
+                      {node.image ? (
+                        <div
+                          className={cn(
+                            'bg-muted relative shrink-0 overflow-hidden rounded-lg',
+                            node.wide ? 'aspect-video h-9' : 'aspect-[2/3] h-9 rounded-sm',
+                          )}
+                        >
+                          <NodeImage node={node} />
+                        </div>
+                      ) : (
+                        <span
+                          className="text-muted-foreground flex size-8 shrink-0 items-center justify-center"
+                          aria-hidden="true"
+                        >
+                          {video ? (
+                            <span className="flex size-5 items-center justify-center rounded-full border-2 border-current">
+                              <i className="icon-[mingcute--play-fill] ml-px text-xs" />
+                            </span>
+                          ) : (
+                            <i className="icon-[mingcute--folder-line] text-2xl" />
+                          )}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span
+                          className="block truncate text-sm"
+                          lang={CONTENT_LANG}
+                          title={node.title}
+                        >
+                          {node.type === 'video' && node.index !== undefined && (
+                            <span className="text-muted-foreground mr-2 tabular-nums">
+                              {String(node.index).padStart(2, '0')}
+                            </span>
+                          )}
+                          {node.title}
+                        </span>
+                      </span>
+                      {!video && (
+                        <i
+                          className="icon-[mingcute--right-line] text-muted-foreground ml-auto shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
                   </span>
-                )}
-                {node.title}
-              </span>
-              {describe(node) && (
-                <span className="text-muted-foreground mt-0.5 block truncate text-xs">
-                  {describe(node)}
+                )
+              if (id === 'progress')
+                return (
+                  <span key={id} className="flex justify-center px-2">
+                    {state?.done ? (
+                      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                        <i
+                          className="icon-[mingcute--check-circle-fill] text-base text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        {t('mediaSources:browser.watched')}
+                      </span>
+                    ) : (
+                      started && (
+                        <span className="text-brand-text flex w-full items-center justify-center gap-2 text-xs tabular-nums">
+                          <span className="w-16 max-w-24 flex-1">
+                            <ProgressBar ratio={state.ratio} />
+                          </span>
+                          {Math.round(state.ratio * 100)}%
+                        </span>
+                      )
+                    )}
+                  </span>
+                )
+              return (
+                <span
+                  key={id}
+                  className="text-muted-foreground truncate px-2 text-center text-[13px] tabular-nums"
+                >
+                  <span data-measure className="inline-block">
+                    {values[id]}
+                  </span>
                 </span>
-              )}
-              {state && !state.done && (
-                <span className="mt-1.5 block w-40">
-                  <ProgressBar ratio={state.ratio} />
-                </span>
-              )}
-            </span>
-            {state?.done && (
-              <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
-                <i className="icon-[mingcute--check-circle-line]" aria-hidden="true" />
-                {t('mediaSources:browser.watched')}
-              </span>
-            )}
-            {!video && (
-              <i
-                className="icon-[mingcute--right-line] text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-            )}
+              )
+            })}
           </button>
         )
       })}
@@ -568,7 +752,7 @@ function ProgressBar({ ratio, overlay }: { ratio: number; overlay?: boolean }) {
     <span
       className={cn(
         'block h-1 overflow-hidden rounded-full',
-        overlay ? 'absolute inset-x-2 bottom-2 bg-black/40' : 'bg-muted',
+        overlay ? 'absolute inset-x-2 bottom-2 bg-black/40' : 'bg-primary/15',
       )}
       role="progressbar"
       aria-label={t('mediaSources:browser.progressLabel')}
@@ -578,65 +762,6 @@ function ProgressBar({ ratio, overlay }: { ratio: number; overlay?: boolean }) {
     >
       <span className="bg-primary block h-full" style={{ width: `${Math.round(ratio * 100)}%` }} />
     </span>
-  )
-}
-
-function DirectoryTitle({ title }: { title: string }) {
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const [open, setOpen] = useState(false)
-  return (
-    <TooltipProvider delayDuration={300}>
-      <Tooltip
-        open={open}
-        onOpenChange={(next) => {
-          const el = titleRef.current
-          setOpen(next && !!el && el.scrollWidth > el.clientWidth)
-        }}
-      >
-        <TooltipTrigger asChild>
-          <h1 ref={titleRef} lang={CONTENT_LANG} className="min-w-0 truncate text-xl font-semibold">
-            {title}
-          </h1>
-        </TooltipTrigger>
-        <TooltipContent
-          side="bottom"
-          align="start"
-          lang={CONTENT_LANG}
-          className="max-w-[min(32rem,80vw)] leading-5 wrap-anywhere"
-        >
-          {title}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
-function Crumb({
-  root = false,
-  label,
-  current,
-  onClick,
-}: {
-  label: string
-  root?: boolean
-  current?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-current={current ? 'location' : undefined}
-      className={cn(
-        'max-w-48 min-w-0 truncate rounded-md px-1.5 py-1 transition-colors',
-        root && 'shrink-0',
-        current ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground',
-      )}
-      lang={root ? undefined : CONTENT_LANG}
-      title={label}
-      onClick={onClick}
-    >
-      {label}
-    </button>
   )
 }
 

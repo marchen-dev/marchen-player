@@ -97,6 +97,30 @@ describe('webDAV provider', () => {
     }
   })
 
+  it('目录请求同时取得文件和文件夹修改时间，忽略无效时间与失败的属性', async () => {
+    const date = 'Sat, 22 Aug 2026 18:11:30 GMT'
+    const listing = nginx.replaceAll(
+      '</D:response>',
+      `
+      <D:propstat><D:prop><D:getlastmodified>${date}</D:getlastmodified></D:prop>
+        <D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+      <D:propstat><D:prop><D:getlastmodified/></D:prop>
+        <D:status>HTTP/1.1 404 Not Found</D:status></D:propstat></D:response>`,
+    )
+    const server = davServer(listing)
+    vi.stubGlobal('fetch', server)
+    try {
+      const { nodes } = await createWebdavProvider(root.href, 'me', 'secret').browse('/番剧')
+      expect(server).toHaveBeenCalledTimes(1)
+      expect(server.mock.calls[0][1]?.body).toContain('getlastmodified')
+      expect(nodes[0]).toMatchObject({ type: 'folder', modifiedAt: Date.parse(date) })
+      expect(nodes[1]).toMatchObject({ format: 'mkv', size: 1024, modifiedAt: Date.parse(date) })
+      expect(parseMultistatus(listing.replace(date, 'invalid'), root)[0].modifiedAt).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('同目录连播与前缀匹配的外挂字幕', async () => {
     vi.stubGlobal(
       'fetch',

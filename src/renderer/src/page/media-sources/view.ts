@@ -39,7 +39,18 @@ export function formatSize(bytes: number) {
   return `${value >= 100 || unit === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`
 }
 
-export type BrowseSort = 'default' | 'ascending' | 'descending'
+export type BrowseSort =
+  | 'default'
+  | 'ascending'
+  | 'descending'
+  | 'yearAscending'
+  | 'yearDescending'
+  | 'durationAscending'
+  | 'durationDescending'
+  | 'sizeAscending'
+  | 'sizeDescending'
+  | 'modifiedAscending'
+  | 'modifiedDescending'
 
 export function visibleNodes(
   nodes: readonly BrowseNode[],
@@ -50,6 +61,23 @@ export function visibleNodes(
   const term = query.trim().toLowerCase()
   const matches = term ? nodes.filter((node) => node.title.toLowerCase().includes(term)) : nodes
   if (sort === 'default') return matches
+  if (sort !== 'ascending' && sort !== 'descending') {
+    const value = (node: BrowseNode) => {
+      if (sort.startsWith('modified')) return node.modifiedAt
+      if (node.type !== 'video') return undefined
+      if (sort.startsWith('year')) return node.year
+      if (sort.startsWith('duration')) return node.duration
+      return node.size
+    }
+    const ascending = sort.endsWith('Ascending')
+    return [...matches].sort((a, b) => {
+      const left = value(a)
+      const right = value(b)
+      // 缺少属性的条目在两个方向都稳定排在末尾。
+      if (left == null || right == null) return Number(left == null) - Number(right == null)
+      return ascending ? left - right : right - left
+    })
+  }
   const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' })
   return [...matches].sort(
     (a, b) => (sort === 'ascending' ? 1 : -1) * collator.compare(a.title, b.title),

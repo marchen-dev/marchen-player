@@ -97,6 +97,8 @@ const children: Record<string, unknown[]> = {
       Name: '铃芽之旅',
       Type: 'Movie',
       ImageTags: { Primary: 'pm' },
+      ProductionYear: 2022,
+      MediaSources: [{ Container: 'mp4' }],
       RunTimeTicks: 72_000_000_000,
     },
   ],
@@ -114,6 +116,7 @@ const children: Record<string, unknown[]> = {
       IndexNumber: 2,
       ParentIndexNumber: 1,
       RunTimeTicks: 14_400_000_000,
+      MediaSources: [{ Container: 'mkv' }],
       ImageTags: { Primary: 'e2' },
     },
   ],
@@ -196,7 +199,13 @@ describe.each(['jellyfin', 'emby'] as const)('%s provider', (family) => {
       expect(tv.nodes[0]).toMatchObject({ type: 'series', ref: 'series-1', year: 2023 })
       const series = await p.browse('series-1')
       expect(series.nodes.map((node) => node.ref)).toEqual(['ep-2', 'ep-10'])
-      expect(series.nodes[0]).toMatchObject({ type: 'video', index: 2, duration: 1440, wide: true })
+      expect(series.nodes[0]).toMatchObject({
+        type: 'video',
+        index: 2,
+        duration: 1440,
+        wide: true,
+        format: 'mkv',
+      })
     } finally {
       vi.unstubAllGlobals()
     }
@@ -213,6 +222,8 @@ describe.each(['jellyfin', 'emby'] as const)('%s provider', (family) => {
       expect((await p.browse('lib-movie')).nodes[0]).toMatchObject({
         type: 'video',
         poster: true,
+        year: 2022,
+        format: 'mp4',
         duration: 7200,
       })
     } finally {

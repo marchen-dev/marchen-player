@@ -57,7 +57,7 @@ export function SourcePicker({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="max-w-44 shrink-0 gap-2" title={source.name}>
-          <i className={cn(KIND_ICON[source.kind], 'shrink-0 text-base')} />
+          <i className={cn(KIND_ICON[source.kind], 'shrink-0 text-lg')} />
           <span lang={CONTENT_LANG} className="truncate font-semibold">
             {source.name}
           </span>

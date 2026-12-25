@@ -20,7 +20,7 @@ import {
 const SUBTITLE_FORMATS: ProviderSubtitleFormat[] = ['ass', 'ssa', 'srt', 'vtt']
 
 const PROPFIND_BODY = `<?xml version="1.0" encoding="utf-8"?>
-<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>`
+<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>`
 
 export interface WebdavEntry {
   /** 相对根地址的解码路径，以 / 开头；目录不带结尾斜杠 */
@@ -28,6 +28,7 @@ export interface WebdavEntry {
   name: string
   directory: boolean
   size?: number
+  modifiedAt?: number
 }
 
 const parser = new XMLParser({
@@ -69,8 +70,12 @@ export function parseMultistatus(xml: string, root: URL): WebdavEntry[] {
     const path = trimSlashes(decodePath(new URL(href, root).pathname))
     if (path !== rootPath && !path.startsWith(`${rootPath}/`)) continue
     const propstats = (response.propstat as Array<Record<string, unknown>> | undefined) ?? []
-    const ok = propstats.find((item) => String(item.status ?? '').includes(' 200')) ?? propstats[0]
-    const prop = (ok?.prop ?? {}) as Record<string, unknown>
+    const prop: Record<string, unknown> = {}
+    for (const item of propstats) {
+      if (String(item.status ?? '').includes(' 200')) Object.assign(prop, item.prop)
+    }
+    const modified =
+      typeof prop.getlastmodified === 'string' ? Date.parse(prop.getlastmodified) : NaN
     const resourcetype = prop.resourcetype
     const directory =
       typeof resourcetype === 'object' && resourcetype !== null && 'collection' in resourcetype
@@ -79,6 +84,7 @@ export function parseMultistatus(xml: string, root: URL): WebdavEntry[] {
     entries.push({
       ref,
       name: ref === '/' ? '' : ref.split('/').pop()!,
+      modifiedAt: Number.isFinite(modified) ? modified : undefined,
       directory: directory || ref === '/',
       size: Number.isSafeInteger(length) && length >= 0 ? length : undefined,
     })
@@ -136,10 +142,12 @@ export function createWebdavProvider(
       .filter((entry, index, all) => all.findIndex((item) => item.ref === entry.ref) === index)
   }
 
-  const toNode = (entry: WebdavEntry): BrowseNode =>
-    entry.directory
-      ? { type: 'folder', ref: entry.ref, title: entry.name }
-      : { type: 'video', ref: entry.ref, title: entry.name, size: entry.size }
+  const toNode = (entry: WebdavEntry): BrowseNode => {
+    const base = { ref: entry.ref, title: entry.name, modifiedAt: entry.modifiedAt }
+    return entry.directory
+      ? { ...base, type: 'folder' }
+      : { ...base, type: 'video', size: entry.size, format: extension(entry.name) }
+  }
 
   async function subtitleEntries(itemRef: string) {
     const name = itemRef.split('/').pop() ?? ''

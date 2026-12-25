@@ -85,6 +85,8 @@ export interface MediaSourceInput {
 export type BrowseContainerType = 'collection' | 'series' | 'season' | 'folder'
 
 interface BrowseNodeBase {
+  /** 服务端的最后修改时间，Unix 毫秒 */
+  modifiedAt?: number
   /** 在所属来源内唯一、可再次传给 browse / 播放的引用；WebDAV 是路径，Jellyfin/Emby 是 ItemId。 */
   ref: string
   title: string
@@ -101,6 +103,10 @@ export interface BrowseContainerNode extends BrowseNodeBase {
 
 export interface BrowseVideoNode extends BrowseNodeBase {
   type: 'video'
+  /** 文件扩展名或服务端提供的容器格式 */
+  format?: string
+  /** 电影上映年份 */
+  year?: number
   /** 秒 */
   duration?: number
   size?: number
