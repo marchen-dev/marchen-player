@@ -31,6 +31,8 @@ export const CRITICAL_TELEMETRY_EVENTS = new Set<TelemetryEventName>([
   'playback_failed',
   'subtitle_failed',
   'subtitle_bitmap_session',
+  'subtitle_remote_text_session',
+  'audio_downmix_session',
 ])
 
 export interface OutboxItem {

@@ -150,6 +150,25 @@ describe('playback telemetry observer', () => {
 })
 
 describe('seek 回执与首帧去重', () => {
+  it('跳转记录发起时的来源、距离和缓冲范围，结束位置不覆盖起点', () => {
+    const { observer, events } = harness()
+    observer.beginPrepare(1, 'native')
+    observer.observe(playing(40))
+    for (const targetTime of [10, 20]) {
+      observer.observe(
+        { status: 'seeking', source, duration: 120, targetTime, resumeAfterSeek: true, rate: 1 },
+        'webdav',
+        [[10, 20]],
+      )
+      observer.observe(playing(targetTime))
+    }
+    expect(
+      events.filter((e) => e.name === 'playback_seek_completed').map((e) => e.properties),
+    ).toMatchObject([
+      { source_type: 'webdav', seek_distance_s: 30, target_buffered: true },
+      { source_type: 'webdav', seek_distance_s: 10, target_buffered: false },
+    ])
+  })
   it('连续跳转分别记录旧目标取消和最新目标完成，不重复上报', () => {
     const { observer, events, tick } = harness()
     observer.beginPrepare(1, 'compat')

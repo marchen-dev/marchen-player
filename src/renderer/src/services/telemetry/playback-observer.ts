@@ -40,7 +40,13 @@ export class PlaybackTelemetryObserver {
   readonly playbackSessionId: string
 
   #attempt?: Attempt
-  #seek?: { target: number; startedAt: number }
+  #seek?: {
+    target: number
+    startedAt: number
+    distance?: number
+    buffered?: boolean
+    source?: TelemetryEventMap['playback_seek_completed']['source_type']
+  }
   #startedAt: number
   #firstFrameSent = false
   #failedAttemptId?: string
@@ -188,7 +194,11 @@ export class PlaybackTelemetryObserver {
       )
   }
 
-  observe(state: PlaybackState) {
+  observe(
+    state: PlaybackState,
+    source?: TelemetryEventMap['playback_seek_completed']['source_type'],
+    buffered?: ReadonlyArray<readonly [number, number]>,
+  ) {
     if (this.#ended) return
     const at = this.now()
     if ('currentTime' in state) this.#currentTime = state.currentTime
@@ -199,7 +209,18 @@ export class PlaybackTelemetryObserver {
     if (state.status === 'seeking' && (!this.#seek || state.targetTime !== this.#seek.target)) {
       this.#finishSeek('cancelled')
       this.#lastSeekTarget = state.targetTime
-      this.#seek = { target: state.targetTime, startedAt: at }
+      this.#seek = {
+        target: state.targetTime,
+        startedAt: at,
+        source,
+        distance:
+          this.#currentTime === undefined
+            ? undefined
+            : Math.abs(state.targetTime - this.#currentTime),
+        buffered: buffered?.some(
+          ([start, end]) => start <= state.targetTime && state.targetTime < end,
+        ),
+      }
       this.sink.breadcrumb('seek', {
         operation_id: this.operationId,
         target_time: state.targetTime,
@@ -280,6 +301,9 @@ export class PlaybackTelemetryObserver {
       attempt_id: this.#attempt?.id,
       engine: this.#attempt?.engine,
       target_time: seek.target,
+      source_type: seek.source,
+      seek_distance_s: seek.distance,
+      target_buffered: seek.buffered,
       duration_ms: Math.max(0, this.now() - seek.startedAt),
       result,
     })

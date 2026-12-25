@@ -298,6 +298,9 @@ export interface TelemetryEventMap {
     attempt_id?: string
     engine?: 'native' | 'compat'
     target_time: number
+    seek_distance_s?: number
+    source_type?: MediaSourceKind | 'remote-url' | 'electron-file' | 'web-file' | 'sample'
+    target_buffered?: boolean
     duration_ms: number
     result: 'success' | 'failed' | 'cancelled'
   }
@@ -325,6 +328,23 @@ export interface TelemetryEventMap {
     linear_memory_peak_bytes?: number
     video_queue_peak?: number
     audio_ahead_peak_s?: number
+  }
+  subtitle_remote_text_session: {
+    source_type: 'webdav' | 'remote-url'
+    codec: UnsupportedSubtitleCodec
+    first_cue_ms?: number
+    read_bytes: number
+    range_retries: number
+    window_retries: number
+    interruptions: number
+    recoveries: number
+    cue_count: number
+  }
+  audio_downmix_session: {
+    codec: string
+    input_channels: number
+    sample_frames: number
+    limited_frames: number
   }
   subtitle_failed: {
     stage: SubtitleFailureStage

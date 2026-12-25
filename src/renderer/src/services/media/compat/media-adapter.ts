@@ -11,6 +11,7 @@ import type { CompatReply, CompatSource } from './protocol'
 import type { VideoFramePresenter } from './video-frame-presenter'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
 import { SINGLE_THREAD_FALLBACK } from '@renderer/services/player-runtime/playback-info'
+import { telemetry } from '@renderer/services/telemetry/client'
 import { Subject } from 'rxjs'
 import { requireAudioData } from '../../player-runtime/audio-probe'
 import { closeAudioStretch, createAudioStretch } from './audio-stretch'
@@ -55,6 +56,10 @@ export class CompatMediaAdapter implements MediaPort {
   private nextAudio?: AudioReply
   private audioBusy = false
   private audioTracks: MediaAudioTrack[] = []
+  private readonly downmixStats = new Map<
+    number,
+    { sample_frames: number; limited_frames: number }
+  >()
   private selectedAudioTrackId?: number
   private requestedAudioTrackId?: number
   private audioSelection = 0
@@ -604,6 +609,16 @@ export class CompatMediaAdapter implements MediaPort {
         }
         this.nodes.add(node)
         node.start(Math.max(this.context.currentTime, at + offset / this.snapshot.rate), offset)
+        if (reply.limitedFrames !== undefined && this.selectedAudioTrackId !== undefined) {
+          const id = this.selectedAudioTrackId
+          let stats = this.downmixStats.get(id)
+          if (!stats) {
+            stats = { sample_frames: 0, limited_frames: 0 }
+            this.downmixStats.set(id, stats)
+          }
+          stats.sample_frames += reply.planes[0].length
+          stats.limited_frames += reply.limitedFrames
+        }
         this.audioEnd = reply.timestamp + reply.duration
         this.presentation.audioAheadPeak = Math.max(
           this.presentation.audioAheadPeak ?? 0,
@@ -707,6 +722,16 @@ export class CompatMediaAdapter implements MediaPort {
     this.audioBusy = false
     this.hasAudio = false
     this.startTime = 0
+    for (const [id, stats] of this.downmixStats) {
+      const track = this.audioTracks.find((item) => item.id === id)
+      if (track)
+        telemetry.capture('audio_downmix_session', {
+          codec: track.codec ?? 'unknown',
+          input_channels: track.channels,
+          ...stats,
+        })
+    }
+    this.downmixStats.clear()
     this.audioTracks = []
     this.selectedAudioTrackId = undefined
     this.requestedAudioTrackId = undefined

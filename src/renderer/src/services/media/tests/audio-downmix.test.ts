@@ -37,6 +37,14 @@ describe('按音轨布局识别混缩路径', () => {
 })
 
 describe('兼容内核立体声输出', () => {
+  it('混缩按采样帧统计超阈值次数，同一帧左右同时超限只计一次', () => {
+    const stats = { limitedFrames: 0 }
+    const mix = createStereoDownmix(3, stats)
+    mix([Float32Array.of(1, 0, 0), Float32Array.of(1, 1, 0), Float32Array.of(0, 0, 0)], 48000)
+    expect(stats.limitedFrames).toBe(2)
+    mix(pcm([0, 0, 0]), 48000)
+    expect(stats.limitedFrames).toBe(0)
+  })
   it.each(layouts)('%i 声道中置等量送到左右，左右和环绕不串音，忽略 LFE', (layout) => {
     const directions = {
       3: 'LRC',

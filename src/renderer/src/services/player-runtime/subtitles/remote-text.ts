@@ -61,6 +61,20 @@ export class RemoteTextSession {
   private retryAfter = -Infinity
   private closed = false
   private interrupted = false
+  private firstCueAt?: number
+  private retries = 0
+  private interruptions = 0
+  private recoveries = 0
+
+  get stats() {
+    return {
+      firstCueAt: this.firstCueAt,
+      window_retries: this.retries,
+      interruptions: this.interruptions,
+      recoveries: this.recoveries,
+      cue_count: this.cues.length,
+    }
+  }
   onReadStatus?: (error: unknown | null) => void
   private failure?: (error: unknown) => void
 
@@ -124,6 +138,7 @@ export class RemoteTextSession {
       throw new SubtitleError('too_large', '远程字幕事件过多')
     this.cues.push(...cues)
     this.writer?.(cues)
+    this.firstCueAt ??= performance.now()
   }
 
   private async load(time: number, signal: AbortSignal) {
@@ -144,7 +159,10 @@ export class RemoteTextSession {
         } catch (error) {
           if (signal.aborted || this.closed) return
           if (writeFailure) throw writeFailure
-          if (!this.interrupted) this.onReadStatus?.(error)
+          if (!this.interrupted) {
+            this.interruptions++
+            this.onReadStatus?.(error)
+          }
           this.interrupted = true
           if (
             attempt >= delays.length ||
@@ -156,6 +174,7 @@ export class RemoteTextSession {
           }
           await waitForRetry(delays[attempt], signal)
           signal.throwIfAborted()
+          this.retries++
           continue
         }
         this.append(remaining)
@@ -165,6 +184,7 @@ export class RemoteTextSession {
       }
     }
     if (this.interrupted) {
+      this.recoveries++
       this.interrupted = false
       this.onReadStatus?.(null)
     }

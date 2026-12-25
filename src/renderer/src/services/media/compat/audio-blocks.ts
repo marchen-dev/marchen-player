@@ -13,7 +13,8 @@ export async function* audioBlocks(
   let sampleRate = 0
   let frames = 0
   // 新播放、切轨和跳转都会创建新的迭代器。只给手动混缩的开头做一次 5 ms 淡入。
-  const downmix = createStereoDownmix(layout)
+  const stats = { limitedFrames: 0 }
+  const downmix = createStereoDownmix(layout, stats)
   let fadedFrames = 0
   function flush() {
     const input = planes.map((plane) => plane.subarray(0, frames))
@@ -31,6 +32,7 @@ export async function* audioBlocks(
       sampleRate,
       duration: frames / sampleRate,
       planes: output,
+      limitedFrames: output !== input ? stats.limitedFrames : undefined,
     }
     frames = 0
     return block

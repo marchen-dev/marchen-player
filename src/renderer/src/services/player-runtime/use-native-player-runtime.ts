@@ -144,7 +144,13 @@ export const useNativePlayerRuntime = (
     let buffering = false
     const unsubscribe = runtime.subscribe(() => {
       observer.observePresentation(runtime.presentation)
-      observer.observe(runtime.state)
+      observer.observe(
+        runtime.state,
+        media.source.kind === 'provider-item' ? media.source.provider : media.source.kind,
+        runtime.state.status === 'seeking' && actual === 'native'
+          ? runtime.clock.snapshot().buffered
+          : undefined,
+      )
       const next = runtime.presentation?.buffering ?? false
       if (next !== buffering) {
         buffering = next

@@ -46,6 +46,7 @@ export type CompatReply = { id: number; generation: number } & (
     }
   | {
       type: 'audio'
+      limitedFrames?: number
       planes: Float32Array<ArrayBuffer>[]
       sampleRate: number
       timestamp: number

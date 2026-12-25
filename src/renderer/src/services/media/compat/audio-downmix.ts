@@ -115,7 +115,7 @@ const center = Math.SQRT1_2
 const safe = (value: number) => (Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0)
 
 /** 每个播放迭代器独立维护增益，跨块连续。左右联动以保持声像，不做音量补偿。 */
-export function createStereoDownmix(layout?: DownmixLayout) {
+export function createStereoDownmix(layout?: DownmixLayout, stats?: { limitedFrames: number }) {
   let gain = 1
   let hold = 0
   return (planes: Float32Array<ArrayBuffer>[], sampleRate: number) => {
@@ -123,6 +123,7 @@ export function createStereoDownmix(layout?: DownmixLayout) {
     const frames = planes[0].length
     const left = new Float32Array(frames)
     const right = new Float32Array(frames)
+    let limitedFrames = 0
     const holdFrames = Math.round(sampleRate * 0.02)
     const release = 1 - Math.exp(-1 / (sampleRate * 0.08))
     for (let i = 0; i < frames; i++) {
@@ -151,9 +152,11 @@ export function createStereoDownmix(layout?: DownmixLayout) {
       } else {
         gain = Math.min(limit, gain + (1 - gain) * release)
       }
+      if (amplitude > ceiling) limitedFrames++
       left[i] = l * gain
       right[i] = r * gain
     }
+    if (stats) stats.limitedFrames = limitedFrames
     return [left, right]
   }
 }

@@ -138,6 +138,13 @@ it('第 18 秒预读失败时保留同批事件，恢复后只补缺口，不等
     for (const time of times) session.sync(time, false)
     await vi.advanceTimersByTimeAsync(0)
     expect(starts()).toEqual(times)
+    expect(session.stats).toMatchObject({
+      firstCueAt: expect.any(Number),
+      cue_count: 6,
+      window_retries: 1,
+      interruptions: 1,
+      recoveries: 1,
+    })
     expect(reads).toEqual([1, 6, 10, 15, 18, 18, 21])
     expect(status).toHaveBeenLastCalledWith(null)
   } finally {

@@ -2,7 +2,11 @@ import type { DurableMediaSource } from '@marchen/shared/media'
 import type { ResolvedTextSubtitleTrack, SubtitleTrackDescriptor } from './ports'
 import { SubtitleError } from '@marchen/shared/media'
 import { t } from '@renderer/lib/i18n'
-import { reportSubtitleFailure } from '@renderer/services/telemetry/subtitles'
+import { telemetry } from '@renderer/services/telemetry/client'
+import {
+  reportSubtitleFailure,
+  toUnsupportedSubtitleCodec,
+} from '@renderer/services/telemetry/subtitles'
 import { MatroskaSubtitles } from '../../media/subtitles/matroska'
 import { textSubtitlesToAss } from '../../media/subtitles/text'
 import { IndexedTextWindow } from '../../media/subtitles/text-window'
@@ -62,18 +66,24 @@ async function openReader(source: DurableMediaSource, signal: AbortSignal, timeo
       lifetime.abort()
     }
     try {
+      const stats = { read_bytes: 0, range_retries: 0 }
       let remaining = 8 * 1024 * 1024
       let requests = 160
       const reader = await MatroskaSubtitles.open(
         {
           size: lease.source.size,
-          read: (start, end, caller) =>
-            readRemoteSubtitleRange((attempt) => {
+          read: (start, end, caller) => {
+            let attempts = 0
+            return readRemoteSubtitleRange(async (attempt) => {
               remaining -= end - start
               if (--requests < 0 || remaining < 0)
                 throw new SubtitleError('too_large', '远程字幕读取超出预算')
-              return lease.source.read(start, end, attempt)
-            }, caller ?? lifetime.signal),
+              if (attempts++ > 0) stats.range_retries++
+              const bytes = await lease.source.read(start, end, attempt)
+              stats.read_bytes += bytes.byteLength
+              return bytes
+            }, caller ?? lifetime.signal)
+          },
         },
         opening,
         64 * 1024,
@@ -82,6 +92,7 @@ async function openReader(source: DurableMediaSource, signal: AbortSignal, timeo
       return {
         reader,
         close,
+        stats,
         beginPlayback: () => {
           remaining = 32 * 1024 * 1024
           requests = 12000
@@ -134,7 +145,8 @@ export async function resolveRemoteText(
 ): Promise<ResolvedTextSubtitleTrack> {
   if (!supportsRemoteText(source) || !option.embedded || option.kind === 'bitmap')
     throw new SubtitleError('unsupported_format', '不支持该远程字幕轨')
-  const { reader, close, beginPlayback } = await openReader(source, signal, 10000)
+  const startedAt = performance.now()
+  const { reader, close, beginPlayback, stats } = await openReader(source, signal, 10000)
   try {
     const track = reader.tracks.find((item) => item.number === option.embedded?.number)
     if (
@@ -156,6 +168,7 @@ export async function resolveRemoteText(
       new IndexedTextWindow(reader, track.number, index),
       track.codec,
     )
+    let released = false
     const header =
       track.codec === 'S_TEXT/UTF8'
         ? textSubtitlesToAss([])
@@ -167,9 +180,19 @@ export async function resolveRemoteText(
       url,
       session,
       release: () => {
+        if (released) return
+        released = true
+        const { firstCueAt, ...summary } = session.stats
         session.close()
         URL.revokeObjectURL(url)
         close()
+        telemetry.capture('subtitle_remote_text_session', {
+          ...stats,
+          ...summary,
+          source_type: source.kind === 'provider-item' ? 'webdav' : 'remote-url',
+          codec: toUnsupportedSubtitleCodec(track.codec),
+          first_cue_ms: firstCueAt === undefined ? undefined : Math.round(firstCueAt - startedAt),
+        })
       },
     }
   } catch (error) {
