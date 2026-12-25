@@ -77,6 +77,7 @@ export const SettingModal = () => {
       <Button
         type="button"
         variant="ghost"
+        data-dialog-close=""
         className="app-settings-close"
         aria-label={t('dialog.close')}
         onClick={dismiss}

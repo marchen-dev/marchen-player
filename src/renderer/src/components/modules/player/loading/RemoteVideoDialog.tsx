@@ -68,6 +68,7 @@ export function RemoteVideoDialog() {
       }}
     >
       <DialogContent
+        shakeOnOutsideClick
         container={document.fullscreenElement ?? undefined}
         className="max-w-lg"
         aria-describedby="remote-video-description"

@@ -93,6 +93,7 @@ export const MatchAnimeDialog: FC<MatchAnimeDialogProps> = (props) => {
       }}
     >
       <DialogContent
+        shakeOnOutsideClick
         container={container}
         className="flex max-h-[85vh] flex-col sm:max-w-[725px]"
         onClosed={onClosed}

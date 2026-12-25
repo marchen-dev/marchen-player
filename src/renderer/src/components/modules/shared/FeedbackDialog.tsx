@@ -58,6 +58,7 @@ export const FeedbackDialog = () => {
       }}
     >
       <DialogContent
+        shakeOnOutsideClick
         className="max-w-md"
         onEscapeKeyDown={(event) => sending && event.preventDefault()}
         // 点击遮罩不关闭：表单有输入内容，误触遮罩不应打断填写，只能通过取消 / ✕ / Esc 关闭

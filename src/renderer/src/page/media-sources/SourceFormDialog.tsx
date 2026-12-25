@@ -92,6 +92,7 @@ function SourceForm({
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent
+        shakeOnOutsideClick
         className="max-w-md"
         aria-describedby={relogin ? `${id}-description` : undefined}
         // 填写表单时误点遮罩不关闭，保留 Esc 和显式取消
