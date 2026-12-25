@@ -7,7 +7,7 @@ const failedRequests = new WeakSet<object>()
 export const isApiRequestFailure = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && failedRequests.has(error)
 export type ApiEndpoint =
-  'match' | 'comment' | 'search' | 'bangumi_detail' | 'bangumi_shin' | 'other'
+  'match' | 'comment' | 'search' | 'bangumi_detail' | 'bangumi_shin' | 'tmdb' | 'other'
 export const normalizeApiRouteMode = (value: unknown): ApiRouteMode =>
   value === 'cloudflare' || value === 'edgeone' ? value : 'auto'
 
@@ -103,6 +103,7 @@ export const classifyApiEndpoint = (path: string): ApiEndpoint => {
   if (normalized === 'match') return 'match'
   if (normalized.startsWith('comment/')) return 'comment'
   if (normalized.startsWith('search/')) return 'search'
+  if (normalized.startsWith('tmdb/')) return 'tmdb'
   if (normalized === 'bangumi/shin') return 'bangumi_shin'
   if (normalized.startsWith('bangumi/')) return 'bangumi_detail'
   return 'other'

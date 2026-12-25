@@ -1,6 +1,7 @@
 import type { DesktopUpdateState } from '@marchen/shared/types/update'
 import type { TFunction } from 'i18next'
 import { version } from '@pkg'
+import tmdbLogo from '@renderer/assets/tmdb.svg'
 import { openFeedbackDialog } from '@renderer/atoms/feedback'
 import { desktopUpdateAtom } from '@renderer/atoms/progress'
 import { useAppSettingsValue } from '@renderer/atoms/settings/app'
@@ -178,6 +179,17 @@ export const AboutView = () => {
             </Button>
           ))}
         </div>
+        {!isWeb && (
+          <a
+            className="flex items-center gap-4 px-2 py-3 text-xs text-[var(--settings-muted)]"
+            href="https://www.themoviedb.org"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <img src={tmdbLogo} alt="TMDB" width="82" className="shrink-0" />
+            {t('about.tmdbNotice')}
+          </a>
+        )}
       </SettingsSection>
     </SettingsPage>
   )

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { logDirectory, writeLog } from '@main/lib/diagnostic-log'
 import { fileOpenRequests } from '@main/lib/file-open-requests'
 import { resolveGpuAcceleration } from '@main/lib/gpu-acceleration'
+import { readArtwork } from '@main/lib/library-artwork'
 import { resolvePackageType } from '@main/lib/package-type'
 import {
   acknowledgeUpdateSave,
@@ -189,6 +190,11 @@ export const appGroup = {
     shell.showItemInFolder(target)
   }),
 
+  // 部分 TMDB 节点未返回 CORS 头。只允许读取固定 CDN 的公开缩略图，不携带会话凭据。
+  readArtwork: t.procedure.input<{ src: string }>().action(async ({ context, input }) => {
+    if (getMainWindow()?.webContents !== context.sender) return
+    return readArtwork(context.sender.session, input?.src)
+  }),
   /** 当前窗口 session 的 HTTP 缓存大小（字节），用于设置页数据区展示 */
   getNetworkCacheSize: t.procedure.action(async ({ context }) =>
     context.sender.session.getCacheSize(),

@@ -1,95 +1,105 @@
-import type { DB_Library } from '@renderer/database/schemas/library'
-import type { FC } from 'react'
-import type { LibraryCardActions } from './LibraryCardContextMenu'
-import type { LibrarySource } from './selectors'
+import type { LibraryEntry } from './selectors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
-import { memo } from 'react'
+import { imageUrl, posterSources } from '@renderer/services/library/artwork'
+import { requestArtwork } from '@renderer/services/library/artwork-sync'
+import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-
-import { LibraryCardContextMenu } from './LibraryCardContextMenu'
-import { isCompleted, isWatching } from './selectors'
-import { SourceTag } from './SourceTag'
-
-interface PosterCardProps {
-  item: DB_Library
-  onClick: () => void
-  actions: LibraryCardActions
-  source?: LibrarySource
+import { ArtworkImage } from './ArtworkImage'
+import { PlaybackArtwork } from './PlaybackArtwork'
+import { episodeName } from './selectors'
+export interface CardEvents {
+  onPlay: (entry: LibraryEntry) => void
+  onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
 }
-
-export const PosterCard: FC<PosterCardProps> = memo(({ item, onClick, actions, source }) => {
-  const { t } = useTranslation('library')
-  const watched = item.watchedEpisodeIds.length
-  const completed = isCompleted(item)
-  const watching = isWatching(item)
-  const percent = item.totalEpisodes > 0 ? Math.round((watched / item.totalEpisodes) * 100) : 0
-
-  return (
-    <LibraryCardContextMenu item={item} actions={actions} source={source}>
-      <article className="library-poster-card no-drag-region" onClick={onClick}>
-        <div className="library-poster-art">
-          {item.imageUrl && (
-            <img
-              src={item.imageUrl}
-              alt={item.title}
-              loading="lazy"
-              onError={(e) => {
-                e.currentTarget.dataset.failed = '1'
-              }}
-            />
-          )}
-
-          {item.rating > 0 && (
-            <span className="library-tl-badge library-tl-rating">
-              <StarGlyph /> {item.rating.toFixed(1)}
+export const PosterCard = memo(
+  ({ entry, wide, onPlay, onDetails }: CardEvents & { entry: LibraryEntry; wide: boolean }) => {
+    const { t } = useTranslation('library')
+    const { item, position, next, thumbnail } = entry
+    const cardRef = useRef<HTMLElement>(null)
+    useEffect(() => {
+      const card = cardRef.current
+      if (!card) return
+      let timer: number | undefined
+      const observer = new IntersectionObserver(([visible]) => {
+        window.clearTimeout(timer)
+        if (!visible.isIntersecting) return
+        // 快速滚动时跳过一闪而过的海报，避免补图队列积压。
+        timer = window.setTimeout(() => {
+          observer.disconnect()
+          requestArtwork(item.animeId)
+        }, 150)
+      })
+      observer.observe(card)
+      return () => {
+        window.clearTimeout(timer)
+        observer.disconnect()
+      }
+    }, [item.animeId])
+    const direct = wide && !!next
+    const sources = wide
+      ? [
+          thumbnail,
+          imageUrl(next?.stillPath, 'w300'),
+          imageUrl(item.artwork?.backdropPath, 'w1280'),
+          ...posterSources(item),
+        ]
+      : posterSources(item)
+    const episodeTitle = next && episodeName(next.title)
+    const type =
+      item.totalEpisodes > 1
+        ? t('episodeCount', { count: item.totalEpisodes })
+        : item.typeDescription
+    const label =
+      wide && next && item.totalEpisodes > 1
+        ? episodeTitle
+          ? t('card.episodeTitle', { episode: next.episodeNumber, title: episodeTitle })
+          : t(position ? 'card.episode' : 'card.next', { episode: next.episodeNumber })
+        : item.airDate
+          ? t('card.meta', { year: item.airDate.slice(0, 4), type })
+          : type
+    return (
+      <article
+        ref={cardRef}
+        className="library-card"
+        data-anime={item.animeId}
+        onKeyDown={(event) => {
+          if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+          event.preventDefault()
+          const rect = event.currentTarget.getBoundingClientRect()
+          event.currentTarget.dispatchEvent(
+            new MouseEvent('contextmenu', {
+              bubbles: true,
+              cancelable: true,
+              clientX: rect.left + 12,
+              clientY: rect.top + 12,
+            }),
+          )
+        }}
+      >
+        <button
+          className="library-poster"
+          aria-label={t(direct ? 'card.quick' : 'card.info', { title: item.title })}
+          onClick={(e) => (direct ? onPlay(entry) : onDetails(entry, e.currentTarget))}
+        >
+          {direct ? (
+            <PlaybackArtwork sources={sources} playable position={position} />
+          ) : (
+            <span className="library-art">
+              <i className="icon-[mingcute--movie-line]" />
+              <ArtworkImage sources={sources} />
             </span>
           )}
-          {item.isOnAir && (
-            <span className="library-tr-badge library-tr-onair">
-              <span className="library-live-dot" />
-              {t('card.onAir')}
-            </span>
-          )}
-          {completed && !item.isOnAir && (
-            <span className="library-tr-badge library-tr-done">{t('card.completed')}</span>
-          )}
-
-          {watching && (
-            <div className="library-poster-bottom">
-              <div className="library-poster-bottom-bar">
-                <div style={{ width: `${percent}%` }} />
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="library-poster-text">
-          <p className="library-poster-title" lang={CONTENT_LANG}>
+        </button>
+        <button className="library-name" onClick={(e) => onDetails(entry, e.currentTarget)}>
+          <strong title={item.title} lang={CONTENT_LANG}>
             {item.title}
-          </p>
-          <div className="library-poster-sub">
-            <span className="library-tabular">
-              {watched}/{item.totalEpisodes}
-            </span>
-            {source && (
-              <>
-                <span>·</span>
-                <SourceTag source={source} />
-              </>
-            )}
-          </div>
-        </div>
+          </strong>
+        </button>
+        <small lang={wide && episodeTitle ? CONTENT_LANG : undefined} title={label}>
+          {label}
+        </small>
       </article>
-    </LibraryCardContextMenu>
-  )
-})
-
+    )
+  },
+)
 PosterCard.displayName = 'PosterCard'
-
-function StarGlyph() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-    </svg>
-  )
-}

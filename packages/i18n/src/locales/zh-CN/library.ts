@@ -1,12 +1,36 @@
 /** 影视库（仅桌面端） */
 export default {
   detail: {
-    close: '关闭详情',
+    runtime: '{{hours}} 小时 {{minutes}} 分钟',
+    hours: '{{hours}} 小时',
+    minutes: '{{minutes}} 分钟',
+    filter: '剧集筛选',
+    all: '全部',
+    available: '可播放 {{total}}',
+    range: '选择集数范围',
+    interval: '{{first}}–{{last}}',
+    locate: '定位到第 {{episode}} 话',
+    back: '影视库',
     episodesTitle: '剧集',
-    /** 已看到第几话 / 共几话，两个数字都补成两位 */
-    progress: '第 {{watched}} / {{total}} 话',
+    progress: '已看 {{watched}} / {{total}} 话',
+    asc: '正序',
+    desc: '倒序',
+    show: '更多',
+    hide: '收起',
   },
-  /** 作品的总话数 */
+  shelf: {
+    count_other: '{{count}} 部',
+    prev: '上一组',
+    next: '下一组',
+    title: '我的番剧',
+    all: '全部作品',
+    watching: '继续观看',
+    unstarted: '未看',
+    search: '搜索番剧',
+    added: '最近添加',
+    recent: '最近观看',
+    name: '名称',
+  },
   episodeCount_other: '{{count}} 话',
   empty: {
     title: '影视库为空',
@@ -16,39 +40,39 @@ export default {
   },
   /** 剧集格子的读屏说明 */
   episode: {
+    label: '第 {{episode}} 话 {{title}} · {{status}}',
+    missing: '无资源',
+    unavailable: '暂无可播放文件',
     watched: '已看完',
     watchedPercent: '已观看 {{percent}}%',
     notStarted: '未开始',
   },
   hero: {
-    onAir: 'On Air · 连载中',
-    continueWatching: 'Continue Watching · 继续观看',
-    details: '详情',
-    lastWatched: '上次到 第 {{episode}} 话',
+    prev: '上一部',
+    next: '下一部',
+    remaining_other: '剩余 {{count}} 分钟',
+    onAir: '连载中',
+    continueWatching: '继续观看',
+    details: '查看详情',
+    elapsed: '已播放 {{time}}',
   },
   card: {
-    resume: '续看 · 第 {{episode}} 话',
+    next: '下一话 · 第 {{episode}} 话',
+    meta: '{{year}} · {{type}}',
     episode: '第 {{episode}} 话',
-    play: '播放',
-    upcoming: '即将开始',
+    info: '查看《{{title}}》详情',
+    episodeTitle: '第 {{episode}} 话 · {{title}}',
+    quick: '播放《{{title}}》',
     onAir: '连载中',
-    completed: '已看完',
   },
   menu: {
     play: '播放',
     playEpisode: '播放 · 第 {{episode}} 话',
     details: '查看详情',
     resetProgress: '重置观看进度',
-    markAllWatched: '标记全部已看',
     remove: '从影视库移除…',
   },
-  rail: {
-    continueWatching: '继续观看',
-    all: '所有作品',
-    scrollLeft: '向左滚动',
-    scrollRight: '向右滚动',
-  },
-  /** 作品的文件来源 */
+
   source: {
     local: '本地',
     remote: '远程',
@@ -56,9 +80,10 @@ export default {
   },
   /** 主按钮上的文字 */
   cta: {
+    replay: '重新播放',
     start: '开始观看',
-    continue: '继续观看',
-    continueEpisode: '继续观看 · 第{{episode}}话',
+    continue: '继续播放',
+    continueEpisode: '继续第 {{episode}} 话',
   },
   removeConfirm: '从影视库移除「{{title}}」？播放记录会保留，再次播放时会重新加入。',
 } as const

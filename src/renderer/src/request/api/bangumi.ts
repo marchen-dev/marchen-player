@@ -2,11 +2,11 @@ import type { BangumiDetailResponseModel, BangumiShinResponseModel } from '../mo
 import { Get } from '../ofetch'
 
 function getBangumiDetailById(animeId: number) {
-  return Get<BangumiDetailResponseModel>(`/bangumi/${animeId}`)
+  return Get<BangumiDetailResponseModel>(`/bangumi/${animeId}`, undefined, { silent: true })
 }
 
 function getBangumiShin() {
-  return Get<BangumiShinResponseModel>(`/bangumi/shin`)
+  return Get<BangumiShinResponseModel>('/bangumi/shin', undefined, { silent: true })
 }
 
 export const bangumi = {

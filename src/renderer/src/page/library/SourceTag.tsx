@@ -9,7 +9,7 @@ const SOURCE_ICONS: Record<LibrarySource, string> = {
   mixed: 'icon-[mingcute--cloud-line]',
 }
 
-/** 卡片副标题中的媒体来源标记，区分本地文件与远程 URL 播放 */
+/** 详情页的媒体来源标记，区分本地文件与远程 URL 播放 */
 export const SourceTag: FC<{ source: LibrarySource }> = ({ source }) => {
   const { t } = useTranslation('library')
   return (

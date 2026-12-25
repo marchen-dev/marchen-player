@@ -1,18 +1,9 @@
-import type { FC, PropsWithChildren } from 'react'
-
-/**
- * Library 路由顶级容器。
- *
- * data-page="library" 提供 token scope；data-page-blend="hero" 让 AppHeader
- * 在本路由内透明 + blur，配合 hero 渲染 cinematic 渗入效果。
- */
-export const LibraryShell: FC<PropsWithChildren> = ({ children }) => {
+import type { PropsWithChildren } from 'react'
+export function LibraryShell({ children }: PropsWithChildren) {
+  // 仅标题栏声明拖拽区域。滚动内容上的 no-drag 会在 Electron 中抵消标题栏拖拽。
   return (
-    <div data-page="library" data-page-blend="hero" className="library-shell">
-      <main className="library-main">
-        {children}
-        <div className="library-bottom-spacer" />
-      </main>
+    <div data-page="library" className="library-shell">
+      {children}
     </div>
   )
 }

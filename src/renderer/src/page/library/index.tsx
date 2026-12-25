@@ -1,112 +1,170 @@
 import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
+import type { Scene } from '@renderer/services/library/scenes'
 import type { LibraryCardActions } from './LibraryCardContextMenu'
-import type { LibrarySource } from './selectors'
+import type { EpisodeProgress, LibraryEntry, LibrarySource, Section } from './selectors'
 import { isRemoteKind } from '@marchen/shared/media'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { useToast } from '@renderer/components/ui/toast'
 import { db } from '@renderer/database/db'
-import {
-  markAllEpisodesWatched,
-  removeLibraryEntry,
-  resetLibraryProgress,
-} from '@renderer/database/lib/library-writer'
+import { removeLibraryEntry, resetLibraryProgress } from '@renderer/database/lib/library-writer'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
 import { ipcClient } from '@renderer/lib/client'
+import { i18n } from '@renderer/lib/i18n'
 import { checkIsVideoType } from '@renderer/lib/utils'
 import { RouteName } from '@renderer/router'
+import { decodeScene } from '@renderer/services/library/scenes'
 import { selectFileBatch } from '@renderer/services/player-loading/file-playlist'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useMemo, useState } from 'react'
 
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { DetailOverlay } from './DetailOverlay'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useMediaSources } from '../media-sources/api'
+import { DetailPage } from './DetailPage'
 import { EmptyState } from './EmptyState'
 import { Hero } from './Hero'
-import { LandscapeCard } from './LandscapeCard'
 import { LibraryShell } from './LibraryShell'
-import { PosterGrid } from './PosterGrid'
-import { Rail } from './Rail'
+import { AllTitles, PosterGrid, Rail } from './PosterGrid'
 import {
+  continueEpisode,
+  filterLibrary,
+  firstPlayable,
+  lastEpisode,
   mergeLibrarySource,
-  pickContinueWatching,
-  pickFeatured,
-  pickNextEpisode,
+  resumePosition,
 } from './selectors'
 
-const MAX_ALL = 50
-const MAX_CONTINUE = 30
-
-interface LastWatchedInfo {
-  thumbnails: Map<number, string>
-  progress: Map<number, { episodeNumber: number; ratio: number }>
+interface LibraryInfo {
+  available: Set<string>
+  thumbnails: Map<string, string>
+  sources: Map<number, LibrarySource>
+  progress: Map<string, EpisodeProgress>
 }
 
-/**
- * 跨挂载保留的最近一次查询结果。页面每次进入都会重新挂载，
- * 没有缓存时首帧会先渲染空状态 / 海报再切换成真实内容，造成闪烁。
- */
-const viewCache: {
-  library?: DB_Library[]
-  lastWatched?: LastWatchedInfo
-  sources?: Map<number, LibrarySource>
-} = {}
+// 每条历史只扫描一次，不在列表缓存中保留整库的截图和弹幕。
+async function loadInfo(
+  items: DB_Library[],
+  providers?: Set<string>,
+): Promise<LibraryInfo & { fallback: Map<number, string> }> {
+  const fallback = new Map<number, string>()
+  const available = new Set<string>()
+  const thumbnails = new Map<string, string>()
+  const progress = new Map<string, EpisodeProgress>()
+  const latest = items
+    .filter((item) => item.lastWatchedEpisodeId != null)
+    .map((item) => lastEpisode(item)?.fileHash)
+    .filter(Boolean)
 
-async function loadLastWatchedInfo(items: DB_Library[]): Promise<LastWatchedInfo> {
-  const thumbnails = new Map<number, string>()
-  const progress = new Map<number, { episodeNumber: number; ratio: number }>()
-  const hashes = items
-    .map((s) => s.episodes.find((e) => e.episodeId === s.lastWatchedEpisodeId)?.fileHash)
-    .filter((h): h is string => !!h)
-  if (hashes.length === 0) return { thumbnails, progress }
-  const records = await db.history.bulkGet(hashes)
-  const byHash = new Map(
-    records.filter((r): r is NonNullable<typeof r> => !!r).map((r) => [r.hash, r]),
-  )
-  for (const s of items) {
-    const ep = s.episodes.find((e) => e.episodeId === s.lastWatchedEpisodeId)
-    if (!ep?.fileHash) continue
-    const rec = byHash.get(ep.fileHash)
-    if (!rec) continue
-    if (rec.thumbnail) thumbnails.set(s.animeId, rec.thumbnail)
-    if (rec.duration && rec.duration > 0) {
-      progress.set(s.animeId, {
-        episodeNumber: ep.episodeNumber,
-        ratio: Math.min(1, Math.max(0, rec.progress / rec.duration)),
-      })
-    }
-  }
-  return { thumbnails, progress }
-}
-
-/** 汇总每部作品已导入剧集的来源：本地文件、远程 URL 或两者兼有 */
-async function loadLibrarySources(items: DB_Library[]): Promise<Map<number, LibrarySource>> {
+  const wanted = new Set(latest)
+  const active = new Set(items.filter((s) => s.lastWatchedEpisodeId != null).map((s) => s.animeId))
   const sources = new Map<number, LibrarySource>()
   const owner = new Map<string, number>()
   for (const s of items) {
     for (const ep of s.episodes) if (ep.fileHash) owner.set(ep.fileHash, s.animeId)
   }
-  if (owner.size === 0) return sources
+  if (owner.size === 0) return { available, sources, progress, thumbnails, fallback }
   await db.history
     .where('hash')
     .anyOf([...owner.keys()])
     .each((rec) => {
+      if (
+        !rec.source ||
+        (rec.source.kind === 'provider-item' && providers && !providers.has(rec.source.sourceId))
+      )
+        return
+      available.add(rec.hash)
+      if (rec.thumbnail && wanted.has(rec.hash)) thumbnails.set(rec.hash, rec.thumbnail)
       const animeId = owner.get(rec.hash)
+      if (rec.duration > 0)
+        progress.set(rec.hash, { duration: rec.duration, progress: rec.progress })
       const kind = rec.source?.kind
       if (animeId == null) return
+      if (rec.thumbnail && active.has(animeId) && !fallback.has(animeId))
+        fallback.set(animeId, rec.thumbnail)
       if (kind === 'electron-file') {
         sources.set(animeId, mergeLibrarySource(sources.get(animeId), 'local'))
       } else if (isRemoteKind(rec.source)) {
         sources.set(animeId, mergeLibrarySource(sources.get(animeId), 'remote'))
       }
     })
-  return sources
+  return { available, sources, progress, thumbnails, fallback }
+}
+
+// 元数据刷新不改变文件关联，不应反复读取包含弹幕、字幕和截图的历史表。
+async function loadPlayback(
+  shows: DB_Library[],
+  providers?: Set<string>,
+): Promise<LibraryInfo & { local: Map<number, Scene> }> {
+  const info = await loadInfo(shows, providers)
+  const local = new Map<number, Scene>()
+  const recent = filterLibrary(shows, '', 'recent', i18n.language)
+    .filter((item) => continueEpisode(item, info.progress) && info.fallback.has(item.animeId))
+    .slice(0, 8)
+  for (let i = 0; i < recent.length && local.size < 4; i += 4) {
+    await Promise.all(
+      recent.slice(i, i + 4).map(async (item) => {
+        const hash = lastEpisode(item)?.fileHash
+        const fallback = info.fallback.get(item.animeId)
+        const src = hash && info.thumbnails.get(hash)
+        const previous = viewCache?.playback.local.get(item.animeId)
+        let frame = src ? (previous?.src === src ? previous : await decodeScene(src)) : undefined
+        if (!frame && fallback && fallback !== src) frame = await decodeScene(fallback)
+        if (frame) local.set(item.animeId, frame)
+      }),
+    )
+  }
+  return {
+    available: info.available,
+    progress: info.progress,
+    sources: info.sources,
+    thumbnails: info.thumbnails,
+    local,
+  }
+}
+type Playback = Awaited<ReturnType<typeof loadPlayback>>
+let viewCache: { key: string; playback: Playback } | undefined
+
+function libraryRows(shows: DB_Library[], info: Playback) {
+  const byId = new Map<number, LibraryEntry>()
+  for (const original of shows) {
+    const item = {
+      ...original,
+      episodes: original.episodes.map((ep) =>
+        ep.fileHash && !info.available.has(ep.fileHash) ? { ...ep, fileHash: undefined } : ep,
+      ),
+    }
+    const last = lastEpisode(item)?.fileHash
+    const resume = continueEpisode(item, info.progress)
+    const next = resume ?? firstPlayable(item)
+    byId.set(item.animeId, {
+      item,
+      next,
+      source: info.sources.get(item.animeId),
+      continuing: !!resume,
+      position: resume?.fileHash ? resumePosition(info.progress.get(resume.fileHash)) : undefined,
+      thumbnail: resume?.fileHash
+        ? info.thumbnails.get(resume.fileHash)
+        : last
+          ? info.thumbnails.get(last)
+          : undefined,
+    })
+  }
+  const rows = (list: DB_Library[]) => list.map((item) => byId.get(item.animeId)!)
+  const all = rows(filterLibrary(shows, '', 'added', i18n.language))
+  const watching = rows(filterLibrary(shows, '', 'recent', i18n.language)).filter(
+    (e) => e.continuing,
+  )
+  const banner = watching.flatMap((row) => {
+    const frame = info.local.get(row.item.animeId)
+    return frame ? [{ ...frame, row }] : []
+  })
+  return { byId, banner, watching, all }
 }
 
 export default function Library() {
@@ -117,57 +175,99 @@ export default function Library() {
   const { toast } = useToast()
   const confirm = useConfirmationDialog()
 
-  // 查询结果先用上次进入时的缓存渲染首帧，后台查询完成后再静默替换，避免每次进入闪烁
-  const libraryData = useLiveQuery(
-    async () => (viewCache.library = await db.library.toArray()),
-    [],
-    viewCache.library,
-  )
-  const shows = useMemo<DB_Library[]>(() => libraryData ?? [], [libraryData])
-
-  // 上次播放集的 history：thumbnail + 单集进度比例。只读每部作品一条记录，保持轻量
-  const lastWatchedInfo = useLiveQuery(
-    async () => (viewCache.lastWatched = await loadLastWatchedInfo(libraryData ?? [])),
-    [libraryData],
-    viewCache.lastWatched,
-  )
-  const thumbnailMap = lastWatchedInfo?.thumbnails
-  const progressMap = lastWatchedInfo?.progress
-
-  // 全部已导入集的媒体来源（本地 / 远程）。需读取更多记录，单独查询，不拖慢封面与进度
-  const sourceMap = useLiveQuery(
-    async () => (viewCache.sources = await loadLibrarySources(libraryData ?? [])),
-    [libraryData],
-    viewCache.sources,
-  )
-
-  const [selectedAnime, setSelectedAnime] = useState<DB_Library | null>(null)
-
-  // 排序键：最近播放优先，未播放回退到加入时间。截前 MAX_ALL
-  const allShows = useMemo(() => {
-    const key = (x: DB_Library) => Date.parse(x.lastWatchedAt || x.addedAt) || 0
-    return [...shows].sort((a, b) => key(b) - key(a)).slice(0, MAX_ALL)
-  }, [shows])
-  const continueWatching = useMemo(
-    () => pickContinueWatching(shows).slice(0, MAX_CONTINUE),
+  const { data: sources } = useMediaSources()
+  // 离开影视库期间可能完成补图，选图前读取最新路径。
+  const shows = useLiveQuery(() => db.library.toArray(), [])
+  const playbackKey = useMemo(
+    () =>
+      JSON.stringify(
+        shows?.map((s) => [
+          s.animeId,
+          s.lastWatchedEpisodeId,
+          ...s.episodes.flatMap((ep) => (ep.fileHash ? [ep.fileHash] : [])),
+        ]),
+      ),
     [shows],
   )
-  const featured = useMemo(() => pickFeatured(shows), [shows])
+  const playback = useLiveQuery(
+    () =>
+      shows
+        ? loadPlayback(shows, sources ? new Set(sources.map((s) => s.id)) : undefined)
+        : undefined,
+    [playbackKey, sources],
+    viewCache?.key === playbackKey ? viewCache?.playback : undefined,
+  )
+  const entries = useMemo(
+    () => (shows && playback ? libraryRows(shows, playback) : undefined),
+    [shows, playback],
+  )
+  useEffect(() => {
+    if (shows && playback) viewCache = { key: playbackKey, playback }
+  }, [shows, playback, playbackKey])
+  const [section, setSection] = useState<Section | null>(null)
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const animeId = Number(params.get('anime'))
+  const originRef = useRef<HTMLElement | null>(null)
+  const closeDetails = useCallback(() => {
+    if (location.state?.libraryOrigin) navigate(-1)
+    else setParams({}, { replace: true })
+  }, [location.state, navigate, setParams])
+  useEffect(() => {
+    if (!animeId && originRef.current) {
+      originRef.current.focus({ preventScroll: true })
+      originRef.current = null
+    }
+  }, [animeId])
 
+  const detailEntry = entries?.byId.get(animeId)
+  const selectedAnime = detailEntry?.item
+  const showDetails = useCallback(
+    (item: DB_Library, anchor: HTMLElement | null = null) => {
+      originRef.current =
+        anchor ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+      setParams({ anime: String(item.animeId) }, { state: { libraryOrigin: true } })
+    },
+    [setParams],
+  )
+  const onDetails = useCallback(
+    (entry: LibraryEntry, anchor: HTMLElement) => {
+      captureFeatureUsed('library', 'open_details')
+      showDetails(entry.item, anchor)
+    },
+    [showDetails],
+  )
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        document.querySelector('[role="dialog"], [role="menu"]')
+      )
+        return
+      if (detailEntry) closeDetails()
+      else if (section && !(event.target instanceof HTMLInputElement && event.target.value))
+        setSection(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [section, detailEntry, closeDetails])
   const playEpisode = useCallback(
     (episode: DB_LibraryEpisode) => {
       if (!episode.fileHash) return
       captureFeatureUsed('library', 'play_episode')
-      setSelectedAnime(null)
       navigate(RouteName.PLAYER, { state: { hash: episode.fileHash } })
     },
     [navigate],
   )
 
-  const onCardClick = useCallback((item: DB_Library) => {
-    captureFeatureUsed('library', 'open_details')
-    setSelectedAnime(item)
-  }, [])
+  const onPlay = useCallback(
+    (entry: LibraryEntry) => {
+      if (entry.next) playEpisode(entry.next)
+    },
+    [playEpisode],
+  )
 
   const importDroppedVideo = useCallback(
     (file: File) => {
@@ -185,31 +285,17 @@ export default function Library() {
     [navigate, service, showFailedToast, t],
   )
 
-  // 直接播放下一集；无可播放（fileHash 缺失）时 fallback 打开详情让用户挑集
-  const playOrOpen = useCallback(
-    (item: DB_Library) => {
-      const next = pickNextEpisode(item)
-      if (next) playEpisode(next)
-      else setSelectedAnime(item)
-    },
-    [playEpisode],
-  )
-
   // 卡片右键菜单动作。整体 memo 保持引用稳定，避免 memo 化的卡片无谓重渲染
   const cardActions = useMemo<LibraryCardActions>(
     () => ({
       onPlay: (item) => {
         captureFeatureUsed('library', 'context_play')
-        const next = pickNextEpisode(item)
+        const next = entries?.byId.get(item.animeId)?.next
         if (next) playEpisode(next)
       },
       onDetails: (item) => {
         captureFeatureUsed('library', 'context_details')
-        setSelectedAnime(item)
-      },
-      onMarkAllWatched: (item) => {
-        captureFeatureUsed('library', 'context_mark_all_watched')
-        void markAllEpisodesWatched(item.animeId)
+        showDetails(item)
       },
       onResetProgress: (item) => {
         captureFeatureUsed('library', 'context_reset_progress')
@@ -231,73 +317,75 @@ export default function Library() {
           title: t('removeConfirm', { title: item.title }),
           handleConfirm: () => {
             captureFeatureUsed('library', 'context_remove')
-            // 详情正展示被移除的作品时一并关闭，避免停留在已删除条目上
-            setSelectedAnime((current) => (current?.animeId === item.animeId ? null : current))
             void removeLibraryEntry(item.animeId)
           },
         })
       },
     }),
-    [confirm, playEpisode, t, toast],
+    [confirm, playEpisode, t, toast, entries, showDetails],
   )
 
-  const libraryTitle = t('app:routes.library')
-  const headerState = useMemo(() => ({ title: libraryTitle, actions: null }), [libraryTitle])
+  const headerState = useMemo(() => ({ title: t('app:routes.library'), actions: null }), [t])
   usePageHeader(headerState)
 
-  // 首次进入且查询未返回时只渲染空外壳，不把「加载中」误显示成空状态
-  const content =
-    libraryData === undefined ? null : shows.length === 0 ? (
-      <>
-        <EmptyState variant="empty" />
-      </>
-    ) : (
-      <>
-        {featured && (
-          <Hero
-            item={featured}
-            onPlay={() => playOrOpen(featured)}
-            onDetails={() => setSelectedAnime(featured)}
-            playDisabled={!pickNextEpisode(featured)}
-            episodePct={progressMap?.get(featured.animeId)}
-          />
-        )}
-
-        {continueWatching.length > 0 && (
-          <Rail title={t('rail.continueWatching')} sub="CONTINUE WATCHING">
-            {continueWatching.map((item) => (
-              <LandscapeCard
-                key={item.animeId}
-                item={item}
-                thumbnail={thumbnailMap?.get(item.animeId)}
-                episodePct={progressMap?.get(item.animeId)}
-                source={sourceMap?.get(item.animeId)}
-                onClick={() => playOrOpen(item)}
-                actions={cardActions}
+  const content = !entries ? null : !entries.all.length ? (
+    <EmptyState />
+  ) : (
+    <div className="relative size-full">
+      <div className="size-full" inert={!!detailEntry}>
+        <main className="library-main" hidden={!!section}>
+          {entries.watching.length > 0 && (
+            <div>
+              <Hero
+                key={entries.watching
+                  .slice(0, 8)
+                  .map((row) => row.item.animeId)
+                  .join(',')}
+                enabled={!section && !detailEntry}
+                localScenes={entries.banner}
+                watching={entries.watching}
+                onPlay={onPlay}
+                onDetails={onDetails}
               />
-            ))}
-          </Rail>
-        )}
-
-        <PosterGrid
-          title={t('rail.all')}
-          sub={`LIBRARY · ${allShows.length}`}
-          items={allShows}
-          onCardClick={onCardClick}
-          cardActions={cardActions}
-          sources={sourceMap}
-        />
-
-        {selectedAnime && (
-          <DetailOverlay
-            item={selectedAnime}
-            onClose={() => setSelectedAnime(null)}
-            onPlayEpisode={playEpisode}
+              <Rail
+                section="watching"
+                entries={entries.watching.slice(0, 12)}
+                onPlay={onPlay}
+                onDetails={onDetails}
+                actions={cardActions}
+                onAll={() => setSection('watching')}
+              />
+            </div>
+          )}
+          <AllTitles
+            entries={entries.all}
+            actions={cardActions}
+            onPlay={onPlay}
+            onDetails={onDetails}
+          />
+        </main>
+        {section && (
+          <PosterGrid
+            section={section}
+            entries={entries[section]}
+            actions={cardActions}
+            onPlay={onPlay}
+            onDetails={onDetails}
+            onBack={() => setSection(null)}
           />
         )}
-      </>
-    )
-
+      </div>
+      {detailEntry && (
+        <DetailPage
+          key={detailEntry.item.animeId}
+          entry={detailEntry}
+          onBack={closeDetails}
+          section={section}
+          onPlay={playEpisode}
+        />
+      )}
+    </div>
+  )
   return (
     <VideoDropZone
       active={selectedAnime == null}

@@ -1,149 +1,197 @@
-import type { DB_Library } from '@renderer/database/schemas/library'
-import type { FC } from 'react'
+import type { Scene } from '@renderer/services/library/scenes'
+import type { LibraryEntry } from './selectors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
-import { memo } from 'react'
+import { requestArtwork } from '@renderer/services/library/artwork-sync'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sceneStyle, useFixedBackdrops } from './artwork'
+import { PlaybackButton } from './PlaybackButton'
+import { episodeName, summaryLine } from './selectors'
 
-import { ctaLabel } from './selectors'
-
-/**
- * 静态 Hero 主推区。
- *
- * featured 选择规则由上层 utils/shows.ts 的 `pickFeatured` 负责，本组件只负责渲染。
- * 字段缺失时的兜底（rating === 0 不渲染评分、空 tags 不渲染 tag 行等）在此处理。
- *
- * 设计稿原本有「自动轮播 + 分页 + dots」，本变更砍掉所有轮播相关元素，
- * Hero 始终展示单部作品。
- */
 interface HeroProps {
-  item: DB_Library
-  /** 主 CTA「继续观看 / 开始观看」点击：跳转播放（在主入口 index.tsx 内实现） */
-  onPlay: () => void
-  /** 「详情」按钮点击：打开 DetailOverlay */
-  onDetails: () => void
-  /** 是否禁用主 CTA（如无可播放剧集），disabled 状态由上层判定后传入 */
-  playDisabled?: boolean
-  /** lastWatched 集的单集进度，由父层 progressMap 注入 */
-  episodePct?: { episodeNumber: number, ratio: number }
+  enabled: boolean
+  watching: LibraryEntry[]
+  localScenes: (Scene & { row: LibraryEntry })[]
+  onPlay: (entry: LibraryEntry) => void
+  onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
 }
-
-export const Hero: FC<HeroProps> = memo(({ item, onPlay, onDetails, playDisabled, episodePct }) => {
+export function Hero({ enabled, localScenes, watching, onPlay, onDetails }: HeroProps) {
   const { t } = useTranslation('library')
-  const yearLabel = item.airDate ? `${new Date(item.airDate).getFullYear()}` : ''
-  const pct = episodePct ? Math.round(episodePct.ratio * 100) : null
-
+  const candidates = watching.slice(0, 8)
+  const ids = candidates
+    .slice(0, 4)
+    .map((row) => row.item.animeId)
+    .join(',')
+  useEffect(() => {
+    if (enabled && ids) for (const id of ids.split(',')) requestArtwork(Number(id))
+  }, [ids, enabled])
+  const remote = useFixedBackdrops(candidates.map((row) => row.item))
+  const scenes: (Scene & { row: LibraryEntry })[] = []
+  // 只追加已经按顺序确定的作品，后到的图不能改变当前索引。
+  for (const [i, row] of candidates.entries()) {
+    if (remote[i] === undefined) break
+    const frame = remote[i] ?? localScenes.find((x) => x.row === row)
+    if (frame) scenes.push({ ...frame, row })
+    if (scenes.length === 4) break
+  }
+  const [index, setIndex] = useState(0)
+  const active = index % Math.max(scenes.length, 1)
+  const scene = scenes[active]
+  const entry = scene?.row
+  const heroRef = useRef<HTMLElement>(null)
+  const dragRef = useRef<number | null>(null)
+  const count = scenes.length
+  const move = useCallback(
+    (dir: number) => {
+      if (count > 1) setIndex((i) => (i + dir + count) % count)
+    },
+    [count],
+  )
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el || count < 2) return
+    let amount = 0
+    let last = 0
+    let switched = false
+    const wheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || event.ctrlKey) return
+      event.preventDefault()
+      if (event.timeStamp - last > 170) {
+        amount = 0
+        switched = false
+      }
+      last = event.timeStamp
+      amount += event.deltaX
+      if (!switched && Math.abs(amount) > 60) {
+        move(Math.sign(amount))
+        switched = true
+      }
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [move, count])
+  if (!entry || !entry.next)
+    return remote.includes(undefined) ? <div className="library-hero" aria-busy="true" /> : null
+  const { item, next } = entry
+  const title = episodeName(next.title)
   return (
-    <section className="library-hero">
-      <div className="library-hero-bg">
-        {/* 优先渲染封面图 + 失败时 fallback 到 panel 占位（CSS 通过 [data-failed='1'] 处理） */}
-        {item.imageUrl ? (
-          <img
-            src={item.imageUrl}
-            alt=""
-            loading="eager"
-            aria-hidden
-            onError={(e) => {
-              e.currentTarget.dataset.failed = '1'
-            }}
-          />
-        ) : (
-          <div className="library-hero-bg-fallback" />
-        )}
-      </div>
-
-      <div className="library-hero-inner">
-        <div className="library-hero-eyebrow">
-          {item.isOnAir ? t('hero.onAir') : t('hero.continueWatching')}
+    <section
+      className="library-hero"
+      ref={heroRef}
+      aria-label={t('hero.continueWatching')}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          move(e.key === 'ArrowLeft' ? -1 : 1)
+        }
+      }}
+      onPointerDown={(e) => {
+        if (e.button === 0 && !(e.target as HTMLElement).closest('button')) {
+          dragRef.current = e.clientX
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }
+      }}
+      onPointerUp={(e) => {
+        if (dragRef.current != null) {
+          const delta = dragRef.current - e.clientX
+          if (Math.abs(delta) > 48) move(Math.sign(delta))
+          dragRef.current = null
+        }
+      }}
+      onPointerCancel={() => {
+        dragRef.current = null
+      }}
+    >
+      {scenes.map((frame, i) => (
+        <div
+          className="library-scene"
+          key={frame.row.item.animeId}
+          style={sceneStyle(frame)}
+          data-live={i === active}
+          aria-hidden="true"
+        >
+          <img src={frame.src} alt="" draggable={false} />
         </div>
-
-        <h1 className="library-hero-title" lang={CONTENT_LANG}>
-          {item.title}
+      ))}
+      <div key={item.animeId} className="library-copy" style={sceneStyle(scene)}>
+        <div className="library-meta">
+          {item.airDate && <span>{item.airDate.slice(0, 4)}</span>}
+          <span>
+            {item.totalEpisodes > 1
+              ? t('episodeCount', { count: item.totalEpisodes })
+              : item.typeDescription}
+          </span>
+        </div>
+        <h1 lang={CONTENT_LANG} className={item.title.length > 12 ? 'long' : ''} title={item.title}>
+          <button
+            className="library-hero-title"
+            onClick={(event) => onDetails(entry, event.currentTarget)}
+          >
+            {item.title}
+          </button>
         </h1>
-
-        <div className="library-hero-meta">
-          {item.typeDescription && <span>{item.typeDescription}</span>}
-          {item.totalEpisodes > 0 && <span>{t('episodeCount', { count: item.totalEpisodes })}</span>}
-          {yearLabel && <span>{yearLabel}</span>}
-          {item.rating > 0 && (
-            <span className="library-hero-rating">
-              <StarGlyph /> {item.rating.toFixed(1)}
-            </span>
-          )}
-        </div>
-
-        {/* tags 为空时不渲染 tag 行 */}
-        {item.tags.length > 0 && (
-          <div className="library-hero-tags">
-            {item.tags.slice(0, 5).map((t) => (
-              <span key={t} className="library-hero-tag">
-                {t}
+        {item.summary && (
+          <p className="library-brief" lang={CONTENT_LANG}>
+            {summaryLine(item.summary)}
+          </p>
+        )}
+        {item.totalEpisodes > 1 && (
+          <div className="library-episode-title">
+            <span>{t('card.episode', { episode: next.episodeNumber })}</span>
+            {title && (
+              <span className="truncate" lang={CONTENT_LANG} title={title}>
+                {title}
               </span>
+            )}
+          </div>
+        )}
+        <div className="library-actions">
+          <PlaybackButton
+            position={entry.position}
+            onPlay={() => onPlay(entry)}
+            label={
+              entry.position
+                ? t('cta.continue')
+                : t('cta.continueEpisode', { episode: next.episodeNumber })
+            }
+          />
+          <button
+            className="library-details-link"
+            onClick={(e) => onDetails(entry, e.currentTarget)}
+          >
+            {t('hero.details')}
+            <i aria-hidden="true" className="icon-[mingcute--right-line]" />
+          </button>
+        </div>
+      </div>
+      {count > 1 && (
+        <>
+          <div className="library-dots">
+            {scenes.map((img, i) => (
+              <button
+                key={img.row.item.animeId}
+                aria-pressed={active === i}
+                aria-label={img.row.item.title}
+                onClick={() => setIndex(i)}
+              />
             ))}
           </div>
-        )}
-
-        {/* summary 为空时不渲染简介段落 */}
-        {item.summary && <p className="library-hero-synopsis">{item.summary}</p>}
-
-        <div className="library-hero-actions no-drag-region">
           <button
-            type="button"
-            className="library-btn-play"
-            onClick={onPlay}
-            disabled={playDisabled}
+            className="library-arrow prev"
+            aria-label={t('hero.prev')}
+            onClick={() => move(-1)}
           >
-            <PlayGlyph /> {ctaLabel(item)}
+            <i className="icon-[mingcute--left-line]" />
           </button>
-          <button type="button" className="library-btn-ghost" onClick={onDetails}>
-            <InfoGlyph />
-            {t('hero.details')}
+          <button
+            className="library-arrow next"
+            aria-label={t('hero.next')}
+            onClick={() => move(1)}
+          >
+            <i className="icon-[mingcute--right-line]" />
           </button>
-        </div>
-
-        {/* 进度条以「上次看的那一集」单集进度为准，无 history 数据则隐藏 */}
-        {episodePct && pct != null && (
-          <div className="library-hero-progress">
-            <div className="library-hero-progress-bar">
-              <div className="library-hero-progress-fill" style={{ width: `${pct}%` }} />
-            </div>
-            <div className="library-hero-progress-meta">
-              <span>
-                {t('hero.lastWatched', {
-                  episode: String(episodePct.episodeNumber).padStart(2, '0'),
-                })}
-              </span>
-              <span>{pct}%</span>
-            </div>
-          </div>
-        )}
-      </div>
+        </>
+      )}
     </section>
-  )
-})
-
-Hero.displayName = 'Hero'
-
-function StarGlyph() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-    </svg>
-  )
-}
-
-function PlayGlyph() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  )
-}
-
-function InfoGlyph() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 8v.5M12 11v5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
   )
 }
