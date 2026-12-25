@@ -106,12 +106,13 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
         ? t('cta.replay')
         : t('cta.start')
   return (
-    <main className="library-detail" data-single={single} aria-busy={!ready}>
-      <section
-        className="library-detail-art"
-        style={sceneStyle(scene?.hue != null ? scene : poster)}
-        data-art={!!scene || !ready}
-      >
+    <main
+      className="library-detail"
+      data-single={single}
+      aria-busy={!ready}
+      style={sceneStyle(scene?.hue != null ? scene : poster)}
+    >
+      <section className="library-detail-art" data-art={!!scene || !ready}>
         {scene && (
           <div className="library-scene" data-live="true">
             <img src={scene.src} alt="" />

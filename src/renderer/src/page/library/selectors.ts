@@ -93,8 +93,8 @@ export function resumePosition(position?: EpisodeProgress) {
 export function episodeName(title: string) {
   return title.trim().replace(/^(?:第\s*\d+\s*[话話集]|(?:ep(?:isode)?\s*)?\d+)$/i, '')
 }
-export function preferGallery(total: number, stills: number) {
-  return total > 0 && stills / total >= 0.7
+export function preferGallery(total: number, stills: number, onlyPlayable = false) {
+  return total > 0 && (onlyPlayable ? stills > 0 : stills / total >= 0.7)
 }
 export function summaryLine(value: string) {
   const line = value.trim().split(/\r?\n/)[0] ?? ''

@@ -816,14 +816,20 @@
   color: var(--library-ink);
   font-weight: 550;
 }
-.library-rail {
+.library-rail,
+.library-episodes {
   --progress-accent: var(--play-icon, var(--brand));
 }
-.dark .library-rail {
+.dark .library-rail,
+.dark .library-episodes {
   --progress-accent: var(--play-fill, var(--brand));
 }
 .library-episodes {
   display: grid;
+  --episode-current: var(--play-text, var(--brand-text));
+}
+.dark .library-episodes {
+  --episode-current: var(--play-base, var(--brand-text));
 }
 .library-episodes[data-view='gallery'] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -899,10 +905,12 @@
   color: var(--library-muted);
   cursor: not-allowed;
 }
-[data-view='grid'] .library-ep:enabled:hover,
-[data-view='grid'] .library-ep[aria-current='true'] {
-  color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 11%, var(--library-bg));
+[data-view='grid'] .library-ep:enabled:hover {
+  background: hsl(var(--foreground) / 0.08);
+}
+[data-view='grid'] .library-ep[aria-current='true']:enabled {
+  color: var(--episode-current);
+  background: color-mix(in srgb, var(--progress-accent) 13%, var(--library-bg));
 }
 .library-ep:is(:hover, :focus-visible) .library-card-play {
   opacity: 1;

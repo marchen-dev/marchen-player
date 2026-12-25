@@ -72,9 +72,16 @@ describe('影视库', () => {
     expect(resumePosition({ progress: 90, duration: 100 })).toBeUndefined()
     expect(resumePosition({ progress: 89, duration: 100 })?.progress).toBe(89)
   })
-  it('缺少剧照和标题时使用紧凑选集，隐藏重复集号', () => {
+  it('仅可播放按当前分段有无图片决定卡片布局，全部仍要求七成覆盖率', () => {
+    expect(preferGallery(2, 1, true)).toBe(true)
+    expect(preferGallery(2, 1, false)).toBe(false)
+    expect(preferGallery(100, 1, true)).toBe(true)
+    expect(preferGallery(100, 0, true)).toBe(false)
+    expect(preferGallery(0, 0, true)).toBe(false)
     expect(preferGallery(10, 6)).toBe(false)
     expect(preferGallery(10, 7)).toBe(true)
+  })
+  it('隐藏重复集号，截取首句概要', () => {
     expect(episodeName('第 11 话')).toBe('')
     expect(episodeName('Weak Square')).toBe('Weak Square')
     expect(summaryLine('这是概要的第一句话。第二句话。')).toBe('这是概要的第一句话。')

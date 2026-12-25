@@ -38,7 +38,8 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
   const [onlyPlayable, setOnlyPlayable] = useAtom(onlyPlayableAtom)
   const playable = sorted.filter((ep) => ep.fileHash)
   const showFilter = playable.length > 0 && playable.length < count
-  const visible = onlyPlayable && showFilter ? playable : sorted
+  const filteringPlayable = showFilter && onlyPlayable
+  const visible = filteringPlayable ? playable : sorted
   // 固定分段边界，倒序只改变段和段内剧集的展示顺序。
   const pages = Math.ceil(visible.length / PAGE_SIZE)
   const currentPage = Math.floor(
@@ -56,6 +57,7 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
         !failed.has(ep.episodeId) &&
         (imageUrl(ep.stillPath, 'w300') || (ep.fileHash && info.get(ep.fileHash)?.thumbnail)),
     ).length,
+    filteringPlayable,
   )
   const [open, setOpen] = useState(false)
   const locateRef = useRef(false)
