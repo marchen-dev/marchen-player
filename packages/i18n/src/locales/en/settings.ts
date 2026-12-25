@@ -9,8 +9,7 @@ export default {
     general: { label: 'General', description: 'Manage app behavior, appearance, and local data' },
     downloads: { label: 'Downloads', description: 'Manage the download folder and transfers' },
     labs: { label: 'Labs', description: 'Try features that are still in development' },
-    about: {
-    tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', label: 'About', description: 'Version, updates, and feedback' },
+    about: { label: 'About', description: 'Version, updates, and feedback' },
   },
   general: {
     app: {
@@ -119,7 +118,6 @@ export default {
     },
   },
   about: {
-    tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     description: 'Marchen version, updates, and feedback',
     currentVersion: 'Version {{version}}',
     checkUpdate: 'Check for updates',

@@ -11,8 +11,7 @@ export default {
     general: { label: '通用', description: '管理应用行为、外观与本地数据' },
     downloads: { label: '下载', description: '管理下载目录与传输设置' },
     labs: { label: '实验室', description: '抢先体验仍在开发中的功能' },
-    about: {
-    tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', label: '关于', description: '查看版本、更新与反馈渠道' },
+    about: { label: '关于', description: '查看版本、更新与反馈渠道' },
   },
   general: {
     app: {
@@ -121,7 +120,6 @@ export default {
     },
   },
   about: {
-    tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     description: 'Marchen 的版本、更新与反馈渠道',
     currentVersion: '当前版本 {{version}}',
     checkUpdate: '检查更新',
