@@ -37,6 +37,7 @@ import {
   SubtitleSurface,
   VideoSurface,
 } from './shell'
+import { usePlaybackWindowRatio } from './shell/usePlaybackWindowRatio'
 import { useSurfaceClickGestures } from './shell/useSurfaceClickGestures'
 import { usePictureInPicture } from './usePictureInPicture'
 
@@ -84,7 +85,8 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
     }
   }
 
-  const { enableClickToTogglePlay } = usePlayerSettingsValue()
+  const { enableClickToTogglePlay, autoResizeWindow } = usePlayerSettingsValue()
+  usePlaybackWindowRatio(activeVideo, rotation, autoResizeWindow)
   const togglePlayback = () => {
     if (!runtime) return
     if (runtime.state.status === 'playing') runtime.commands.pause()

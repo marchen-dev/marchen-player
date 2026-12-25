@@ -38,6 +38,7 @@ const createPlayerDefaultSettings = () => {
     enableDanmaku: true,
     danmakuOpacity: 100,
     enableMiniProgress: true,
+    autoResizeWindow: false,
     // 默认允许单击画面切换播放 / 暂停；已保存的用户选择由设置归一化保留。
     enableClickToTogglePlay: true,
     controllerPosition: { xRatio: 0.5, yRatio: 0.72 },

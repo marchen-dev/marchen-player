@@ -14,7 +14,7 @@ import { PlayerEngineSetting } from '@renderer/components/modules/shared/setting
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
 import { Sheet, SheetContent, SheetTitle } from '@renderer/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
-import { cn } from '@renderer/lib/utils'
+import { cn, isWeb } from '@renderer/lib/utils'
 import {
   resolvePlayerControlAvailability,
   usePlayerPortalContainer,
@@ -286,6 +286,15 @@ const PlaybackSettings = ({
                   ...current,
                   enableAutomaticEpisodeSwitching: checked,
                 }))
+              }
+            />
+          )}
+          {!isWeb && (
+            <PanelSwitchRow
+              label={t('settingsPanel.autoResizeWindow')}
+              checked={settings.autoResizeWindow}
+              onCheckedChange={(checked) =>
+                setSettings((current) => ({ ...current, autoResizeWindow: checked }))
               }
             />
           )}

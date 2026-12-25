@@ -19,10 +19,11 @@ import {
 import { isFeedbackAvailable, sendFeedback } from '@main/telemetry/feedback'
 import { getOrCreateTelemetryInstallId, telemetryAppSessionId } from '@main/telemetry/identity'
 import { getMainWindow } from '@main/windows/main'
+import { createPlaybackSize } from '@main/windows/playback-size'
 import { performClearData } from '@main/windows/setting'
 import { tipc } from '@marchen/electron-ipc/main'
 import { isVideoFile } from '@marchen/shared/media'
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, screen, shell } from 'electron'
 import { t as translate } from '../lib/i18n'
 
 const t = tipc.create()
@@ -40,7 +41,19 @@ const LOG_LEVELS = new Set<unknown>(['debug', 'info', 'warn', 'error'])
 /** 单批上限，防止异常 renderer 一次塞入过多条目 */
 const MAX_LOG_BATCH = 200
 
+const playbackSizes = new WeakMap<BrowserWindow, ReturnType<typeof createPlaybackSize>>()
+
 export const appGroup = {
+  setPlaybackRatio: t.procedure.input<{ ratio: number }>().action(async ({ context, input }) => {
+    const win = getMainWindow()
+    if (!win || win.webContents !== context.sender) return
+    let update = playbackSizes.get(win)
+    if (!update) {
+      update = createPlaybackSize(win, (bounds) => screen.getDisplayMatching(bounds).workArea)
+      playbackSizes.set(win, update)
+    }
+    update(input.ratio)
+  }),
   torrentOpenReady: t.procedure.action(async ({ context }) => {
     if (getMainWindow()?.webContents !== context.sender) return
     fileOpenRequests.torrentReady((request) => context.sender.send('openTorrent', request))

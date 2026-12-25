@@ -260,6 +260,7 @@ export default {
     resetToDefaultLabel: '{{name}}恢复默认',
     preferences: '播放偏好',
     autoNext: '自动续播下一集',
+    autoResizeWindow: '自动调整窗口大小',
     bottomProgress: '控制器隐藏时显示底部进度',
     clickToToggle: '点击画面暂停/播放',
     screenshot: {

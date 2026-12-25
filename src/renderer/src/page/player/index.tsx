@@ -12,6 +12,7 @@ import {
   RemoteVideoDialog,
 } from '@renderer/components/modules/player/loading/RemoteVideoDialog'
 import { NativePlayer } from '@renderer/components/modules/player/NativePlayer'
+import { usePlaybackWindowRestore } from '@renderer/components/modules/player/shell/usePlaybackWindowRatio'
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { Button } from '@renderer/components/ui/button'
 import { useToast } from '@renderer/components/ui/toast'
@@ -66,6 +67,7 @@ export default function VideoPlayer() {
   )
   // 加载进行中不接受拖入（避免误触打断当前加载）；空态、播放中与加载失败时都可以直接拖入新视频
   const loadStep = usePlayerLoadingSelector((state) => state.step)
+  usePlaybackWindowRestore(loadStep === 'idle' || loadStep === 'error')
   const dropActive = ['idle', 'ready', 'reloading', 'error'].includes(loadStep)
 
   // 拖拽与 Web input 共用同一格式校验和加载入口。
