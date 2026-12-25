@@ -29,33 +29,6 @@ export const VideoDropZone: FC<VideoDropZoneProps> = ({
 }) => {
   const rootClassName = ['relative', className].filter(Boolean).join(' ')
 
-  if (!active) {
-    return (
-      <div {...props} className={rootClassName} data-video-drop-zone>
-        {children}
-      </div>
-    )
-  }
-
-  return (
-    <ActiveVideoDropZone
-      playing={playing}
-      {...props}
-      className={rootClassName}
-      onFileDrop={onFileDrop}
-    >
-      {children}
-    </ActiveVideoDropZone>
-  )
-}
-
-const ActiveVideoDropZone: FC<Omit<VideoDropZoneProps, 'active'>> = ({
-  children,
-  playing,
-  className,
-  onFileDrop,
-  ...props
-}) => {
   const dragDepthRef = useRef(0)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -64,12 +37,24 @@ const ActiveVideoDropZone: FC<Omit<VideoDropZoneProps, 'active'>> = ({
     setIsDragging(false)
   }, [])
 
-  useEffect(() => () => void (dragDepthRef.current = 0), [])
+  useEffect(() => {
+    if (!active) dragDepthRef.current = 0
+  }, [active])
+
+  // 禁用拖拽时仍保留同一个 div，避免弹窗开合导致整个页面重新挂载。
+  if (!active) {
+    if (isDragging) setIsDragging(false)
+    return (
+      <div {...props} className={rootClassName} data-video-drop-zone>
+        {children}
+      </div>
+    )
+  }
 
   return (
     <div
       {...props}
-      className={className}
+      className={rootClassName}
       data-video-drop-zone
       data-dragging={isDragging || undefined}
       onDragEnter={(event) => {

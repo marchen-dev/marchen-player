@@ -11,13 +11,14 @@ describe('通用视频拖拽区域', () => {
     expect(hasDraggedFiles([])).toBe(false)
   })
 
-  it('使用深度计数稳定覆盖层，并在禁用、释放和卸载时清理', () => {
+  it('使用深度计数稳定覆盖层，并在禁用和释放时清理', () => {
     const source = readFileSync(new URL('./VideoDropZone.tsx', import.meta.url), 'utf8')
 
     expect(source).toContain('dragDepthRef.current += 1')
     expect(source).toContain('Math.max(0, dragDepthRef.current - 1)')
     expect(source).toContain('if (!active)')
-    expect(source).toContain('ActiveVideoDropZone')
+    expect(source).toContain('if (!active) dragDepthRef.current = 0')
+    expect(source).not.toContain('<ActiveVideoDropZone')
     expect(source).toContain('const file = event.dataTransfer.files[0]')
     expect(source).toContain('pointer-events-none')
     expect(source).toContain('dropZone.release')

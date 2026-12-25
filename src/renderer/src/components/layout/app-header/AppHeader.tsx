@@ -22,7 +22,7 @@ export const AppHeader = () => {
     >
       {isMac && <div className="app-header-tl-spacer" aria-hidden />}
 
-      <div className="app-header-title no-drag-region">{title}</div>
+      <div className="app-header-title drag-region select-none">{title}</div>
 
       <div className="app-header-actions no-drag-region">{actions}</div>
       {!isWeb && isWindows && <Titlebar />}
