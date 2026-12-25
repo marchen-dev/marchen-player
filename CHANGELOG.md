@@ -1,6 +1,29 @@
 # CHANGELOG
 
 
+# [1.2.0](https://github.com/marchen-dev/marchen-player/compare/v1.1.17...v1.2.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **audio:** 按声道布局混缩立体声并优化音轨选择器 ([bd6aadb](https://github.com/marchen-dev/marchen-player/commit/bd6aadb4c1836864f68a22761933c89a28406af4))
+* **ui:** 保留拖放区域子组件状态并支持拖动标题栏 ([6c0c532](https://github.com/marchen-dev/marchen-player/commit/6c0c532525bf9bacc48ee359ede4f8170be0193b))
+
+
+### Features
+
+* **dialog:** 点击遮罩时提示使用关闭按钮 ([9b94962](https://github.com/marchen-dev/marchen-player/commit/9b9496292bcecba3523305315029ff8e8d8da5c8))
+* **library:** 让首页继续观看进度条跟随 Banner 主题色 ([4d2fb36](https://github.com/marchen-dev/marchen-player/commit/4d2fb36f76a4358479241b257181b2448d6844f4))
+* **library:** 优化可播放剧集的剧照展示并让选集跟随横幅配色 ([f489151](https://github.com/marchen-dev/marchen-player/commit/f489151dae325dc2ad7463a7ef86cd22dda2b422))
+* **library:** 补充播放入口、横幅及选集交互埋点和统计说明 ([17ec445](https://github.com/marchen-dev/marchen-player/commit/17ec445e70421909f5373db05599d46720b40042))
+* **library:** 重构影视库浏览和详情页并接入 TMDB 海报与剧照 ([2db76dc](https://github.com/marchen-dev/marchen-player/commit/2db76dc40320197cdcce0d9a37d277cc3923a072))
+* **media-sources:** 支持自定义列表列宽和按媒体属性排序 ([4164eec](https://github.com/marchen-dev/marchen-player/commit/4164eeccbd3eab0d0f078e183e0d5a77aa09a603))
+* **player:** 支持从历史记录加载时跳过续播进度 ([2a219c3](https://github.com/marchen-dev/marchen-player/commit/2a219c37e687963b2dae897cd1e4e3d733b55063))
+* **player:** 支持按视频比例自动调整和恢复桌面窗口 ([bda7cd8](https://github.com/marchen-dev/marchen-player/commit/bda7cd88f912125f2ff19791fc7cb40fc8eb6622))
+* **subtitles:** 按索引分段加载远程 Matroska 文本字幕并补读失败事件 ([dafe527](https://github.com/marchen-dev/marchen-player/commit/dafe527e259566a4371166a7e089212d3e30fe07))
+* **telemetry:** 补充远程字幕、音频混缩和播放跳转统计 ([383b1df](https://github.com/marchen-dev/marchen-player/commit/383b1df3104c626245625bae5a123245afad9f92))
+* **update:** 支持 Windows 正常退出时静默安装更新 ([00d3b1c](https://github.com/marchen-dev/marchen-player/commit/00d3b1cfe4a6c175aa63c21547d99d46129ad76c))
+
 ## [1.1.17](https://github.com/marchen-dev/marchen-player/compare/v1.1.16...v1.1.17) (2026-12-24)
 
 
@@ -8,6 +31,7 @@
 
 * **danmaku:** 在链接输入框提示支持 B 站和优酷 ([8b0fb42](https://github.com/marchen-dev/marchen-player/commit/8b0fb4253c3f41d4b582b139540988fbf330f9ac))
 * **desktop:** 修复切换路由后双击视频无法切换播放的问题 ([25bc51c](https://github.com/marchen-dev/marchen-player/commit/25bc51c60b253a44b916f8ea3148b3c44d3260ba))
+* **media-sources:** 修复滚动目录后标题栏无法拖动的问题 ([f931999](https://github.com/marchen-dev/marchen-player/commit/f9319991c5d8feb9691bf821e41cfb30897a3534))
 * **playback-core:** 合并原生拖动定位请求并忽略过期的 seeked 事件 ([5255b6e](https://github.com/marchen-dev/marchen-player/commit/5255b6ee7b20ce3cc9b020d6f6f45b6b4597a54e))
 * **player:** 避免控制栏拖动时重复更新截图避让区域导致卡死 ([fe5b50c](https://github.com/marchen-dev/marchen-player/commit/fe5b50c45357e17b70f87a58107dc3c46de6e879))
 * **settings:** 准备更新时隐藏尚未确定的下载进度 ([a06fec1](https://github.com/marchen-dev/marchen-player/commit/a06fec127d3b1561f4acdfa2696f2d9f098c5d8d))
