@@ -23,6 +23,11 @@ let bridge: SparkleBridge | undefined
 let initialized = false
 // Windows / Linux 共用 electron-updater，配置完成前不响应检查、下载与安装。
 let updaterConfigured = false
+// 页面启动时同步持久化偏好，收到前不自动安装，避免覆盖用户此前的关闭选择。
+let installOnQuit = false
+export function setInstallOnQuit(enabled: boolean) {
+  if (state.platform === 'windows') installOnQuit = enabled === true
+}
 let quitting = false
 let installing = false
 let checkPromise: Promise<unknown> | undefined
@@ -332,6 +337,7 @@ export async function autoUpdateInit() {
   if (!usesElectronUpdater()) return
   autoUpdater.logger = updaterLogger
   autoUpdater.autoDownload = false
+  // electron-updater 只在下载结束时注册自动安装。自行监听最终退出，允许就绪后随时开关。
   autoUpdater.autoInstallOnAppQuit = false
   try {
     releaseChannel = parseReleaseVersion(app.getVersion()).channel
@@ -346,6 +352,14 @@ export async function autoUpdateInit() {
   autoUpdater.allowDowngrade = false
   autoUpdater.forceDevUpdateConfig = false
   updaterConfigured = true
+  if (state.platform === 'windows') {
+    // quit 在可取消的 before-quit 和窗口关闭之后。普通退出静默安装，不重新打开应用。
+    app.on('quit', (_, exitCode) => {
+      if (exitCode === 0 && installOnQuit && state.phase === 'ready' && !installing && !quitting) {
+        autoUpdater.quitAndInstall(true, false)
+      }
+    })
+  }
   // 检查与下载的失败由各自的 Promise 处理（含回退 GitHub），这里只兜底其他来源的错误，避免重复处理
   autoUpdater.on('error', (error) => {
     if (checkPromise || downloadPromise) return

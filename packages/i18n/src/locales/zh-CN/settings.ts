@@ -20,6 +20,10 @@ export default {
         label: '开机自启',
         description: '登录系统后自动启动 Marchen',
       },
+      autoUpdate: {
+        label: '自动更新',
+        description: '有新版本时自动安装',
+      },
     },
     appearance: {
       title: '外观',
@@ -124,6 +128,9 @@ export default {
       title: '软件更新',
       /** deb 等系统包由包管理器替换文件，应用内只提示新版本 */
       descriptionManual: '自动检查新版本；当前为系统安装包，请下载新版安装包后覆盖安装。',
+      descriptionWindows: '自动检查并在后台下载新版本。',
+      readyOnQuit: '将在退出时自动安装',
+      installNow: '立即安装并重启',
       descriptionInApp: '自动检查并在后台下载新版本，由你决定何时安装。',
       phase: {
         idle: '尚未检查更新',

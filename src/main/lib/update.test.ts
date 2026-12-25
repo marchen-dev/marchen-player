@@ -88,6 +88,28 @@ afterEach(() => {
 })
 
 describe('桌面更新服务', () => {
+  it.each([
+    { before: true, after: true, exitCode: 0, ready: true, installs: 1 },
+    { before: false, after: true, exitCode: 0, ready: true, installs: 1 },
+    { before: true, after: false, exitCode: 0, ready: true, installs: 0 },
+    { before: true, after: true, exitCode: 1, ready: true, installs: 0 },
+    { before: true, after: true, exitCode: 0, ready: false, installs: 0 },
+  ])(
+    'windows 退出安装按最终偏好和就绪状态决定，不重启 %j',
+    async ({ before, after, exitCode, ready, installs }) => {
+      vi.stubGlobal('process', { ...process, platform: 'win32' })
+      const service = await import('./update')
+      await service.autoUpdateInit()
+      service.setInstallOnQuit(before)
+      if (ready) mocks.events.get('update-downloaded')!()
+      service.setInstallOnQuit(after)
+      expect(mocks.install).not.toHaveBeenCalled()
+      mocks.appEvents.get('quit')!({}, exitCode)
+      expect(mocks.install).toHaveBeenCalledTimes(installs)
+      if (installs) expect(mocks.install).toHaveBeenCalledWith(true, false)
+    },
+  )
+
   it('windows 合并检查、后台下载，用户确认且保存成功后才静默安装并重启', async () => {
     vi.stubGlobal('process', { ...process, platform: 'win32' })
     const service = await import('./update')
@@ -143,10 +165,12 @@ describe('桌面更新服务', () => {
     await vi.waitFor(() => expect(service.getUpdateState().phase).toBe('ready'))
     // 下载完成不会自动安装
     expect(mocks.install).not.toHaveBeenCalled()
+    service.setInstallOnQuit(true)
     const installing = service.installDesktopUpdate()
     expect(mocks.install).not.toHaveBeenCalled()
     service.acknowledgeUpdateSave(mocks.prepare.mock.calls[0][0], true)
     await installing
+    mocks.appEvents.get('quit')!({}, 0)
     expect(mocks.install).toHaveBeenCalledTimes(1)
     expect(mocks.install).toHaveBeenCalledWith(true, true)
     const { default: updater } = await import('electron-updater')
@@ -258,6 +282,7 @@ describe('桌面更新服务', () => {
     mocks.version.mockReturnValue('1.0.0-alpha.0')
     const service = await import('./update')
     await service.autoUpdateInit()
+    expect(mocks.appEvents.has('quit')).toBe(false)
     expect(service.getUpdateState().platform).toBe('linux')
     expect(mocks.feed).toHaveBeenCalledWith({
       provider: 'generic',

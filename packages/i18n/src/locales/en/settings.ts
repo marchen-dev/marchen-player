@@ -18,6 +18,10 @@ export default {
         label: 'Launch at login',
         description: 'Start Marchen automatically when you log in',
       },
+      autoUpdate: {
+        label: 'Automatic updates',
+        description: 'Automatically install new versions',
+      },
     },
     appearance: {
       title: 'Appearance',
@@ -122,6 +126,9 @@ export default {
       title: 'Software update',
       descriptionManual:
         'New versions are checked automatically. This is a system package: download the new package and install it over the current one.',
+      descriptionWindows: 'Marchen checks for updates and downloads them in the background.',
+      readyOnQuit: 'Will install on exit',
+      installNow: 'Install and restart now',
       descriptionInApp:
         'New versions are checked and downloaded automatically. You decide when to install.',
       phase: {

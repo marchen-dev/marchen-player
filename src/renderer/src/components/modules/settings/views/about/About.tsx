@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { version } from '@pkg'
 import { openFeedbackDialog } from '@renderer/atoms/feedback'
 import { desktopUpdateAtom } from '@renderer/atoms/progress'
+import { useAppSettingsValue } from '@renderer/atoms/settings/app'
 import { Logo } from '@renderer/components/icons/Logo'
 import { Button } from '@renderer/components/ui/button'
 import { ipcClient } from '@renderer/lib/client'
@@ -21,6 +22,9 @@ const copyrightYear = new Date().getFullYear()
 export const AboutView = () => {
   const { t } = useTranslation('settings')
   const update = useAtomValue(desktopUpdateAtom)
+  const settings = useAppSettingsValue()
+  const windows = update?.platform === 'windows'
+  const autoInstall = windows && settings.windowsInstallOnQuit
   // deb 等系统包由包管理器替换文件，应用内只提示新版本并引导去下载页。
   const manualUpdate = update?.platform === 'linux-manual'
   const inAppUpdate = update?.platform === 'windows' || update?.platform === 'linux'
@@ -62,13 +66,19 @@ export const AboutView = () => {
         <SettingsSection
           title={t('about.update.title')}
           description={
-            manualUpdate ? t('about.update.descriptionManual') : t('about.update.descriptionInApp')
+            windows
+              ? t('about.update.descriptionWindows')
+              : manualUpdate
+                ? t('about.update.descriptionManual')
+                : t('about.update.descriptionInApp')
           }
         >
           <SettingsGroup>
             <div className="space-y-3 p-4">
               <p role="status" aria-live="polite">
-                {t(`about.update.phase.${update.phase}`)}
+                {autoInstall && update.phase === 'ready'
+                  ? t('about.update.readyOnQuit')
+                  : t(`about.update.phase.${update.phase}`)}
                 {update.version ? ` · ${update.version}` : ''}
               </p>
               {update.notes && (
@@ -100,13 +110,12 @@ export const AboutView = () => {
                 {update.phase === 'ready' && (
                   <Button
                     onClick={() => {
-                      // 点了安装但下次启动没有 desktop_update_applied，说明安装过程出了问题
                       captureFeatureUsed('desktop_update', 'install_clicked', update.version)
                       void ipcClient?.app.installUpdate()
                     }}
                     size="sm"
                   >
-                    {t('about.update.install')}
+                    {autoInstall ? t('about.update.installNow') : t('about.update.install')}
                   </Button>
                 )}
                 {(update.phase === 'error' || (manualUpdate && update.phase === 'available')) && (

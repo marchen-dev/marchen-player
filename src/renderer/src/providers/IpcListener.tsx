@@ -1,6 +1,7 @@
 import { RELEASE_REPOSITORY } from '@marchen/shared/update-policy'
 import { openFeedbackDialog } from '@renderer/atoms/feedback'
 import { desktopUpdateAtom } from '@renderer/atoms/progress'
+import { appSettingAtom } from '@renderer/atoms/settings/app'
 import { jotaiStore } from '@renderer/atoms/store'
 import { windowFullscreenAtom, WindowState, windowStateAtom } from '@renderer/atoms/window'
 import { useSettingModal } from '@renderer/components/modules/settings/hooks'
@@ -8,10 +9,12 @@ import { ToastAction } from '@renderer/components/ui/toast/toast'
 import { toast } from '@renderer/components/ui/toast/use-toast'
 import { handlers, ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
+import { isWindows } from '@renderer/lib/utils'
 import { DownloadObserver } from '@renderer/page/downloads/observer'
 import { RouteName } from '@renderer/router'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { preparePlayerUpdate } from '@renderer/services/player-runtime/update-preparation'
+import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import {
   observeDesktopUpdate,
   reportDesktopUpdateApplied,
@@ -21,6 +24,21 @@ import { useNavigate } from 'react-router'
 
 export const IpcListener = () => {
   const showModal = useSettingModal()
+  useEffect(() => {
+    if (!isWindows) return
+    let last: boolean | undefined
+    const sync = () => {
+      const enabled = jotaiStore.get(appSettingAtom).windowsInstallOnQuit
+      if (last === enabled) return
+      last = enabled
+      void ipcClient?.app.setInstallOnQuit({ enabled }).catch((error) => {
+        last = undefined
+        reportOperationalError('ipc', 'settings.install_on_quit', error)
+      })
+    }
+    sync()
+    return jotaiStore.sub(appSettingAtom, sync)
+  }, [])
   const navigation = useNavigate()
   useEffect(() => {
     const unlisten = [

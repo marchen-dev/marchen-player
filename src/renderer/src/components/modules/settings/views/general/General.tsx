@@ -13,7 +13,7 @@ import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { ipcClient } from '@renderer/lib/client'
 import { formatBytes } from '@renderer/lib/format-bytes'
 import { resetApp } from '@renderer/lib/ns'
-import { isWeb } from '@renderer/lib/utils'
+import { isWeb, isWindows } from '@renderer/lib/utils'
 import {
   clearAutoDanmakuCache,
   clearThumbnails,
@@ -102,6 +102,23 @@ export const GeneralView = () => {
                 }}
               />
             </SettingsRow>
+            {isWindows && (
+              <SettingsRow
+                label={t('general.app.autoUpdate.label')}
+                description={t('general.app.autoUpdate.description')}
+                labelId="install-on-quit-label"
+                descriptionId="install-on-quit-hint"
+              >
+                <SettingSwitch
+                  value={appSettings.windowsInstallOnQuit}
+                  aria-labelledby="install-on-quit-label"
+                  aria-describedby="install-on-quit-hint"
+                  onCheckedChange={(checked) =>
+                    setAppSettings((prev) => ({ ...prev, windowsInstallOnQuit: checked }))
+                  }
+                />
+              </SettingsRow>
+            )}
           </SettingsGroup>
         </SettingsSection>
       )}

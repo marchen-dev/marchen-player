@@ -11,6 +11,7 @@ import { createSettingATom } from './helper'
 const createAppDefaultSettings = () => {
   return {
     launchAtLogin: false,
+    windowsInstallOnQuit: true,
     firstOpen: !sampleHost,
     apiRouteMode: normalizeApiRouteMode('auto'),
     /** 反馈时是否附带诊断日志，记住用户上次选择 */
@@ -37,6 +38,7 @@ const createAppDefaultSettings = () => {
 export const appSettingAtom = createSettingATom('app', createAppDefaultSettings, (settings) => ({
   ...createAppDefaultSettings(),
   ...settings,
+  windowsInstallOnQuit: settings.windowsInstallOnQuit !== false,
   apiRouteMode: normalizeApiRouteMode(settings.apiRouteMode),
   seenNewFeatures: Array.isArray(settings.seenNewFeatures)
     ? settings.seenNewFeatures.filter((id): id is string => typeof id === 'string')

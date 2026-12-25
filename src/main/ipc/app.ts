@@ -14,6 +14,7 @@ import {
   getUpdateState,
   installDesktopUpdate,
   openUpdateDownloadPage,
+  setInstallOnQuit,
   setUpdatePlaybackState,
 } from '@main/lib/update'
 import { isFeedbackAvailable, sendFeedback } from '@main/telemetry/feedback'
@@ -159,6 +160,9 @@ export const appGroup = {
       }
     }),
 
+  setInstallOnQuit: t.procedure
+    .input<{ enabled: boolean }>()
+    .action(async ({ input }) => setInstallOnQuit(input.enabled)),
   checkUpdate: t.procedure.action(() => checkForDesktopUpdates()),
   getInstalledUpdate: t.procedure.action(() => getInstalledUpdateNotice()),
   getUpdateState: t.procedure.action(async () => getUpdateState()),

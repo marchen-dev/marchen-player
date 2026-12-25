@@ -110,7 +110,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `desktop_update_checked`：检查结束。`trigger` 为 `startup`（启动 10 秒后自动）或 `manual`（关于页、菜单）；`result` 为 `available` / `up_to_date` / `failed`。`error_code` 是 electron-updater 的 code、网络错误名（如 `ERR_CONNECTION_TIMED_OUT`）或 `http_<状态码>`，用来看大陆用户连不上 GitHub（渠道文件在 raw.githubusercontent.com）的比例。
 - `desktop_update_downloaded`：下载结束。`mode` 为 `differential`（按 blockmap 只下变化的块）或 `full`；`fallback_reason` 为尝试差分失败、退回完整下载的原因（`range_unsupported` 下载服务器不支持多段范围、`old_installer_missing` 没有缓存的旧安装包、`blockmap_missing` 等）；`downloaded_bytes` 为实际下载量，`file_size` 为完整安装包大小。
 - `desktop_update_applied`：更新后第一次启动，`from_version` → `to_version`，确认安装成功。
-- `feature_used(desktop_update, install_clicked, <版本>)`：关于页点了安装。点了安装、之后没有对应的 `desktop_update_applied`，说明安装过程失败。
+- `feature_used(desktop_update, install_clicked, <版本>)`：仅记录关于页手动安装。Windows 默认在正常退出时静默安装，不自动重启，也不产生点击事件。下次启动才可确认升级，缺少 `desktop_update_applied` 也可能是尚未再次打开应用。
 - 差分比例 = `mode = differential` 的下载数 / 下载总数；`downloaded_bytes / file_size` 看实际省了多少。首次从安装包安装、还没经历过应用内更新的用户没有缓存的旧安装包，第一次更新会是 `old_installer_missing` 的完整下载，之后才走差分。
 
 ## 远程通知
