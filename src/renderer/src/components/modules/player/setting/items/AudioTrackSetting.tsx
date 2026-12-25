@@ -44,9 +44,11 @@ export const AudioTrackSetting = () => {
   return (
     <div className="space-y-2 px-4 py-3">
       <div className="flex items-center justify-between gap-4 text-sm">
-        <span>{t('audio.title')}</span>
+        <span className="shrink-0 whitespace-nowrap">{t('audio.title')}</span>
         <SettingSelect
           playerMaterial
+          ariaLabel={t('audio.title')}
+          triggerClassName="w-full min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
           container={portal}
           groups={tracks.map((track) => ({
             value: String(track.id),
@@ -62,9 +64,6 @@ export const AudioTrackSetting = () => {
           onValueChange={(value) => void select(value)}
         />
       </div>
-      {runtime.presentation?.audioOutputChannels === 2 && (
-        <p className="text-xs text-[var(--player-settings-muted)]">{t('audio.stereo')}</p>
-      )}
       {error && <p className="text-xs text-amber-300">{error}</p>}
     </div>
   )

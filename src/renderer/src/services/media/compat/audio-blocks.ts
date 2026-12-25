@@ -1,17 +1,36 @@
 import type { AudioSample } from 'mediabunny'
+import type { DownmixLayout } from './audio-downmix'
+import { createStereoDownmix } from './audio-downmix'
 
 /** TrueHD 在 48 kHz 下每帧只有 40 个采样。合并为约 20 ms，避免每秒创建 1200 个 Web Audio 节点。 */
-export async function* audioBlocks(samples: AsyncIterable<AudioSample>, trueHd: boolean) {
+export async function* audioBlocks(
+  samples: AsyncIterable<AudioSample>,
+  trueHd: boolean,
+  layout?: DownmixLayout,
+) {
   let planes: Float32Array<ArrayBuffer>[] = []
   let timestamp = 0
   let sampleRate = 0
   let frames = 0
+  // 新播放、切轨和跳转都会创建新的迭代器。只给手动混缩的开头做一次 5 ms 淡入。
+  const downmix = createStereoDownmix(layout)
+  let fadedFrames = 0
   function flush() {
+    const input = planes.map((plane) => plane.subarray(0, frames))
+    const output = downmix(input, sampleRate)
+    if (output !== input) {
+      const fade = Math.round(sampleRate * 0.005)
+      for (let i = 0; i < frames && fadedFrames < fade; i++, fadedFrames++) {
+        const gain = fadedFrames / fade
+        output[0][i] *= gain
+        output[1][i] *= gain
+      }
+    }
     const block = {
       timestamp,
       sampleRate,
       duration: frames / sampleRate,
-      planes: planes.map((plane) => plane.subarray(0, frames)),
+      planes: output,
     }
     frames = 0
     return block

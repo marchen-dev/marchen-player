@@ -314,7 +314,6 @@ export default {
     emptyNative: 'The default audio track is empty. Native playback cannot switch tracks.',
     title: 'Audio track',
     track: 'Track {{number}}',
-    stereo: 'Current output: stereo',
     switchFailed: "Couldn't switch the audio track",
   },
   playlist: {

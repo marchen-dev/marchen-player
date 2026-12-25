@@ -1,5 +1,6 @@
 import type { InputAudioTrack } from 'mediabunny'
 import type { HevcDiagnostics } from '../hevc-decoder'
+import type { DownmixLayout } from './audio-downmix'
 import type { CompatReply, CompatRequest } from './protocol'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
 import { AudioProbe } from '@renderer/services/player-runtime/audio-probe'
@@ -18,6 +19,7 @@ import { createHevcDecoder } from '../hevc-decoder'
 import { KeyframeReader } from '../preview/keyframe-reader'
 import { openRangeSource } from '../range-source'
 import { audioBlocks } from './audio-blocks'
+import { resolveDownmixLayout } from './audio-downmix'
 import { VideoReader } from './video-reader'
 
 let input: Input | undefined
@@ -69,12 +71,13 @@ async function loadAudioDecoder(codec: string | null) {
 async function prepareAudioDecoder(track: InputAudioTrack) {
   const codec = await track.getCodec()
   await loadAudioDecoder(codec)
-  return audioSource(track, codec === 'truehd')
+  const layout = await resolveDownmixLayout(track, codec)
+  return audioSource(track, codec === 'truehd', layout)
 }
 
-function audioSource(track: InputAudioTrack, trueHd: boolean) {
+function audioSource(track: InputAudioTrack, trueHd: boolean, layout?: DownmixLayout) {
   const sink = new AudioSampleSink(track)
-  return (time: number) => audioBlocks(sink.samples(time), trueHd)
+  return (time: number) => audioBlocks(sink.samples(time), trueHd, layout)
 }
 
 function seek(time: number, token: number, audioOnly = false) {

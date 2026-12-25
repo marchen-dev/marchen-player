@@ -17,6 +17,7 @@ export interface SelectOption {
 }
 
 interface SettingSelectProps {
+  triggerClassName?: string
   ariaLabel?: string
   placeholder?: string
   groups: SelectOption[]
@@ -50,6 +51,7 @@ export const SettingSelect: FC<SettingSelectProps> = (props) => {
           'h-9 w-auto max-w-[260px] min-w-[150px] shrink-0 gap-2',
           playerMaterial &&
             'border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0',
+          props.triggerClassName,
         )}
       >
         <SelectValue placeholder={placeholder} />

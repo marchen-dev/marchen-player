@@ -7,7 +7,7 @@ const processorUrl = () =>
     globalThis.location.href,
   ).href
 
-/** Worklet 限定立体声；Web Audio 按 speakers 规则混合中心/环绕声道，避免只取前两路丢失对白。 */
+/** Worklet 限定立体声；Worker 已处理特殊多声道布局，标准 5.1 继续由 Web Audio 混缩。 */
 export async function createAudioStretch(context: AudioContext, rate: number) {
   const { SoundTouchNode } = await import('@soundtouchjs/audio-worklet')
   const url = processorUrl()

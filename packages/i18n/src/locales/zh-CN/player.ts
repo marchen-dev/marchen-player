@@ -334,7 +334,6 @@ export default {
     title: '音轨',
     /** 没有名称的音轨 */
     track: '音轨 {{number}}',
-    stereo: '当前输出：立体声',
     switchFailed: '音轨切换失败',
   },
   playlist: {
