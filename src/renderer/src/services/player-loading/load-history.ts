@@ -20,6 +20,7 @@ interface HistoryReader {
 }
 
 interface HistoricalVideoLoaderDeps {
+  startFromBeginning?: boolean
   history?: HistoryReader
   service: Pick<PlayerLoadingService, 'loadFromPath'> &
     Partial<Pick<PlayerLoadingService, 'loadFromFile' | 'loadFromUrl' | 'loadFromProvider'>>
@@ -54,16 +55,18 @@ export async function loadHistoricalVideo(
     selectFile = selectHistoricalFile,
     hasMediaSource = mediaSourceExists,
     importSource = 'library',
+    startFromBeginning = false,
   }: HistoricalVideoLoaderDeps,
 ): Promise<HistoricalVideoLoadResult> {
   try {
+    const restart: [] | [true] = startFromBeginning ? [true] : []
     const record = await history.get(hash)
     if (!record) return { status: 'missing-record' }
     if (record.source?.kind === 'remote-url') {
       if (isWeb) throw new Error('网页版不支持远程视频，请使用桌面版')
       if (!service.loadFromUrl) throw new Error('当前加载器不支持网络视频')
       markNextPlayerImportSource(importSource)
-      service.loadFromUrl(record.source.url, hash)
+      service.loadFromUrl(record.source.url, hash, ...restart)
       return { status: 'loaded', path: record.source.name }
     }
     if (record.source?.kind === 'provider-item') {
@@ -73,7 +76,7 @@ export async function loadHistoricalVideo(
       if (!(await hasMediaSource(record.source.sourceId)))
         throw new MediaSourceError('source_removed')
       markNextPlayerImportSource(importSource)
-      service.loadFromProvider(record.source.sourceId, record.source.itemRef)
+      service.loadFromProvider(record.source.sourceId, record.source.itemRef, ...restart)
       return { status: 'loaded', path: record.source.name }
     }
     if (record.source?.kind === 'web-file') {
@@ -96,7 +99,7 @@ export async function loadHistoricalVideo(
     if (!path?.trim()) return { status: 'missing-path' }
 
     markNextPlayerImportSource(importSource)
-    service.loadFromPath(path)
+    service.loadFromPath(path, ...restart)
     return { status: 'loaded', path }
   } catch (error) {
     return { status: 'error', error }

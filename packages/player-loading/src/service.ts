@@ -300,8 +300,8 @@ export class PlayerLoadingService {
   // 公开 API：命令式方法
   // ============================================================
 
-  loadFromUrl(url: string, recordId?: string): void {
-    this.command$.next({ type: 'loadFromUrl', url, recordId })
+  loadFromUrl(url: string, recordId?: string, startFromBeginning = false): void {
+    this.command$.next({ type: 'loadFromUrl', url, recordId, startFromBeginning })
   }
 
   /** 从媒体源条目加载（媒体源浏览、播放列表、续播） */
@@ -320,8 +320,8 @@ export class PlayerLoadingService {
   }
 
   /** 从文件路径加载（IPC/历史记录/播放列表切换） */
-  loadFromPath(path: string): void {
-    this.command$.next({ type: 'loadFromPath', path })
+  loadFromPath(path: string, startFromBeginning = false): void {
+    this.command$.next({ type: 'loadFromPath', path, startFromBeginning })
   }
 
   /** 用户在对话框中选择了匹配结果 */
@@ -546,7 +546,7 @@ export class PlayerLoadingService {
               : cmd.type === 'loadFromFile'
                 ? await deps.importer.importFromFile(cmd.file)
                 : await deps.importer.importFromPath(cmd.path)
-        if (cmd.type === 'loadFromProvider' && cmd.startFromBeginning)
+        if (cmd.type !== 'loadFromFile' && cmd.startFromBeginning)
           video = { ...video, startFromBeginning: true }
         return { type: 'hashed' as const, video }
       }),

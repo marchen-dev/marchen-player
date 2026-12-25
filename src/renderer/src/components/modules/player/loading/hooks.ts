@@ -30,6 +30,7 @@ export const useLoadingHistoricalAnime = () => {
   const consumedHashRef = useRef<string | null>(null)
   const hash = typeof location.state?.hash === 'string' ? location.state.hash : null
 
+  const startFromBeginning = location.state?.startFromBeginning === true
   const importSource = parseHistoricalImportSource(location.state?.source)
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export const useLoadingHistoricalAnime = () => {
 
     // 先消费 state，避免刷新或后续渲染重复加载同一条记录。
     navigate(location.pathname, { replace: true })
-    void loadHistoricalVideo(hash, { service, importSource }).then((result) => {
+    void loadHistoricalVideo(hash, { service, importSource, startFromBeginning }).then((result) => {
       if (result.status === 'loaded' || result.status === 'cancelled') return
       // 续播失败只弹提示不够：来源被移除、记录失效都要经遥测边界，便于看续播成功率。
       // 媒体源的环境类错误（已移除、离线）在归一化时会降为 warning，不进 Sentry 异常
@@ -64,5 +65,13 @@ export const useLoadingHistoricalAnime = () => {
             : t('player:resume.expired'),
       })
     })
-  }, [hash, importSource, location.pathname, navigate, service, showFailedToast])
+  }, [
+    hash,
+    startFromBeginning,
+    importSource,
+    location.pathname,
+    navigate,
+    service,
+    showFailedToast,
+  ])
 }

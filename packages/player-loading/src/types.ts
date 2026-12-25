@@ -222,8 +222,8 @@ export const VISIBLE_STEPS = [
 
 export type Command =
   | { type: 'loadFromFile'; file: File }
-  | { type: 'loadFromPath'; path: string }
-  | { type: 'loadFromUrl'; url: string; recordId?: string }
+  | { type: 'loadFromPath'; path: string; startFromBeginning?: boolean }
+  | { type: 'loadFromUrl'; url: string; recordId?: string; startFromBeginning?: boolean }
   /** 媒体源（WebDAV / Jellyfin / Emby）条目，地址与凭证由平台层解析 */
   | { type: 'loadFromProvider'; sourceId: string; itemRef: string; startFromBeginning?: boolean }
   /** 示例视频：来源与剧集都由宿主预设，跳过识别与匹配，直接加载这一集的弹幕 */

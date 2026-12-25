@@ -25,6 +25,14 @@ describe('历史视频共享加载动作', () => {
     expect(result).toEqual({ status: 'loaded', path: '/video/test.mkv' })
   })
 
+  it('从头播放只向本次加载传入跳过进度的标记', async () => {
+    const loadFromPath = vi.fn()
+    const deps = { history: { get: async () => history() }, service: { loadFromPath } }
+    await loadHistoricalVideo('video-hash', { ...deps, startFromBeginning: true })
+    await loadHistoricalVideo('video-hash', deps)
+    expect(loadFromPath.mock.calls).toEqual([['/video/test.mkv', true], ['/video/test.mkv']])
+  })
+
   it('记录不存在时不触发加载', async () => {
     const loadFromPath = vi.fn()
     const result = await loadHistoricalVideo('missing', {
