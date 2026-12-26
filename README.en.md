@@ -56,7 +56,7 @@
 
 ![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-20261226.webp)
 
-![Playback settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-20261226.webp)
+![Danmaku settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/danmaku-settings-20261226.webp)
 
 ![Library in dark mode](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
 

@@ -56,7 +56,7 @@
 
 ![弹幕播放](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-20261226.webp)
 
-![播放设置](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-20261226.webp)
+![弹幕设置](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/danmaku-settings-20261226.webp)
 
 ![深色影视库](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
 
