@@ -59,6 +59,10 @@ pnpm format              # Prettier
 
 ### 播放器分层
 
+**MarchenPlay 迁移原则**
+
+> Marchen Player 已有的播放能力默认全部保留。允许重新设计模块边界、接口和代码结构。任何兼容性、性能优化或异常恢复机制的删除，都需要有明确理由和回归验证。
+
 `player-loading` 负责识别、匹配、弹幕数据与 HISTORY 初始记录；`playback-core` 负责媒体会话；
 renderer 的 `services/player-runtime/` 组合原生 H5 / compat 双内核、平台 Port、libass 字幕和 DOM 弹幕。
 平台差异通过 Fullscreen、Playlist、Snapshot、SubtitleCatalog、SourceLifecycle Port 隔离。
