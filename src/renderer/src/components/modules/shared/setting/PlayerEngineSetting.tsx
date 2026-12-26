@@ -18,10 +18,11 @@ export const usePlayerEngineSetting = () => {
   const engine = useAtomValue(playerEngineStateAtom)
   const support = getCompatSupport()
   const { t } = useTranslation('settings')
+  const disableCompat = !support.supported || engine?.formatUnsupported === true
   const selected = engine?.pending ?? engine?.preference ?? settings.enginePreference ?? 'auto'
   const change = (value: string) => {
     const preference = value as EnginePreference
-    if (preference === 'compat' && !support.supported) return
+    if (preference === 'compat' && disableCompat) return
     if (engine) void engine.selectPreference(preference)
     else setSettings((previous) => ({ ...previous, enginePreference: preference }))
   }
@@ -40,12 +41,14 @@ export const usePlayerEngineSetting = () => {
     groups: options.map((value) => ({
       value,
       label: t(`playerEngine.options.${value}`),
-      disabled: value === 'compat' && !support.supported,
+      disabled: value === 'compat' && disableCompat,
     })),
     value: !support.supported && selected === 'compat' ? 'auto' : selected,
     change,
     statusText,
-    unsupportedReason: support.supported ? undefined : support.reason,
+    unsupportedReason: engine?.formatUnsupported
+      ? t('playerEngine.formatUnsupported')
+      : support.reason,
     error: engine?.error,
   }
 }

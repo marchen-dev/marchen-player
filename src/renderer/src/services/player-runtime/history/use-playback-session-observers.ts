@@ -2,7 +2,9 @@ import type { DurableMediaSource } from '@marchen/shared/media'
 import type { PlayerPorts, PlaylistEntry } from '../platform'
 import type { PlayerRuntime } from '../runtime'
 import { isSampleKind } from '@marchen/shared/media'
+import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
+import { jotaiStore } from '@renderer/atoms/store'
 import { db } from '@renderer/database/db'
 import { markEpisodeStarted, markEpisodeWatched } from '@renderer/database/lib/library-writer'
 import { ipcClient } from '@renderer/lib/client'
@@ -84,6 +86,8 @@ export const usePlaybackSessionObservers = ({
           hash,
           source,
           snapshot: ports.snapshot,
+          // 缩略图使用同一个解封装器，原生兜底时跳过已知无法解析的文件。
+          canCapture: () => !jotaiStore.get(playerEngineStateAtom)?.formatUnsupported,
           repository: db.history,
           onError: (error) => console.error('生成播放缩略图失败', error),
         })

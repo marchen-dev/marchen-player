@@ -32,6 +32,7 @@ import {
   canFallbackToCompat,
   choosePlaybackEngine,
 } from './engine-policy'
+import { probePlaybackTracks, readFormatDiagnostics } from './format-probe'
 import { isCompleted } from './history/playback-history-adapter'
 import { openPlaybackResource } from './platform/media-resource'
 import { PlayerRuntime } from './runtime'
@@ -123,6 +124,8 @@ export const useNativePlayerRuntime = (
       finishInitial = resolve
     })
     let resource: PlaybackResource | undefined
+    let formatError: Error | undefined
+    const canUseCompat = () => compatSupport.supported && !formatError
     let audioTracks: MediaAudioTrack[] = []
     let primaryAudioTrackId: number | undefined
     let audioSelection = 0
@@ -173,14 +176,14 @@ export const useNativePlayerRuntime = (
       const token = ++generation
       observer.observePresentation(runtime.presentation)
       const attemptId = observer.beginPrepare(token, engine)
-      if (engine === 'native' && !compatSupport.supported) {
+      if (engine === 'native' && !compatSupport.supported && !formatError) {
         await assertNativeVideoSupport(resource, (mime) => video.canPlayType(mime))
         signal.throwIfAborted()
         if (token !== generation) throw new DOMException('媒体来源已变化', 'AbortError')
       }
       actual = engine
       activeRestore = state
-      const muteDuringProbe = engine === 'native' && !compatSupport.supported && !embeddedSample
+      const muteDuringProbe = engine === 'native' && !canUseCompat() && !embeddedSample
       runtime.load({
         ...(engine === 'compat'
           ? { engine, resourceId: resource.id }
@@ -266,7 +269,8 @@ export const useNativePlayerRuntime = (
           message: error instanceof Error ? error.message : '内核启动失败',
           recoverable: true,
         })
-        reportOperationalError('player', 'engine_start', error)
+        if (reason !== 'native-format-fallback')
+          reportOperationalError('player', 'engine_start', error)
         throw error
       } finally {
         if (token === generation) activeRestore = undefined
@@ -279,7 +283,8 @@ export const useNativePlayerRuntime = (
       if (controller.signal.aborted) return
       jotaiStore.set(playerEngineStateAtom, {
         preference,
-        actual: resource ? actual : undefined,
+        formatUnsupported: !!formatError,
+        actual: resource && (!formatError || generation > 0) ? actual : undefined,
         switching: false,
         selectPreference,
         retryCompat,
@@ -287,12 +292,16 @@ export const useNativePlayerRuntime = (
       })
     }
     const selectPreference = async (next: EnginePreference) => {
-      if (next === 'compat' && !compatSupport.supported) return
+      if (next === 'compat' && !canUseCompat()) return
       const intent = ++userIntent
       pendingPreference = next
       publish({ pending: next, switching: true })
       await initialReady
       if (!resource || controller.signal.aborted || intent !== userIntent) return
+      if (next === 'compat' && !canUseCompat()) {
+        pendingPreference = undefined
+        return
+      }
       pendingPrevious ??= actual
       const previous = pendingPrevious
       pendingRestore ??= { ...runtime.clock.snapshot() }
@@ -306,7 +315,7 @@ export const useNativePlayerRuntime = (
           resource,
           (mime) => video.canPlayType(mime),
           current.audioTrackId,
-          compatSupport.supported,
+          canUseCompat(),
         )
         if (intent !== userIntent || controller.signal.aborted) return
         await activate(engine, state, 'settings')
@@ -362,7 +371,7 @@ export const useNativePlayerRuntime = (
       }
     }
     const retryCompat = async () => {
-      if (!compatSupport.supported) return
+      if (!canUseCompat()) return
       const intent = ++userIntent
       fallbackAttempted = true
       const from = actual
@@ -501,13 +510,7 @@ export const useNativePlayerRuntime = (
       if (
         !pendingPreference &&
         !pendingRestore &&
-        canFallbackToCompat(
-          preference,
-          actual,
-          fallbackAttempted,
-          event.error,
-          compatSupport.supported,
-        )
+        canFallbackToCompat(preference, actual, fallbackAttempted, event.error, canUseCompat())
       ) {
         fallbackAttempted = true
         const state = { ...(activeRestore ?? runtime.clock.snapshot()) }
@@ -560,13 +563,17 @@ export const useNativePlayerRuntime = (
       current.resource = resource
       // 远程文件先取得首帧，再进行可选的帧率采样，避免争抢启动带宽。
       if (!isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
-      const [description, primaryAudio, history] = await Promise.all([
-        resource.metadata.describe(),
-        resource.input.getPrimaryAudioTrack(),
+      const [description, history] = await Promise.all([
+        probePlaybackTracks(resource),
         db.history.get(media.hash),
       ])
       controller.signal.throwIfAborted()
-      primaryAudioTrackId = primaryAudio?.id
+      if (description.formatError) {
+        formatError = description.formatError
+        if (preference === 'compat') throw description.formatError
+        publish({ switching: true })
+      }
+      primaryAudioTrackId = description.primaryAudioId
       audioTracks = description.tracks
         .filter((track) => track.type === 'audio')
         .map((track) => ({
@@ -583,19 +590,19 @@ export const useNativePlayerRuntime = (
         history?.audioTrack,
         primaryAudioTrackId,
       )
-      const nativeOnly = !compatSupport.supported || preference === 'native'
+      const nativeOnly = !canUseCompat() || preference === 'native'
       if (nativeOnly) current.audioTrackId = primaryAudioTrackId
       let engine = await choosePlaybackEngine(
         preference,
         resource,
         (type) => video.canPlayType(type),
         current.audioTrackId,
-        compatSupport.supported,
+        canUseCompat(),
       )
       controller.signal.throwIfAborted()
       // 兼容内核在 Worker 内独立限额探测。
       const fallbackId =
-        engine === 'native'
+        engine === 'native' && !formatError
           ? await probeNativeAudioFallback(
               resource,
               audioTracks,
@@ -619,15 +626,17 @@ export const useNativePlayerRuntime = (
           rate: 1,
           paused: false,
         },
-        preference === 'compat'
-          ? 'preference'
-          : engine === 'compat'
-            ? 'native-incompatible'
-            : 'native-trial',
+        formatError
+          ? 'native-format-fallback'
+          : preference === 'compat'
+            ? 'preference'
+            : engine === 'compat'
+              ? 'native-incompatible'
+              : 'native-trial',
       )
       if (fallbackId !== undefined)
         notify(nativeOnly ? t('player:audio.emptyNative') : t('player:audio.emptyFallback'))
-      if (isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
+      if (!formatError && isStreamedKind(media.source)) void resource.metadata.readVideoFrameRate()
       publish()
     })()
       .catch((error) => {
@@ -648,7 +657,15 @@ export const useNativePlayerRuntime = (
           recoverable: true,
         })
         observer.failAttempt(resource ? 'engine-start-failed' : 'source-unavailable')
-        reportOperationalError('player', 'prepare_source', error)
+        if (formatError && resource) {
+          const failure = formatError
+          void readFormatDiagnostics(resource, media.name).then((details) => {
+            if (controller.signal.aborted) return
+            reportOperationalError('player', 'prepare_source', failure, false, {
+              media: { ...details, native_error: error === failure ? undefined : String(error) },
+            })
+          })
+        } else reportOperationalError('player', 'prepare_source', error)
       })
       .finally(finishInitial)
 

@@ -72,7 +72,7 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
   useEffect(() => () => ports.sourceLifecycle.dispose(), [ports])
   useEffect(() => ports.fullscreen.subscribe((snapshot) => setFullscreen(snapshot.active)), [ports])
 
-  const previewSource = preparedVideo?.source
+  const previewSource = engine?.formatUnsupported ? undefined : preparedVideo?.source
   const preview = useMemo(
     () => (previewSource ? new PreviewSession(previewSource, rotation) : undefined),
     [previewSource, rotation],

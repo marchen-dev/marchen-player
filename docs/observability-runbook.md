@@ -32,6 +32,8 @@
 
 ## Sentry
 
+MediaBunny 无法识别封装时，自动和原生模式会尝试原生播放。成功出画记为 `media_prepare_completed.reason = native-format-fallback`。强制兼容模式或原生尝试失败时，`player.prepare_source` 保留原始格式异常，Sentry 的 `diagnostics.media` 包含文件扩展名 `extension`、大小 `size_bytes`、前至多 32 字节的十六进制 `header_hex`（读取失败为 null）以及尝试原生播放时的 `native_error`。这些明细不进入产品事件。
+
 查询标签：release、dist、app_target、runtime、platform、arch、package_type、error_code、gpu_acceleration（桌面端，主进程启动后写入）。字幕主动降级错误使用 SUBTITLE_RESOLVE_FAILED / SUBTITLE_RENDERER_FAILED / SUBTITLE_CATALOG_FAILED / SUBTITLE_IMPORT_FAILED / SUBTITLE_BITMAP_FAILED。字幕失败上报只构造阶段与错误类型的稳定诊断错误（为聚合而非隐私），失败原因放在 subtitle_reason 标签与 diagnostics.subtitle.reason，fingerprint 按阶段加原因聚合（`['subtitle', stage, reason]`，2026-11-09 起；此前只按阶段，旧 issue 会停止增长并拆分为按原因的新 issue）。组件捕获错误后不能仅 setError，必须显式经过 telemetry 边界。
 
 Web 使用 @sentry/react；Electron 使用对应 SDK。Source Map 构建期上传，运行时变量不包含上传认证。SDK 接入、日志和单元测试成功不证明线上事件、源码还原或告警已验收。

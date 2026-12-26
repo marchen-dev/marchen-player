@@ -8,6 +8,7 @@ export interface PlayerEngineState {
   preference: EnginePreference
   actual?: PlayerEngine
   pending?: EnginePreference
+  formatUnsupported: boolean
   switching: boolean
   error?: string
   selectPreference: (preference: EnginePreference) => Promise<void>

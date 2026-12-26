@@ -76,7 +76,7 @@ export const PlayerCompatibilityNotice = ({
     )
   }
   const compatibilityError = state.error.code === 'decode' || state.error.code === 'not-supported'
-  const retry = Boolean(engine) && support.supported && compatibilityError
+  const retry = !!engine && !engine.formatUnsupported && support.supported && compatibilityError
   const description =
     state.error.code === 'network'
       ? t('failure.description.network')

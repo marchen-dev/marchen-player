@@ -10,6 +10,7 @@ export interface PlaybackSnapshotAdapterOptions {
   source: DurableMediaSource
   snapshot: SnapshotPort
   repository: PlaybackHistoryRepository
+  canCapture?: () => boolean
   onError?: (error: unknown) => void
 }
 
@@ -28,7 +29,7 @@ export class PlaybackSnapshotAdapter {
       const state = this.options.runtime.state
       if (!this.metadataCaptured && hasDuration(state) && state.duration > 0) {
         this.metadataCaptured = true
-        void this.capture(state.duration / 2)
+        if (this.options.canCapture?.() !== false) void this.capture(state.duration / 2)
       }
     })
   }

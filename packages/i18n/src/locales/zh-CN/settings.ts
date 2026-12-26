@@ -96,6 +96,7 @@ export default {
   },
   /** 播放内核：应用设置与播放器面板共用同一份选项与状态文案 */
   playerEngine: {
+    formatUnsupported: '兼容内核无法识别此文件格式。',
     label: '播放内核',
     options: { auto: '自动', native: '原生（H5）', compat: '兼容内核' },
     status: {

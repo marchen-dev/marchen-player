@@ -8,6 +8,7 @@ export const reportOperationalError = (
   operation: string,
   error: unknown,
   recovered = false,
+  diagnostics?: Record<string, unknown>,
 ): void => {
   const normalized = normalizeOperationalError(area, error)
   const data = { area, operation, error_code: normalized.errorCode, recovered }
@@ -27,6 +28,6 @@ export const reportOperationalError = (
     mechanism: `${area}.${operation}`,
     errorCode: normalized.errorCode,
     fingerprint: normalized.fingerprint,
-    contexts: { operation: data },
+    contexts: { operation: data, ...diagnostics },
   })
 }
