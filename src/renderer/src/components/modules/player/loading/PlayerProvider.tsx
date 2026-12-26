@@ -13,7 +13,6 @@ import {
   usePlayerLoadingService,
 } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
-import { useRef } from 'react'
 
 import { useLoadingHistoricalAnime } from './hooks'
 
@@ -41,7 +40,7 @@ export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) 
     <>
       {/* 每次新加载按会话重新挂载：进度从 0 开始，延迟显示与按钮计时重新计算 */}
       <LoadingProgress key={service.sessionId} onReselect={onReselect} />
-      {step === 'waiting_user' && <WaitingUserDialog />}
+      {step === 'waiting_user' && <WaitingUserDialog key={`match-${service.sessionId}`} />}
     </>
   )
 }
@@ -52,20 +51,15 @@ export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) 
  */
 const WaitingUserDialog: FC = () => {
   const service = usePlayerLoadingService()
-  const completedRef = useRef(false)
   const state = usePlayerLoadingSelector((s) => (s.step === 'waiting_user' ? s : null))
 
   if (!state || state.step !== 'waiting_user') return null
 
   return (
     <MatchAnimeDialog
-      allowLocalImport
-      onLocalImported={() => {
-        completedRef.current = true
-      }}
+      allowImport
       matchData={state.matchData}
       onSelected={(params) => {
-        completedRef.current = true
         if (!params) {
           captureFeatureUsed('danmaku_match', 'play_now')
           service.playNow()
@@ -74,11 +68,7 @@ const WaitingUserDialog: FC = () => {
         captureFeatureUsed('danmaku_match', 'select')
         service.selectMatch(params)
       }}
-      onClosed={() => {
-        // 稍后选择可能仍在等待本地缓存；用用户意图区分关闭，不能靠异步状态判断。
-        if (!completedRef.current && service.currentState.step === 'waiting_user') service.cancel()
-      }}
-      isLoading
+      waitingForMatch
     />
   )
 }

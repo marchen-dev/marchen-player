@@ -34,6 +34,80 @@ async function setup() {
 }
 
 describe('等待选择时本地弹幕开播', () => {
+  it('等待选择时导入链接，保留已有来源，不绑定在线剧集', async () => {
+    const { service, deps } = await setup()
+    const link = {
+      ...entry,
+      type: 'link' as const,
+      provider: 'bilibili',
+      videoId: '22',
+      canonicalUrl: 'https://www.bilibili.com/video/BV1wT8J6NEFS/?p=17',
+      source: 'link:bilibili:22',
+      title: 'P17',
+      offsetSeconds: 0,
+    }
+    deps.history.get = vi.fn(async () => ({ hash: 'abc123hash', danmaku: [entry] }))
+    try {
+      await service.addLinkDanmaku(link, service.sessionId, new AbortController().signal)
+      expect(service.currentState).toMatchObject({
+        step: 'ready',
+        match: { episodeId: 0 },
+        danmaku: [entry, link],
+      })
+      expect(deps.api.getDanmu).not.toHaveBeenCalled()
+    } finally {
+      service.destroy()
+    }
+  })
+  it('关闭时先取消写入，再开播，不提交已撤销的来源', async () => {
+    const { service, deps } = await setup()
+    const gate = deferred()
+    const controller = new AbortController()
+    deps.history.save = vi.fn(async (_entry, valid) => {
+      await gate.promise
+      if (!valid?.()) throw new Error('已取消')
+    })
+    try {
+      const saving = service.addLocalDanmaku(entry, service.sessionId, controller.signal)
+      await vi.waitFor(() => expect(deps.history.save).toHaveBeenCalled())
+      controller.abort()
+      service.playNow()
+      gate.resolve()
+      await expect(saving).rejects.toThrow('已取消')
+      expect(await wait(service, 'ready')).toMatchObject({ danmaku: [] })
+    } finally {
+      service.destroy()
+    }
+  })
+  it.each([false, true])('等待旧写入的选集只对当前会话生效，再次重开 %s', async (reopen) => {
+    const { service, deps } = await setup()
+    const gate = deferred()
+    deps.history.save = vi.fn().mockImplementationOnce(() => gate.promise)
+    try {
+      const stale = expect(service.addLocalDanmaku(entry)).rejects.toThrow('视频已切换')
+      await vi.waitFor(() => expect(deps.history.save).toHaveBeenCalled())
+      service.loadFromPath('/test.mkv')
+      await wait(service, 'waiting_user')
+      const match = createUnmatchedResult().matches[1]
+      service.selectMatch(match)
+      if (reopen) {
+        service.loadFromPath('/test.mkv')
+        await wait(service, 'waiting_user')
+      }
+      gate.resolve()
+      await stale
+      if (reopen) {
+        expect(service.currentState.step).toBe('waiting_user')
+        expect(deps.api.getDanmu).not.toHaveBeenCalled()
+        return
+      }
+      await vi.waitFor(() => expect(service.currentState).toMatchObject({ step: 'ready', match }))
+    } finally {
+      gate.resolve()
+      service.destroy()
+    }
+  })
+
   it('保存完成前仍等待，成功后开播且不请求在线弹幕', async () => {
     const { service, deps } = await setup()
     const gate = deferred()

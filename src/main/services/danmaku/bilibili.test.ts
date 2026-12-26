@@ -74,6 +74,52 @@ describe('b 站链接弹幕', () => {
       ),
     ).rejects.toThrow('不存在第 18 P')
   })
+  it.each([
+    ['', 1],
+    ['?p=17', 17],
+    ['?p=18', 18],
+  ] as const)('预览多 P %s 返回实际编号和可选链接，不下载 XML', async (suffix, requestedPage) => {
+    const input = recognizeBilibili(`https://www.bilibili.com/video/BV1wT8J6NEFS${  suffix}`)!
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        code: 0,
+        data: {
+          title: '视频',
+          pages: [
+            { page: 1, cid: 11, part: '开场' },
+            { page: 17, cid: 22, part: '后续' },
+          ],
+        },
+      }),
+    )
+    expect(await fetchBilibili(input, signal(), () => {}, fetcher, true)).toEqual({
+      kind: 'parts',
+      title: '视频',
+      requestedPage,
+      episodes: [
+        { page: 1, title: '开场', url: 'https://www.bilibili.com/video/BV1wT8J6NEFS/?p=1' },
+        { page: 17, title: '后续', url: 'https://www.bilibili.com/video/BV1wT8J6NEFS/?p=17' },
+      ],
+    })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+  it('单 P 与番剧单集预览都只获取元信息', async () => {
+    for (const path of ['video/BV1wT8J6NEFS', 'bangumi/play/ep1']) {
+      const input = recognizeBilibili(`https://www.bilibili.com/${  path}`)!
+      const fetcher = vi.fn<typeof fetch>(async () =>
+        Response.json({
+          code: 0,
+          data: { pages: [{ page: 1, cid: 11 }] },
+          result: { episodes: [episode(1, 11)] },
+        }),
+      )
+      expect(await fetchBilibili(input, signal(), () => {}, fetcher, true)).toMatchObject({
+        kind: 'single',
+        episodes: [{ url: input.canonicalUrl }],
+      })
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    }
+  })
   it('sS 只返回候选，EP 定位指定集并使用其 CID', async () => {
     const fetcher = vi.fn<typeof fetch>(async (url) =>
       String(url).includes('/season?')

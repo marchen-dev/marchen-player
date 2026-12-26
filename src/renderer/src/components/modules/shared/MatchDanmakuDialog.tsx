@@ -21,11 +21,13 @@ import { showMatchAnimeDialogAtom } from '../player/loading/dialog/hooks'
 import { MatchAnimeDialog } from '../player/loading/dialog/MatchAnimeDialog'
 
 export const MatchDanmakuDialog = () => {
-  const { hash } = useAtomValue(showMatchAnimeDialogAtom)
+  const { open, hash } = useAtomValue(showMatchAnimeDialogAtom)
   const routes = useCurrentRoute()
   const portalContainer = usePlayerPortalContainer()
   const isLibraryPage = routes?.path === RouteName.LIBRARY
   const loading = usePlayerLoadingState()
+  const service = getPlayerLoadingService()
+  const session = service.sessionId
   // 播放中沿用优先播放后台匹配得到的非精确候选，免去重新搜索；只在内存中，不重复请求
   const playingCandidates =
     !isLibraryPage && loading.step === 'ready' && loading.video.hash === hash
@@ -76,18 +78,24 @@ export const MatchDanmakuDialog = () => {
       })
     } else {
       // 播放中：通过 service 重新匹配（热更新弹幕）
-      getPlayerLoadingService().rematch(params)
+      // 读取历史期间可能切集或重开同一文件，不能把旧选择提交给新媒体。
+      const state = service.currentState
+      if (service.sessionId !== session || state.step !== 'ready' || state.video.hash !== hash)
+        return
+      service.rematch(params)
     }
 
     // 更新 library 表的关联关系
     handleRematchLibraryUpdate(oldAnimeId, params.animeId, params.episodeId, hash)
   }
 
+  if (!open || !hash) return null
+  if (!isLibraryPage && (loading.step !== 'ready' || loading.video.hash !== hash)) return null
   return (
     <MatchAnimeDialog
-      allowLocalImport={!isLibraryPage && loading.step === 'ready' && loading.video.hash === hash}
+      key={hash}
+      allowImport={!isLibraryPage}
       container={isLibraryPage ? undefined : portalContainer}
-      // 不传 isLoading，避免候选为非精确匹配时弹窗被自动打开
       matchData={isLibraryPage ? matchData : playingCandidates}
       onSelected={handleUpdateHistory}
     />

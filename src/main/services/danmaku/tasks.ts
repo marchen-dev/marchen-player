@@ -16,10 +16,12 @@ export class DanmakuTasks {
     url: string,
     progress: (value: LinkProgress) => void,
     onClose: (cancel: () => void) => () => void,
+    previewOnly = false,
   ): Promise<LinkResponse> {
     if (typeof id !== 'string' || !/^[\w-]{1,128}$/.test(id))
       // eslint-disable-next-line marchen/no-hardcoded-ui-text -- 页面不会构造出非法的任务编号，属于内部校验
       return { ok: false, message: '无效的导入任务' }
+    if (this.active.get(owner)?.controller.signal.aborted) this.active.delete(owner)
     if (this.active.has(owner))
       return { ok: false, code: 'danmakuLink.busy', message: '已有弹幕导入任务，请稍后重试' }
     const controller = new AbortController()
@@ -29,9 +31,15 @@ export class DanmakuTasks {
     const detach = onClose(() => controller.abort())
     try {
       const adapter = this.resolve(url)
-      const result = await adapter.fetch(adapter.identity, controller.signal, (value) => {
-        if (!controller.signal.aborted) progress({ ...value, requestId: id })
-      })
+      const result = await adapter.fetch(
+        adapter.identity,
+        controller.signal,
+        (value) => {
+          if (!controller.signal.aborted) progress({ ...value, requestId: id })
+        },
+        undefined,
+        previewOnly,
+      )
       controller.signal.throwIfAborted()
       return 'episodes' in result ? { ok: true, selection: result } : { ok: true, result }
     } catch (error) {

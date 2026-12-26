@@ -1,4 +1,10 @@
-import type { CommentModel, LinkIdentity, LinkProgress, LinkResult } from '@marchen/shared/danmaku'
+import type {
+  CommentModel,
+  LinkIdentity,
+  LinkProgress,
+  LinkResult,
+  LinkSelection,
+} from '@marchen/shared/danmaku'
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { UserError } from '@marchen/shared/errors'
@@ -107,7 +113,8 @@ export class AnonymousClient {
             const next = await reader.read()
             if (next.done) break
             length += next.value.byteLength
-            if (length > LIMITS.responseBytes) throw new UserError('danmakuLink.too_large', '弹幕响应超过大小限制')
+            if (length > LIMITS.responseBytes)
+              throw new UserError('danmakuLink.too_large', '弹幕响应超过大小限制')
             chunks.push(next.value)
           }
         } finally {
@@ -186,7 +193,21 @@ export async function fetchYouku(
   signal: AbortSignal,
   progress: (value: Omit<LinkProgress, 'requestId'>) => void,
   fetcher?: typeof fetch,
-): Promise<LinkResult> {
+): Promise<LinkResult>
+export async function fetchYouku(
+  identity: LinkIdentity,
+  signal: AbortSignal,
+  progress: (value: Omit<LinkProgress, 'requestId'>) => void,
+  fetcher: typeof fetch | undefined,
+  previewOnly: boolean,
+): Promise<LinkResult | LinkSelection>
+export async function fetchYouku(
+  identity: LinkIdentity,
+  signal: AbortSignal,
+  progress: (value: Omit<LinkProgress, 'requestId'>) => void,
+  fetcher?: typeof fetch,
+  previewOnly = false,
+): Promise<LinkResult | LinkSelection> {
   const client = new AnonymousClient(signal, fetcher)
   progress({ stage: 'metadata', completed: 0, count: 0 })
   const meta = object(
@@ -202,10 +223,14 @@ export async function fetchYouku(
   const duration = Number(meta.duration)
   if (!Number.isFinite(duration) || duration <= 0) throw new Error('无法确定视频时长')
   const total = Math.floor(duration / 60) + 1
-  if (total > LIMITS.segments) throw new UserError('danmakuLink.too_large', '视频时长超过弹幕读取限制')
+  if (total > LIMITS.segments)
+    throw new UserError('danmakuLink.too_large', '视频时长超过弹幕读取限制')
   const title = typeof meta.title === 'string' ? meta.title.slice(0, 300) : identity.videoId
+  if (previewOnly)
+    return { kind: 'single', title, episodes: [{ title, url: identity.canonicalUrl }] }
   await client.request(`${API}mtop.com.youku.aplatform.weakget/1.0/?jsv=2.5.1&appKey=${APP_KEY}`)
-  if (!client.token()) throw new UserError('danmakuLink.unavailable', '无法取得匿名接口令牌，请稍后重试')
+  if (!client.token())
+    throw new UserError('danmakuLink.unavailable', '无法取得匿名接口令牌，请稍后重试')
   const comments: CommentModel[] = []
   const seen = new Set<string>()
   let skipped = 0

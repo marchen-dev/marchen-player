@@ -256,7 +256,7 @@ export type PipelineEvent =
       danmakuLoadFailed?: boolean
     }
   | {
-      type: 'localDanmakuReady'
+      type: 'importedDanmakuReady'
       video: VideoInfo
       danmaku: DanmakuEntry[]
       mergedComments: CommentModel[]

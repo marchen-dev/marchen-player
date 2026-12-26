@@ -20,7 +20,7 @@ export const danmakuGroup = {
     }
   }),
   importLink: t.procedure
-    .input<{ requestId: string; url: string }>()
+    .input<{ requestId: string; url: string; previewOnly?: boolean }>()
     .action(async ({ input, context }) => {
       const sender = context.sender
       return tasks.run(
@@ -42,6 +42,7 @@ export const danmakuGroup = {
             sender.removeListener('did-start-navigation', cancel)
           }
         },
+        input.previewOnly === true,
       )
     }),
   cancelImport: t.procedure.input<{ requestId: string }>().action(async ({ input, context }) => {

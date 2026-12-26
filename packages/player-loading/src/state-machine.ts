@@ -62,7 +62,7 @@ export function reduce(state: LoadingState, event: PipelineEvent): LoadingState 
       }
     }
 
-    case 'localDanmakuReady':
+    case 'importedDanmakuReady':
       if (state.step !== 'waiting_user' || state.video !== event.video) return state
       return {
         step: 'ready',

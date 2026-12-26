@@ -32,7 +32,7 @@ const OFFSET_STEP = 0.1
 
 const formatOffset = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`
 
-/** 新入口只存在于弹幕设置；平台识别交给适配层。 */
+/** 设置面板保留直接导入，平台识别与选择弹幕弹窗共用主进程适配层。 */
 export function LinkDanmaku() {
   const { t } = useTranslation(['danmaku', 'common'])
   const controller = getLinkImportController()

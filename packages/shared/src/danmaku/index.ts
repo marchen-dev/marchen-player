@@ -40,7 +40,10 @@ export interface LinkResult {
 }
 export interface LinkSelection {
   title: string
-  episodes: Array<{ title: string; url: string }>
+  /** 整季没有默认选择，单视频直接确认，多 P 允许改选。 */
+  kind?: 'single' | 'parts'
+  requestedPage?: number
+  episodes: Array<{ title: string; url: string; page?: number }>
 }
 export type LinkResponse =
   | { ok: true; result: LinkResult; selection?: never }

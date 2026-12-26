@@ -38,6 +38,7 @@ export class LinkImportController {
   constructor(
     private player: PlayerLoadingService,
     private transport: LinkTransport,
+    private onFailure?: (error: unknown) => void,
   ) {
     this.subscription = player.state$.subscribe(() => {
       if (this.active && player.sessionId !== this.active.session) this.cancel()
@@ -89,7 +90,7 @@ export class LinkImportController {
     if (this.active) return
     this.pendingSession = undefined
     const state = this.player.currentState
-    if (state.step !== 'ready') {
+    if (state.step !== 'ready' && state.step !== 'waiting_user') {
       this.publish({ status: 'error', message: t('danmaku:link.status.needVideo') })
       return
     }
@@ -196,11 +197,13 @@ export class LinkImportController {
             : ''),
       })
     } catch (error) {
-      if (current())
+      if (current()) {
+        this.onFailure?.(error)
         this.publish({
           status: 'error',
           message: describeError(error, t('danmaku:link.status.failed')),
         })
+      }
     } finally {
       unlisten()
       if (this.active === task) this.active = undefined

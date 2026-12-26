@@ -119,3 +119,28 @@
 [data-embedded-sample] [data-player-root] {
   --player-settings-width: min(100vw, 400px);
 }
+
+/* 选择弹幕：为集数和分 P 列表预留固定的细滚动条，避免遮住行尾。 */
+.match-dialog-list {
+  scrollbar-gutter: stable;
+}
+
+.match-dialog-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.match-dialog-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: hsl(var(--foreground) / 0.2);
+}
+
+.match-dialog-list::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground) / 0.35);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .match-dialog-list {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--foreground) / 0.2) transparent;
+  }
+}

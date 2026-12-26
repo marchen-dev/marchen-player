@@ -117,7 +117,8 @@ export class BilibiliClient {
             const next = await reader.read()
             if (next.done) break
             bytes += next.value.byteLength
-            if (bytes > BILIBILI_LIMITS.responseBytes) throw new UserError('danmakuLink.too_large', 'B 站响应超过大小限制')
+            if (bytes > BILIBILI_LIMITS.responseBytes)
+              throw new UserError('danmakuLink.too_large', 'B 站响应超过大小限制')
             chunks.push(next.value)
           }
         } finally {
@@ -149,10 +150,11 @@ export class BilibiliClient {
       throw error
     }
     const response = object(raw)
-    if (response.code !== 0) throw new UserError(
-      'danmakuLink.unavailable',
-      '无法读取 B 站视频信息，视频可能不可用或请求受限',
-    )
+    if (response.code !== 0)
+      throw new UserError(
+        'danmakuLink.unavailable',
+        '无法读取 B 站视频信息，视频可能不可用或请求受限',
+      )
     return object(response[field])
   }
 }
@@ -169,10 +171,12 @@ export async function convertBilibiliXml(text: string, cid: string) {
   const root = object(object(parsed).i)
   if (!Array.isArray(root.chatid) || root.chatid[0] !== cid)
     throw new Error('B 站弹幕视频标识不匹配')
-  if (Array.isArray(root.state) && root.state[0] !== '0') throw new UserError('danmakuLink.danmaku_closed', '该视频弹幕已关闭')
+  if (Array.isArray(root.state) && root.state[0] !== '0')
+    throw new UserError('danmakuLink.danmaku_closed', '该视频弹幕已关闭')
   const rows = root.d ?? []
   if (!Array.isArray(rows)) throw new Error('B 站弹幕结构异常')
-  if (rows.length > BILIBILI_LIMITS.comments) throw new UserError('danmakuLink.too_large', 'B 站弹幕数量超过读取限制')
+  if (rows.length > BILIBILI_LIMITS.comments)
+    throw new UserError('danmakuLink.too_large', 'B 站弹幕数量超过读取限制')
   const comments: CommentModel[] = []
   const seen = new Set<string>()
   let skipped = 0
@@ -220,6 +224,7 @@ export async function fetchBilibili(
   signal: AbortSignal,
   progress: (value: Omit<LinkProgress, 'requestId'>) => void,
   fetcher?: typeof fetch,
+  previewOnly = false,
 ): Promise<LinkResult | LinkSelection> {
   const identity = recognizeBilibili(input.canonicalUrl)
   if (!identity) throw new UserError('danmakuLink.unsupported_url', '不支持此 B 站链接')
@@ -231,6 +236,23 @@ export async function fetchBilibili(
     const [bv, pageText] = identity.videoId.split(':p')
     const data = await client.metadata(`/x/web-interface/view?bvid=${bv}`, 'data')
     if (!Array.isArray(data.pages)) throw new Error('无法读取 B 站分 P 列表')
+    if (previewOnly && data.pages.length > 1) {
+      if (data.pages.length > BILIBILI_LIMITS.episodes)
+        throw new UserError('danmakuLink.too_large', '视频分 P 数量超过读取限制')
+      return {
+        kind: 'parts',
+        requestedPage: Number(pageText),
+        title: title(data.title, bv),
+        episodes: data.pages.map(object).map((part) => {
+          const page = Number(id(part.page))
+          return {
+            page,
+            title: title(part.part, ''),
+            url: `https://www.bilibili.com/video/${bv}/?p=${page}`,
+          }
+        }),
+      }
+    }
     const page = data.pages.map(object).find((value) => value.page === Number(pageText))
     if (!page) throw new UserError('danmakuLink.not_found', `该视频不存在第 ${pageText} P`)
     cid = id(page.cid)
@@ -244,7 +266,8 @@ export async function fetchBilibili(
     )
     if (!Array.isArray(data.episodes) || !data.episodes.length)
       throw new UserError('danmakuLink.not_found', '该番剧没有可读取的正片剧集')
-    if (data.episodes.length > BILIBILI_LIMITS.episodes) throw new UserError('danmakuLink.too_large', '番剧剧集数量超过读取限制')
+    if (data.episodes.length > BILIBILI_LIMITS.episodes)
+      throw new UserError('danmakuLink.too_large', '番剧剧集数量超过读取限制')
     const episodes = data.episodes.map(object)
     const seasonTitle = title(data.title, t('main:danmakuLink.bilibiliSeason'))
     const episodeTitle = (ep: Record<string, unknown>) =>
@@ -268,6 +291,12 @@ export async function fetchBilibili(
     cid = id(episode.cid)
     label = episodeTitle(episode)
   }
+  if (previewOnly)
+    return {
+      kind: 'single',
+      title: label,
+      episodes: [{ title: label, url: identity.canonicalUrl }],
+    }
   const converted = await convertBilibiliXml(
     await client.request(`https://comment.bilibili.com/${cid}.xml`),
     cid,

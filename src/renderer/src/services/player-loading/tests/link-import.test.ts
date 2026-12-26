@@ -1,9 +1,9 @@
 import type { PlayerLoadingService } from '@marchen/player-loading'
 import type { LinkResponse } from '@marchen/shared/danmaku'
-import type {LinkTransport} from '../../danmaku/link-import';
+import type { LinkTransport } from '../../danmaku/link-import'
 import { BehaviorSubject } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'
-import { LinkImportController  } from '../../danmaku/link-import'
+import { LinkImportController } from '../../danmaku/link-import'
 
 const epUrl = 'https://www.bilibili.com/bangumi/play/ep2'
 const result: LinkResponse = {
@@ -40,6 +40,18 @@ function setup(fetchResult: (url: string) => Promise<LinkResponse>) {
   return { player, transport, controller }
 }
 describe('链接导入选集与最终身份', () => {
+  it('首次等待匹配也可以提交已确认的链接', async () => {
+    const { player, controller } = setup(async () => result)
+    player.currentState.step = 'waiting_user'
+    await controller.start(epUrl, 0)
+    expect(player.addLinkDanmaku).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'link:bilibili:22' }),
+      1,
+      expect.any(AbortSignal),
+    )
+    expect(controller.getSnapshot().status).toBe('success')
+    controller.dispose()
+  })
   it('整季等待选择，不默认保存；选集后保存最终 CID 身份', async () => {
     const { player, controller } = setup(async (url) => (url === epUrl ? result : selection))
     await controller.start('season', 0)

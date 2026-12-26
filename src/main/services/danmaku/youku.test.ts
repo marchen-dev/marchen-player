@@ -43,6 +43,13 @@ describe('链接弹幕', () => {
     expect(entry.content.comments[0].p).toBe('10,1,#ffffff,0')
     expect(() => validateOffset(NaN)).toThrow()
   })
+  it('预览只获取标题，不启动令牌或分段请求', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ duration: 60, title: '测试' }))
+    expect(
+      await fetchYouku(identity, new AbortController().signal, () => {}, fetcher, true),
+    ).toMatchObject({ kind: 'single', title: '测试', episodes: [{ url: identity.canonicalUrl }] })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
   it('token_empty 初始化后串行获取全部分段', async () => {
     let segments = 0
     const fetcher = vi.fn<typeof fetch>(async (url, init) => {

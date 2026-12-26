@@ -326,11 +326,19 @@ export class PlayerLoadingService {
 
   /** 用户在对话框中选择了匹配结果 */
   selectMatch(match: MatchedVideo): void {
-    this.command$.next({ type: 'selectMatch', match })
+    // 旧会话的来源写入可能还在退出，不能让已关窗的选集命令被 canExecute 丢弃。
+    if (this.currentState.step === 'waiting_user') {
+      this.afterSourceWrites({ type: 'selectMatch', match })
+    }
   }
 
   /** 加载中提前开播：本次临时按优先播放处理，未完成的匹配与弹幕转入后台 */
   playNow(): void {
+    // 关闭选择弹窗时可能刚撤销导入，等待事务退出后再开播。
+    if (this.currentState.step === 'waiting_user' && this.sourceWriteCount) {
+      this.afterSourceWrites({ type: 'playNow' })
+      return
+    }
     this.command$.next({ type: 'playNow' })
   }
 
@@ -410,14 +418,22 @@ export class PlayerLoadingService {
     expectedSession = this.session,
     signal?: AbortSignal,
   ): Promise<void> {
+    return this.addSource((entries) => appendLocal(entries, entry), expectedSession, signal)
+  }
+
+  private async addSource(
+    append: (entries: DanmakuEntry[]) => DanmakuEntry[],
+    expectedSession = this.session,
+    signal?: AbortSignal,
+  ): Promise<void> {
     const initial = this.currentState
     const isCurrent = () => this.session === expectedSession && !signal?.aborted
     const check = () => {
       if (!isCurrent()) throw new LocalDanmakuImportError('stale', '视频已切换或操作已取消')
     }
     check()
-    if (initial.step === 'ready') {
-      return this.mutateDanmaku((entries) => appendLocal(entries, entry), expectedSession, signal)
+    if (initial.step === 'ready' || initial.step === 'reloading') {
+      return this.mutateDanmaku(append, expectedSession, signal)
     }
     if (initial.step !== 'waiting_user') {
       throw new LocalDanmakuImportError('stale', '当前视频已离开弹幕选择')
@@ -433,7 +449,7 @@ export class PlayerLoadingService {
         // 使用原始 Port：用户主动导入的保存失败必须返回 UI，不能经自动加载的降级边界吞掉。
         const existing = await this.deps.history.get(initial.video.hash)
         assertWaiting()
-        const danmaku = appendLocal(existing?.danmaku ?? [], entry)
+        const danmaku = append(existing?.danmaku ?? [])
         const mergedComments = mergeDanmakuEntries(danmaku)
         await this.deps.history.save(
           {
@@ -447,7 +463,7 @@ export class PlayerLoadingService {
         )
         assertWaiting()
         this.applyEvent({
-          type: 'localDanmakuReady',
+          type: 'importedDanmakuReady',
           video: initial.video,
           danmaku,
           mergedComments,
@@ -466,7 +482,7 @@ export class PlayerLoadingService {
     signal: AbortSignal,
   ): Promise<void> {
     validateOffset(entry.offsetSeconds)
-    return this.mutateDanmaku(
+    return this.addSource(
       (entries) => {
         if (entries.some((item) => item.source === entry.source))
           throw new UserError('danmakuLink.duplicate', '已经添加过该来源')

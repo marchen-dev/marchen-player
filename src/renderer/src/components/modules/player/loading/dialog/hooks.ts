@@ -1,10 +1,8 @@
-import type { ChangeEvent } from 'react'
 import { jotaiStore } from '@renderer/atoms/store'
 import { apiClient } from '@renderer/request'
 import { useQuery } from '@tanstack/react-query'
 import { atomWithReset } from 'jotai/utils'
-import { debounce } from 'lodash-es'
-import { useCallback, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export const showMatchAnimeDialogAtom = atomWithReset<{ open: boolean; hash?: string }>({
   open: false,
@@ -13,19 +11,20 @@ export const showMatchAnimeDialogAtom = atomWithReset<{ open: boolean; hash?: st
 export const showMatchAnimeDialog = (open: boolean, hash?: string) =>
   jotaiStore.set(showMatchAnimeDialogAtom, { open, hash })
 
-export const useSearchAnime = () => {
-  const [searchText, setSearchText] = useState('')
-  const { data } = useQuery({
-    queryKey: [apiClient.search.Searchkeys, searchText],
-    queryFn: () => apiClient.search.getSearchEpisodes({ anime: searchText }),
-    enabled: searchText.length > 1,
+export function useSearchAnime(query: string) {
+  const [text, setText] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(setText, 350, query)
+    return () => clearTimeout(timer)
+  }, [query])
+  const result = useQuery({
+    queryKey: [apiClient.search.Searchkeys, text],
+    queryFn: async () => {
+      const response = await apiClient.search.getSearchEpisodes({ anime: text })
+      if (response.success === false) throw new Error(response.errorMessage || '搜索失败')
+      return response.animes
+    },
+    enabled: query.length > 1 && text === query,
   })
-  const handleSearchAnime = useCallback(
-    debounce((event: ChangeEvent<HTMLInputElement>) => {
-      setSearchText(event.target.value)
-    }, 400),
-    [],
-  )
-
-  return { handleSearchAnime, searchData: data }
+  return { ...result, pending: text !== query || result.isPending }
 }
