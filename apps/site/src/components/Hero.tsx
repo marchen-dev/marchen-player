@@ -128,10 +128,10 @@ export function Hero() {
         }}
       >
         <ImagePreview title={text.library} style={{ x, y }}>
-          <img src="/screens/library-light.webp" alt="" />
+          <img src="/screens/library-1.2.webp" alt="" />
         </ImagePreview>
         <ImagePreview title={text.playback} style={{ x: nearX, y: nearY }}>
-          <img src="/screens/playback.webp" alt="" fetchPriority="high" />
+          <img src="/screens/playback-1.2.webp" alt="" fetchPriority="high" />
         </ImagePreview>
       </div>
     </section>

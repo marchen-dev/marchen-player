@@ -3,15 +3,15 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 // 手动运行：node scripts/docs/generate-readme-hero.mjs [输出文件名]
-// 将 docs/images 中的真实窗口截图合成为 README 首图，不绘制任何虚构界面。
+// 将官网使用的真实窗口截图合成为 README 首图，不绘制任何虚构界面。
 // 源图用 macOS「⌘⇧4 → 空格 → 按住 Option 点击窗口」截取：透明圆角、不含系统阴影。
 // 默认输出 JPEG：画面以截图和渐变为主，PNG 体积会超过 2MB。
 // 默认使用本机 Chrome；其他环境通过 CHROME_EXECUTABLE_PATH 指定浏览器。
 const output = process.argv[2] || 'hero.jpg'
 const asset = (path) => readFileSync(new URL(path, import.meta.url)).toString('base64')
 
-const library = asset('../../docs/images/hero-source-library-light.png')
-const playback = asset('../../docs/images/hero-source-playback.png')
+const library = asset('../../apps/site/public/screens/library-1.2.webp')
+const playback = asset('../../apps/site/public/screens/playback-1.2.webp')
 
 // 以 CSS 像素描述版式，2 倍设备像素比输出 2400×1350。
 const CANVAS = { width: 1200, height: 675 }
@@ -43,11 +43,11 @@ try {
           drop-shadow(0 8px 14px rgba(0,0,0,.10)); }
       .library { left: 56px; top: 36px; width: 760px; }
       /* 播放窗口顶边须落在影视库番剧名下方，避免遮住标题 */
-      .playback { right: 52px; bottom: 36px; width: 740px; }
+      .playback { right: 52px; bottom: 36px; width: 700px; }
     </style></head><body>
       <div class="bg"></div><div class="grain"></div>
-      <img class="window library" src="data:image/png;base64,${library}" />
-      <img class="window playback" src="data:image/png;base64,${playback}" />
+      <img class="window library" src="data:image/webp;base64,${library}" />
+      <img class="window playback" src="data:image/webp;base64,${playback}" />
     </body></html>`)
   await page
     .locator('img')

@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-20261012.jpg" alt="Marchen 影视库与弹幕播放" width="900" />
+  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.2.jpg" alt="Marchen 影视库与弹幕播放" width="900" />
 </p>
 
 ## ✨ 特征
@@ -54,11 +54,15 @@
 
 ## 👀 截图
 
-![弹幕播放](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-preview-20261011.png)
+![弹幕播放](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/playback-1.2.webp)
 
 ![播放设置](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-preview-20261011.png)
 
-![深色影视库](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark.png)
+![深色影视库](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
+
+![按剧照选集](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/episodes-light-1.2.webp)
+
+![添加媒体源](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/media-sources-1.2.webp)
 
 ## 📦 下载
 

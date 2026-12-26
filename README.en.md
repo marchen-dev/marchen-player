@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-20261012.jpg" alt="Marchen library and danmaku playback" width="900" />
+  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.2.jpg" alt="Marchen library and danmaku playback" width="900" />
 </p>
 
 ## ✨ Features
@@ -54,11 +54,15 @@
 
 ## 👀 Screenshots
 
-![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-preview-20261011.png)
+![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/playback-1.2.webp)
 
 ![Playback settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-preview-20261011.png)
 
-![Library in dark mode](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark.png)
+![Library in dark mode](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
+
+![Episode selection with thumbnails](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/episodes-light-1.2.webp)
+
+![Adding a media source](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/media-sources-1.2.webp)
 
 ## 📦 Download
 

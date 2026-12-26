@@ -11,19 +11,19 @@ function Library() {
   } = useI18n()
   const [active, setActive] = useState(0)
   const sections = [
-    ['library', site.library, site.libraryText, 'library-light.webp', 'icon-[mingcute--film-line]'],
+    ['library', site.library, site.libraryText, 'episodes-1.2.webp', 'icon-[mingcute--film-line]'],
     [
       'media_sources',
       site.sources,
       site.sourcesText,
-      'media-sources.png',
+      'media-sources-1.2.webp',
       'icon-[mingcute--server-line]',
     ],
     [
       'downloads',
       site.downloads,
       site.downloadsText,
-      'downloads.png',
+      'downloads-1.2.webp',
       'icon-[mingcute--download-2-line]',
     ],
   ] as const
