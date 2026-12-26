@@ -47,3 +47,28 @@ it('来源关闭导致采样失败时静默降级', async () => {
   } as unknown as Input)
   expect(await metadata.readVideoFrameRate()).toBeUndefined()
 })
+
+it('多视频轨使用主轨编码，即使帧率采样失败也能展示', async () => {
+  const videos = ['avc', 'hevc'].map((codec, id) => ({
+    id,
+    isVideoTrack: () => true,
+    getCodec: async () => codec,
+    getName: async () => null,
+    getLanguageCode: async () => 'und',
+    getDisposition: async () => ({ default: false }),
+    getDecoderConfig: async () => null,
+    computeFrameRateMetrics: async () => {
+      throw new Error('no samples')
+    },
+  }))
+  const metadata = new MediaMetadata({
+    getTracks: async () => videos,
+    getDurationFromMetadata: async () => null,
+    getPrimaryVideoTrack: async () => videos[1],
+  } as unknown as Input)
+  await metadata.describe()
+  expect(metadata.videoCodec).toBeUndefined()
+  await metadata.readVideoFrameRate()
+  expect(metadata.videoCodec).toBe('hevc')
+  expect(metadata.videoFrameRate).toBeUndefined()
+})

@@ -18,6 +18,9 @@ export interface SelectOption {
 
 interface SettingSelectProps {
   triggerClassName?: string
+  selectedLabel?: string
+  contentClassName?: string
+  align?: 'start' | 'center' | 'end'
   ariaLabel?: string
   placeholder?: string
   groups: SelectOption[]
@@ -54,18 +57,20 @@ export const SettingSelect: FC<SettingSelectProps> = (props) => {
           props.triggerClassName,
         )}
       >
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>{props.selectedLabel}</SelectValue>
       </SelectTrigger>
       <SelectContent
         container={container}
+        align={props.align}
         className={cn(
           playerMaterial && 'bg-player-popover player-glass border-white/11 text-white',
+          props.contentClassName,
         )}
       >
         <SelectGroup>
           {groups.map((group) => (
             <SelectItem
-              key={group.label}
+              key={group.value}
               value={group.value}
               disabled={group.disabled}
               className={cn(playerMaterial && 'focus:bg-white/14 focus:text-white')}

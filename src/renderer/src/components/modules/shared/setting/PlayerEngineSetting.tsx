@@ -1,5 +1,6 @@
 import type { EnginePreference } from '@renderer/services/player-runtime/engine-policy'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
+import { useAppSettingsValue } from '@renderer/atoms/settings/app'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { getCompatSupport } from '@renderer/services/player-runtime/compat-support'
 import { useAtomValue } from 'jotai'
@@ -15,6 +16,7 @@ const options = ['auto', 'native', 'compat'] as const
  */
 export const usePlayerEngineSetting = () => {
   const [settings, setSettings] = usePlayerSettings()
+  const { developerMode } = useAppSettingsValue()
   const engine = useAtomValue(playerEngineStateAtom)
   const support = getCompatSupport()
   const { t } = useTranslation('settings')
@@ -46,6 +48,14 @@ export const usePlayerEngineSetting = () => {
     value: !support.supported && selected === 'compat' ? 'auto' : selected,
     change,
     statusText,
+    showPanelStatus:
+      developerMode ||
+      !!(engine?.switching && engine.pending) ||
+      !!(engine?.actual && !engine.switching && selected !== 'auto' && selected !== engine.actual),
+    panelLabel:
+      !developerMode && selected === 'auto' && engine?.actual && !engine.switching && !engine.error
+        ? t(`playerEngine.automatic.${engine.actual}`)
+        : undefined,
     unsupportedReason: engine?.formatUnsupported
       ? t('playerEngine.formatUnsupported')
       : support.reason,
@@ -101,11 +111,15 @@ export const PlayerEngineSetting = ({
           onValueChange={state.change}
           container={container}
           playerMaterial={playerMaterial}
+          selectedLabel={state.panelLabel}
+          triggerClassName="w-[150px] min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
         />
       </div>
-      <p className="text-xs opacity-70" role="status">
-        {state.statusText}
-      </p>
+      {state.showPanelStatus && (
+        <p className="text-xs opacity-70" role="status">
+          {state.statusText}
+        </p>
+      )}
       {state.unsupportedReason && <p className="text-xs opacity-70">{state.unsupportedReason}</p>}
       {state.error && <p className="text-xs text-amber-500">{state.error}</p>}
     </div>

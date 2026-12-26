@@ -8,6 +8,7 @@ import {
   getAvailablePlayerSettingsSections,
   normalizePlayerSettingsSection,
 } from '@renderer/atoms/player-settings-state'
+import { useAppSettingsValue } from '@renderer/atoms/settings/app'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
 import { PlayerEngineSetting } from '@renderer/components/modules/shared/setting/PlayerEngineSetting'
@@ -221,7 +222,8 @@ const PlaybackSettings = ({
   const [settings, setSettings] = usePlayerSettings()
   const setPanel = useSetAtom(playerSettingsPanelAtom)
   const portalContainer = usePlayerPortalContainer()
-  const playbackInfoRows = createPlaybackInfoRows(playbackInfo)
+  const { developerMode } = useAppSettingsValue()
+  const playbackInfoRows = createPlaybackInfoRows(playbackInfo, developerMode)
   const { t } = useTranslation('player')
   const positionPresets = [
     { id: 'top', xRatio: 0.5, yRatio: 0.18 },
@@ -237,7 +239,7 @@ const PlaybackSettings = ({
             <PlayerEngineSetting playerMaterial container={portalContainer} />
           </div>
           <AudioTrackSetting />
-          <MediaTransferRows />
+          {developerMode && <MediaTransferRows />}
           {playbackInfoRows.map((row) => (
             <div
               key={row.label}

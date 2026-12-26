@@ -22,7 +22,8 @@ export class DualMediaAdapter implements ReadyMediaPort {
   constructor(
     private readonly create: (engine: Engine) => ReadyMediaPort,
     private readonly onEngine: (engine: Engine | null) => void,
-    private readonly getVideoFrameRate: () => number | undefined = () => undefined,
+    private readonly getVideoMetadata: () =>
+      { videoFrameRate?: number; videoCodec?: string } | undefined = () => undefined,
   ) {}
 
   setSource(source: PlaybackSource | null, sessionId: number) {
@@ -50,6 +51,7 @@ export class DualMediaAdapter implements ReadyMediaPort {
 
   getPresentation = (diagnostics = false) => {
     const info = this.active?.getPresentation?.(diagnostics)
+    const metadata = this.active ? this.getVideoMetadata() : undefined
     return {
       ...(info ?? {
         engine: 'native' as const,
@@ -59,7 +61,8 @@ export class DualMediaAdapter implements ReadyMediaPort {
         width: 0,
         height: 0,
       }),
-      videoFrameRate: this.active ? this.getVideoFrameRate() : undefined,
+      videoFrameRate: metadata?.videoFrameRate,
+      videoCodec: info?.videoCodec ?? metadata?.videoCodec,
       ...(import.meta.env.DEV && diagnostics
         ? { renderFps: this.renderRate?.sample(info?.renderedFrames ?? Number.NaN) }
         : undefined),

@@ -16,6 +16,17 @@ export interface MediaTrackInfo {
 export class MediaMetadata {
   private frameRateProbe?: Promise<number | undefined>
   private frameRate?: number
+  private primaryVideoId?: number
+  private videos: MediaTrackInfo[] = []
+
+  // 复用轨道描述和帧率采样的主轨 ID，避免把多视频轨中的封面误作主视频。
+  get videoCodec() {
+    const video =
+      this.videos.length === 1
+        ? this.videos[0]
+        : this.videos.find((track) => track.id === this.primaryVideoId)
+    return video?.codec ?? undefined
+  }
   private description?: Promise<{ tracks: MediaTrackInfo[]; duration: number | null }>
   private readonly probes = new Map<number, Promise<DecodeSupport>>()
   constructor(private readonly input: Input) {}
@@ -29,6 +40,7 @@ export class MediaMetadata {
     this.frameRateProbe ??= (async () => {
       const track = await this.input.getPrimaryVideoTrack()
       if (!track) return undefined
+      this.primaryVideoId = track.id
       const metrics = await track.computeFrameRateMetrics({ targetPacketCount: 256 })
       const value = metrics.averageFrameRate
       if (metrics.probedPacketCount < 2 || !Number.isFinite(value) || value <= 0) return undefined
@@ -115,6 +127,7 @@ export class MediaMetadata {
         config,
       })
     }
+    this.videos = tracks.filter((track) => track.type === 'video')
     // null 表示未知；精确全片扫描由需要它的消费者显式发起。
     return { tracks, duration: await this.input.getDurationFromMetadata() }
   }

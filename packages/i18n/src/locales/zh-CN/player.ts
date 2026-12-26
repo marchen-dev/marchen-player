@@ -300,6 +300,7 @@ export default {
   },
   /** 设置面板「媒体兼容」里的媒体信息 */
   mediaInfo: {
+    codec: '视频编码',
     source: '媒体来源',
     remote: '远程 · HTTP/HTTPS',
     local: '本地文件',
@@ -313,7 +314,7 @@ export default {
     },
     presenter: '画面呈现',
     transfer: '源传递函数',
-    size: '画面尺寸',
+    size: '分辨率',
     frameRate: '视频帧率',
     frameRateValue: '约 {{fps}} fps',
     decodeFps: '实时解码 FPS',

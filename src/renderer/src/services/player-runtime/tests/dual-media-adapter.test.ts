@@ -36,8 +36,12 @@ function fake(): ReadyMediaPort & { events: Subject<MediaEvent> } {
 describe('双内核媒体端口', () => {
   it('两种内核共用来源帧率，暂停和倍速不改变它，关闭后清空', () => {
     let frameRate: number | undefined = 24000 / 1001
-    const adapter = new DualMediaAdapter(fake, vi.fn(), () => frameRate)
+    const adapter = new DualMediaAdapter(fake, vi.fn(), () => ({
+      videoFrameRate: frameRate,
+      videoCodec: 'avc',
+    }))
     adapter.setSource({ id: 'film', url: 'media' }, 1)
+    expect(adapter.getPresentation().videoCodec).toBe('avc')
     adapter.setRate(2)
     adapter.pause()
     expect(adapter.getPresentation().videoFrameRate).toBe(24000 / 1001)
@@ -48,6 +52,7 @@ describe('双内核媒体端口', () => {
     expect(adapter.getPresentation().videoFrameRate).toBeUndefined()
     frameRate = 60
     adapter.setSource(null, 4)
+    expect(adapter.getPresentation().videoCodec).toBeUndefined()
     expect(adapter.getPresentation().videoFrameRate).toBeUndefined()
     adapter.destroy()
   })

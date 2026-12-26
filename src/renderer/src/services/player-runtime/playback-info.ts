@@ -8,16 +8,35 @@ export interface PlaybackInfoRow {
   label: string
   value: string
 }
-export const createPlaybackInfoRows = (info: MediaPresentation | undefined): PlaybackInfoRow[] => {
+function videoCodecName(codec?: string) {
+  const value = codec?.trim().toLowerCase()
+  switch (value) {
+    case 'avc':
+    case 'h264':
+      return 'H.264'
+    case 'hevc':
+    case 'h265':
+      return 'H.265'
+    case 'prores':
+      return 'ProRes'
+    case 'av1':
+    case 'vp9':
+    case 'vp8':
+      return value.toUpperCase()
+    default:
+      return undefined
+  }
+}
+
+export const createPlaybackInfoRows = (
+  info: MediaPresentation | undefined,
+  diagnostics: boolean,
+): PlaybackInfoRow[] => {
   if (!info) return []
-  // WebCodecs 是接口名，不翻译
-  const backend =
-    info.backend === 'webcodecs' ? 'WebCodecs' : t(`player:mediaInfo.backend.${info.backend}`)
-  // t() 的返回类型是具体的文案字面量，这里显式标成普通字符串数组
-  const rows: PlaybackInfoRow[] = [{ label: t('player:mediaInfo.decoder'), value: backend }]
-  if (info.presenter) rows.push({ label: t('player:mediaInfo.presenter'), value: 'video' })
-  if (info.sourceTransfer)
-    rows.push({ label: t('player:mediaInfo.transfer'), value: info.sourceTransfer })
+  const rows: PlaybackInfoRow[] = []
+  const codec = videoCodecName(info.videoCodec)
+  if (codec || diagnostics)
+    rows.push({ label: t('player:mediaInfo.codec'), value: codec ?? t('player:mediaInfo.noData') })
   if (info.width && info.height)
     rows.push({ label: t('player:mediaInfo.size'), value: `${info.width} × ${info.height}` })
   if (info.videoFrameRate && Number.isFinite(info.videoFrameRate) && info.videoFrameRate > 0)
@@ -27,6 +46,14 @@ export const createPlaybackInfoRows = (info: MediaPresentation | undefined): Pla
         fps: Number(info.videoFrameRate.toFixed(3)),
       }),
     })
+  if (!diagnostics) return rows
+  // WebCodecs 是接口名，不翻译
+  const backend =
+    info.backend === 'webcodecs' ? 'WebCodecs' : t(`player:mediaInfo.backend.${info.backend}`)
+  rows.push({ label: t('player:mediaInfo.decoder'), value: backend })
+  if (info.presenter) rows.push({ label: t('player:mediaInfo.presenter'), value: 'video' })
+  if (info.sourceTransfer)
+    rows.push({ label: t('player:mediaInfo.transfer'), value: info.sourceTransfer })
   rows.push({
     label: t('player:mediaInfo.decodeFps'),
     value:

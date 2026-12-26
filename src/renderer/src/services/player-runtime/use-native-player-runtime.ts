@@ -71,7 +71,7 @@ export const useNativePlayerRuntime = (
         video.hidden = engine === 'compat'
         compatVideo.hidden = engine !== 'compat'
       },
-      () => bindingRef.current?.resource?.metadata.videoFrameRate,
+      () => bindingRef.current?.resource?.metadata,
     )
     const next = new PlayerRuntime(adapter)
     bindingRef.current = { runtime: next, adapter }

@@ -1,3 +1,4 @@
+import { useAppSettingsValue } from '@renderer/atoms/settings/app'
 import { SettingSelect } from '@renderer/components/modules/shared/setting/SettingSelect'
 import { describeError } from '@renderer/lib/errors'
 import {
@@ -22,8 +23,9 @@ export const AudioTrackSetting = () => {
   const requestRef = useRef(0)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState<number>()
+  const { developerMode } = useAppSettingsValue()
   const { tracks, selectedId } = runtime.audioTracks
-  if (!tracks.length) return null
+  if (!tracks.length || (!developerMode && tracks.length === 1 && !error)) return null
   const select = async (value: string) => {
     const request = ++requestRef.current
     const id = Number(value)
@@ -48,7 +50,9 @@ export const AudioTrackSetting = () => {
         <SettingSelect
           playerMaterial
           ariaLabel={t('audio.title')}
-          triggerClassName="w-full min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
+          triggerClassName="w-[150px] min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
+          align="end"
+          contentClassName="min-w-[var(--radix-select-trigger-width)] max-w-[min(280px,90vw)] [overflow-wrap:anywhere] [text-align:left]"
           container={portal}
           groups={tracks.map((track) => ({
             value: String(track.id),

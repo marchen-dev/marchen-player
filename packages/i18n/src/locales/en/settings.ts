@@ -99,6 +99,7 @@ export default {
     },
   },
   playerEngine: {
+    automatic: { native: 'Auto · Native', compat: 'Auto · Compat' },
     formatUnsupported: 'The compatibility engine can’t recognize this file format.',
     label: 'Playback engine',
     options: { auto: 'Auto', native: 'Native (HTML5)', compat: 'Compatibility' },

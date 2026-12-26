@@ -281,6 +281,7 @@ export default {
     },
   },
   mediaInfo: {
+    codec: 'Video codec',
     source: 'Media source',
     remote: 'Remote · HTTP/HTTPS',
     local: 'Local file',
