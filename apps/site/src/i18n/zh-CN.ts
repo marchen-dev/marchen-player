@@ -14,7 +14,8 @@ export default {
   },
   site: {
     home: '首页',
-    preview: '体验弹幕',
+    preview: '放大查看{title}截图',
+    playback: '弹幕播放',
     more: '其他下载',
     close: '关闭',
     issues: '反馈问题',

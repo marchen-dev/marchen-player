@@ -69,16 +69,14 @@ export function DanmakuDemo() {
           {notice}
         </div>
       </div>
-      {!reduced && (
-        <button
-          className="freeze"
-          aria-label={paused ? demo.resume : demo.pause}
-          title={paused ? demo.resume : demo.pause}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <i className={paused ? 'icon-[mingcute--play-fill]' : 'icon-[mingcute--pause-fill]'} />
-        </button>
-      )}
+      <button
+        className="freeze"
+        aria-label={paused ? demo.resume : demo.pause}
+        title={paused ? demo.resume : demo.pause}
+        onClick={() => setPaused((value) => !value)}
+      >
+        <i className={paused ? 'icon-[mingcute--play-fill]' : 'icon-[mingcute--pause-fill]'} />
+      </button>
       {demoId && <DemoPlayer demoId={demoId} anchor={ref} close={() => setDemoId(undefined)} />}
     </section>
   )

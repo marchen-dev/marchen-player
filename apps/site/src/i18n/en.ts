@@ -16,7 +16,8 @@ export default {
   },
   site: {
     home: 'Home',
-    preview: 'Try danmaku',
+    preview: 'Enlarge screenshot of {title}',
+    playback: 'Danmaku playback',
     more: 'Other downloads',
     close: 'Close',
     issues: 'Report an issue',

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { PLAYER_URL } from '../lib/release'
 import { track, trackWeb } from '../telemetry'
+import { ImagePreview } from './ImagePreview'
 
 function Library() {
   const {
@@ -49,7 +50,7 @@ function Library() {
           </div>
         ))}
       </div>
-      <div className="slides">
+      <ImagePreview className="slides" title={sections[active][1]}>
         {sections.map(([, title, , src], i) => (
           <img
             key={src}
@@ -59,7 +60,7 @@ function Library() {
             aria-hidden={active !== i}
           />
         ))}
-      </div>
+      </ImagePreview>
     </section>
   )
 }
@@ -105,17 +106,31 @@ function Web() {
   const ref = useRef<HTMLDivElement>(null)
   const visible = useInView(ref, { once: true, amount: 0.45 })
   const [round, setRound] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const reduced = useReducedMotion()
   return (
     <section className="panel web" data-section="web">
       <div ref={ref} className="web-preview">
-        <div className={visible ? 'sequence playing' : 'sequence'} key={round}>
+        <div
+          className={visible ? 'sequence playing' : 'sequence'}
+          key={round}
+          onAnimationEnd={(event) => {
+            if (event.target instanceof HTMLButtonElement) setFinished(true)
+          }}
+        >
           <img src={language === 'en' ? '/screens/web-en.png' : '/screens/web.png'} alt="" />
           <div className="file">
             <i className="icon-[mingcute--video-line]" />
             MKV
           </div>
           <span>{site.matching}</span>
-          <img src="/screens/web-playback.jpg" loading="lazy" alt="" />
+          <ImagePreview
+            className="web-result"
+            title={site.playback}
+            disabled={!finished && !(visible && reduced)}
+          >
+            <img src="/screens/web-playback.jpg" loading="lazy" alt="" />
+          </ImagePreview>
         </div>
       </div>
       <div>
@@ -130,7 +145,15 @@ function Web() {
         >
           {site.webLink}
         </a>
-        <button onClick={() => setRound((n) => n + 1)} aria-label={site.replay} title={site.replay}>
+        <button
+          className="web-replay"
+          onClick={() => {
+            setFinished(false)
+            setRound((n) => n + 1)
+          }}
+          aria-label={site.replay}
+          title={site.replay}
+        >
           <i className="icon-[mingcute--refresh-1-line]" />
         </button>
       </div>

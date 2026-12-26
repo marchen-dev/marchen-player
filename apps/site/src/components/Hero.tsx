@@ -1,5 +1,5 @@
 import type { DesktopOS } from '../lib/release'
-import { m, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { format, useI18n } from '../i18n'
 import {
@@ -13,6 +13,7 @@ import {
   resolveDownload,
 } from '../lib/release'
 import { track, trackDownload, trackWeb } from '../telemetry'
+import { ImagePreview } from './ImagePreview'
 
 const OS_ICONS: Record<DesktopOS, string> = {
   mac: 'icon-[mingcute--apple-fill]',
@@ -113,10 +114,8 @@ export function Hero() {
           </a>
         </small>
       </div>
-      <a
-        href="#demo"
+      <div
         className="windows"
-        aria-label={text.preview}
         onPointerMove={(e) => {
           if (reduced || e.pointerType !== 'mouse') return
           const box = e.currentTarget.getBoundingClientRect()
@@ -128,14 +127,13 @@ export function Hero() {
           y.set(0)
         }}
       >
-        <m.img src="/screens/library-light.webp" alt="" style={{ x, y }} />
-        <m.img
-          src="/screens/playback.webp"
-          alt=""
-          fetchPriority="high"
-          style={{ x: nearX, y: nearY }}
-        />
-      </a>
+        <ImagePreview title={text.library} style={{ x, y }}>
+          <img src="/screens/library-light.webp" alt="" />
+        </ImagePreview>
+        <ImagePreview title={text.playback} style={{ x: nearX, y: nearY }}>
+          <img src="/screens/playback.webp" alt="" fetchPriority="high" />
+        </ImagePreview>
+      </div>
     </section>
   )
 }
