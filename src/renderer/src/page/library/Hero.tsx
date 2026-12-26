@@ -137,6 +137,7 @@ export function Hero({
           data-live={i === active}
           aria-hidden="true"
         >
+          <img className="library-hero-wash" src={artworkSrc(frame.src)} alt="" draggable={false} />
           <img src={artworkSrc(frame.src)} alt="" draggable={false} />
         </div>
       ))}

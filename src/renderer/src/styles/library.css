@@ -125,12 +125,22 @@
 .library-hero .library-scene img {
   mask-image: linear-gradient(90deg, transparent, black 40%);
 }
+/* 同一张图在底层延展，前景保留原来的人物位置和裁切。 */
+.library-hero .library-scene .library-hero-wash {
+  inset: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+  object-position: left 38%;
+  mask-image: none;
+  filter: blur(32px);
+  opacity: 0.36;
+}
 .library-hero .library-scene:after {
   background:
     linear-gradient(
       90deg,
-      var(--library-tint) 26%,
-      color-mix(in srgb, var(--library-tint) 87%, transparent) var(--hero-fade-start, 38%),
+      color-mix(in srgb, var(--library-tint) 64%, transparent),
+      color-mix(in srgb, var(--library-tint) 69%, transparent) var(--hero-fade-start, 36%),
       transparent var(--hero-fade-end, 60%)
     ),
     linear-gradient(0deg, var(--library-bg), transparent 22%);
