@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.2.jpg" alt="Marchen library and danmaku playback" width="900" />
+  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-dark-1.2.jpg" alt="Marchen library and danmaku playback" width="900" />
 </p>
 
 ## ✨ Features

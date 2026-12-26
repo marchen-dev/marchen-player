@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.2.jpg" alt="Marchen 影视库与弹幕播放" width="900" />
+  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-dark-1.2.jpg" alt="Marchen 影视库与弹幕播放" width="900" />
 </p>
 
 ## ✨ 特征
