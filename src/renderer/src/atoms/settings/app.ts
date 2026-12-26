@@ -10,6 +10,8 @@ import { createSettingATom } from './helper'
 
 const createAppDefaultSettings = () => {
   return {
+    // 只控制面向用户的诊断信息，不开启调试端口或改变遥测策略。
+    developerMode: import.meta.env.DEV,
     launchAtLogin: false,
     windowsInstallOnQuit: true,
     firstOpen: !sampleHost,
@@ -38,6 +40,8 @@ const createAppDefaultSettings = () => {
 export const appSettingAtom = createSettingATom('app', createAppDefaultSettings, (settings) => ({
   ...createAppDefaultSettings(),
   ...settings,
+  developerMode:
+    typeof settings.developerMode === 'boolean' ? settings.developerMode : import.meta.env.DEV,
   windowsInstallOnQuit: settings.windowsInstallOnQuit !== false,
   apiRouteMode: normalizeApiRouteMode(settings.apiRouteMode),
   seenNewFeatures: Array.isArray(settings.seenNewFeatures)

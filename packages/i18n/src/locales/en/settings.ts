@@ -12,6 +12,12 @@ export default {
     about: { label: 'About', description: 'Version, updates, and feedback' },
   },
   general: {
+    developer: {
+      title: 'Developer options',
+      label: 'Developer mode',
+      description:
+        'Show single audio tracks, decoding details, and network statistics in playback settings',
+    },
     app: {
       title: 'App',
       launchAtLogin: {

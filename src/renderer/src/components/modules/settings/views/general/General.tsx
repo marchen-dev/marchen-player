@@ -212,6 +212,25 @@ export const GeneralView = () => {
           </SettingsActionRow>
         </SettingsGroup>
       </SettingsSection>
+      <SettingsSection title={t('general.developer.title')}>
+        <SettingsGroup>
+          <SettingsRow
+            label={t('general.developer.label')}
+            description={t('general.developer.description')}
+            labelId="developer-mode-label"
+            descriptionId="developer-mode-description"
+          >
+            <SettingSwitch
+              value={appSettings.developerMode}
+              aria-labelledby="developer-mode-label"
+              aria-describedby="developer-mode-description"
+              onCheckedChange={(developerMode) =>
+                setAppSettings((prev) => ({ ...prev, developerMode }))
+              }
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsSection>
     </SettingsPage>
   )
 }

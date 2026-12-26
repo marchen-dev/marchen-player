@@ -14,6 +14,11 @@ export default {
     about: { label: '关于', description: '查看版本、更新与反馈渠道' },
   },
   general: {
+    developer: {
+      title: '开发者选项',
+      label: '开发者模式',
+      description: '在播放设置中显示单音轨、解码和网络传输等详细信息',
+    },
     app: {
       title: '应用',
       launchAtLogin: {
