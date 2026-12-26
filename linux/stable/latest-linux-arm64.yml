@@ -1,35 +1,26 @@
-version: 1.2.0
+version: 1.2.1
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-arm64.AppImage
-    sha512: Kd5uYdaPfYBXYmRCw7GBlm9sFRJXMUPjW6uEpxQKkEFTZjGkSgAcxJgY+bK2dgsYoYy73RupwB8W4N+l15rRrw==
-    size: 204153368
-    blockMapSize: 212324
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-arm64.deb
-    sha512: hHBpVxSX7iQt5T0lEsKFxsBbSMHMnlTSz2AuGdWfTVef9hKALFvMa2pKV3VJMNy/qo8RHL1MP/AqgxOBxvd3Rw==
-    size: 154685736
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.0/Marchen-1.2.0-linux-arm64.AppImage
-sha512: Kd5uYdaPfYBXYmRCw7GBlm9sFRJXMUPjW6uEpxQKkEFTZjGkSgAcxJgY+bK2dgsYoYy73RupwB8W4N+l15rRrw==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-arm64.AppImage
+    sha512: 59AVM172KADSLY98K42bo05T+8ZA+QeHlfR4k7rRBuC3V1XbKLeItzGEilJalPyIdvOtOmbjIl4jYdIKO2gQ9w==
+    size: 204149220
+    blockMapSize: 212272
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-arm64.deb
+    sha512: UWByaaLimfHvOgpj4/1ZdgXO7KYy4BdotiBkAbaxAkffaAs12TLX+JPgULw59Ibiiz+FJSkvYvolpgtOsm4NiQ==
+    size: 154690440
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-arm64.AppImage
+sha512: 59AVM172KADSLY98K42bo05T+8ZA+QeHlfR4k7rRBuC3V1XbKLeItzGEilJalPyIdvOtOmbjIl4jYdIKO2gQ9w==
 releaseNotes: |
-  # Marchen 1.2.0
+  # Marchen 1.2.1
 
-  ## 全新影视库
+  ## 影视库与播放记录
 
-  - 「继续观看」新增剧照和播放进度，看完一集后可直接播放下一集（如有）。
-  - 详情页支持按剧照选集、筛选可播放剧集和按集数范围跳转。
-  - 作品可按最近添加、最近观看或名称排序。
-
-  ## 远程字幕
-
-  - 通过 WebDAV 或网络链接播放 MKV、MK3D、WebM 时，支持内嵌 ASS、SSA 和 UTF-8 文本字幕，需有可用的字幕索引。
-  - 字幕随播放进度分段加载，网络中断时自动重试。
-
-  ## 媒体源
-
-  - 列表新增按大小、修改时间、时长和年份排序。
-  - 拖动表头分隔线调整列宽，双击自动适应内容。
+  - 海报、背景图和剧照支持本地缓存，离线也能查看。
+  - 播放记录缩略图随观看进度更新，缺少截图时优先显示分集剧照。
 
   ## 播放
 
-  - 可在播放设置中开启「自动调整窗口大小」，让窗口适应视频比例。
-  - 优化兼容内核的多声道混音，改善部分音轨对白过轻或缺失的问题。
-releaseDate: 2026-12-25T19:28:33.905Z
+  - 播放设置新增视频编码，单音轨时默认隐藏音轨选项。
+  - 在「设置 → 通用」开启「开发者模式」可查看解码和网络信息。
+  - 自动模式下，无法识别文件格式时尝试原生播放。
+  - 优化兼容内核的远程视频缓存，减少高码率视频跳转超时。
+releaseDate: 2026-12-26T09:47:45.200Z
