@@ -54,15 +54,11 @@
 
 ## 👀 Screenshots
 
-![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/playback-1.2.webp)
+![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-20261226.webp)
 
-![Playback settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-preview-20261011.png)
+![Playback settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-settings-20261226.webp)
 
 ![Library in dark mode](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
-
-![Episode selection with thumbnails](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/episodes-light-1.2.webp)
-
-![Adding a media source](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/apps/site/public/screens/media-sources-1.2.webp)
 
 ## 📦 Download
 
