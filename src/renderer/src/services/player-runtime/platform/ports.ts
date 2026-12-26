@@ -34,14 +34,11 @@ export interface PlaylistPort {
 }
 
 export interface SnapshotRequest {
-  source: DurableMediaSource
-  time: number
-  rotation?: 0 | 90 | 180 | 270
-  signal?: AbortSignal
+  video: HTMLVideoElement
 }
 
 export interface SnapshotPort {
-  capture: (request: SnapshotRequest) => Promise<string>
+  capture: (request: SnapshotRequest) => Promise<string | undefined>
 }
 
 export interface SubtitleTrackDescriptor {

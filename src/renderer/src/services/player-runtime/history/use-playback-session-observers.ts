@@ -2,19 +2,20 @@ import type { DurableMediaSource } from '@marchen/shared/media'
 import type { PlayerPorts, PlaylistEntry } from '../platform'
 import type { PlayerRuntime } from '../runtime'
 import { isSampleKind } from '@marchen/shared/media'
-import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
-import { jotaiStore } from '@renderer/atoms/store'
 import { db } from '@renderer/database/db'
 import { markEpisodeStarted, markEpisodeWatched } from '@renderer/database/lib/library-writer'
 import { ipcClient } from '@renderer/lib/client'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { registerUpdatePreparation } from '../update-preparation'
 import { PlaybackHistoryAdapter } from './playback-history-adapter'
 import { PlaybackSnapshotAdapter } from './playback-snapshot-adapter'
 import { resolvePlaylistNeighbors, subscribeAutomaticNext } from './playlist'
 
 export interface PlaybackSessionObserversOptions {
+  video: HTMLVideoElement | null
+  compatVideo: HTMLVideoElement | null
   runtime: PlayerRuntime | null
   ports: PlayerPorts
   hash?: string
@@ -24,6 +25,8 @@ export interface PlaybackSessionObserversOptions {
 /** 组合历史、截图和双端连播观察者，UI 只拿到可执行的上一集/下一集。 */
 export const usePlaybackSessionObservers = ({
   runtime,
+  video,
+  compatVideo,
   ports,
   hash,
   source,
@@ -67,6 +70,33 @@ export const usePlaybackSessionObservers = ({
     [playlist, source],
   )
 
+  // 在播放内核的被动 effect 释放旧 video 前复制最后画面。
+  const kind = source?.kind
+  useLayoutEffect(() => {
+    if (
+      !runtime ||
+      !hash ||
+      !kind ||
+      kind === 'sample' ||
+      !video ||
+      !compatVideo ||
+      !ports.snapshot
+    )
+      return
+    const snapshot = new PlaybackSnapshotAdapter({
+      runtime,
+      hash,
+      logicalId: `${hash}:${kind}`,
+      video,
+      compatVideo,
+      snapshot: ports.snapshot,
+      repository: db.history,
+      onError: (error) => reportOperationalError('player', 'history.thumbnail', error, true),
+    })
+    snapshot.start()
+    return () => snapshot.dispose()
+  }, [runtime, hash, kind, video, compatVideo, ports])
+
   useEffect(() => {
     // 示例视频不进入 HISTORY：不同步进度，也不截取历史缩略图
     if (!runtime || !hash || !source || isSampleKind(source)) return
@@ -80,18 +110,6 @@ export const usePlaybackSessionObservers = ({
       markWatched: markEpisodeWatched,
       onError: (error) => console.error('同步播放历史失败', error),
     })
-    const snapshot = ports.snapshot
-      ? new PlaybackSnapshotAdapter({
-          runtime,
-          hash,
-          source,
-          snapshot: ports.snapshot,
-          // 缩略图使用同一个解封装器，原生兜底时跳过已知无法解析的文件。
-          canCapture: () => !jotaiStore.get(playerEngineStateAtom)?.formatUnsupported,
-          repository: db.history,
-          onError: (error) => console.error('生成播放缩略图失败', error),
-        })
-      : null
     const unregisterUpdate = registerUpdatePreparation(async () => {
       runtime.commands.pause()
       await history.flush()
@@ -106,12 +124,10 @@ export const usePlaybackSessionObservers = ({
     const unsubscribePlaying = runtime.subscribe(notifyPlaying)
     notifyPlaying()
     history.start()
-    snapshot?.start()
     return () => {
       unregisterUpdate()
       unsubscribePlaying()
       void ipcClient?.app.updatePlaybackState({ playing: false }).catch(console.error)
-      snapshot?.dispose()
       history.dispose()
     }
   }, [hash, ports, runtime, source])

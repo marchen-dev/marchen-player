@@ -4,7 +4,6 @@ import type {
   PlayerPorts,
   PlaylistPort,
   ResolvedTextSubtitleTrack,
-  SnapshotPort,
   SubtitleCatalogPort,
   SubtitleTrackDescriptor,
 } from './ports'
@@ -19,7 +18,6 @@ import { reportOperationalError } from '@renderer/services/telemetry/operational
 import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
 import { reportSubtitleFailure } from '@renderer/services/telemetry/subtitles'
-import { mediaFrameQueue } from '../../media/frame-queue'
 import {
   isConvertedTextSubtitle,
   parseTextSubtitles,
@@ -31,13 +29,14 @@ import { listEmbeddedSubtitles, resolveEmbeddedTrack } from './embedded-catalog'
 import { listRemoteText, resolveRemoteText, supportsRemoteText } from './remote-text-catalog'
 import { createResourceLifecyclePort } from './resource-lifecycle'
 import { prepareSubtitleFonts } from './subtitle-fonts'
+import { videoSnapshotPort } from './video-snapshot'
 
 export const createElectronPlayerPorts = (): PlayerPorts => ({
   capabilities: electronPlayerCapabilities,
   fullscreen: createElectronFullscreenPort(),
   sourceLifecycle: createElectronSourceLifecyclePort(),
   playlist: createElectronPlaylistPort(),
-  snapshot: createElectronSnapshotPort(),
+  snapshot: videoSnapshotPort(1280),
   subtitles: createElectronSubtitleCatalogPort(),
 })
 
@@ -131,11 +130,6 @@ const createElectronPlaylistPort = (): PlaylistPort => ({
   },
 })
 
-const createElectronSnapshotPort = (): SnapshotPort => ({
-  capture: (request) =>
-    mediaFrameQueue.request(`history:${request.source.hash}`, { ...request, maxWidth: 1280 }, 0),
-})
-
 export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
   const externalTracks = new Map<string, { track: SubtitleTrackDescriptor; path: string }>()
   const nearbyTracks = new Map<string, { fileName: string; filePath: string }>()
@@ -218,12 +212,15 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
       const known = [...externalTracks.values()].find((item) => item.path === imported.filePath)
       const nearbyId = `nearby:${imported.filePath}`
       const track: SubtitleTrackDescriptor = {
-        id: known?.track.id ?? (nearbyTracks.has(nearbyId) ? nearbyId : `external:${imported.filePath}`),
+        id:
+          known?.track.id ??
+          (nearbyTracks.has(nearbyId) ? nearbyId : `external:${imported.filePath}`),
         title: imported.fileName,
         origin: 'external',
       }
       const resolved = await resolveSubtitleFile(track, imported.filePath)
-      if (!nearbyTracks.has(track.id)) externalTracks.set(track.id, { track, path: imported.filePath })
+      if (!nearbyTracks.has(track.id))
+        externalTracks.set(track.id, { track, path: imported.filePath })
       return resolved
     },
     restoreExternal: async (path, title, id = `external:${path}`) => {

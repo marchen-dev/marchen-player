@@ -3,12 +3,16 @@ import type { DB_History } from '@renderer/database/schemas/history'
 import { Subject } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaybackHistoryAdapter } from '../history/playback-history-adapter'
-import { PlaybackSnapshotAdapter } from '../history/playback-snapshot-adapter'
+import {
+  invalidateThumbnailWrites,
+  PlaybackSnapshotAdapter,
+} from '../history/playback-snapshot-adapter'
 import {
   resolvePlaylistNeighbors,
   samePlaylistSource,
   subscribeAutomaticNext,
 } from '../history/playlist'
+import { usableThumbnail } from '../platform/video-snapshot'
 import { PlayerRuntime } from '../runtime'
 
 const mediaSnapshot = (overrides: Partial<PlaybackMediaSnapshot> = {}): PlaybackMediaSnapshot => ({
@@ -159,40 +163,128 @@ describe('playbackHistoryAdapter', () => {
 })
 
 describe('playbackSnapshotAdapter', () => {
-  it('metadata 截图失败不影响播放，退出取消后台任务而不另起读取', async () => {
+  function setup() {
     const { runtime, emit } = createRuntime()
-    const capture = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('decoder unavailable'))
-      .mockResolvedValueOnce('data:image/jpeg;base64,ok')
+    let now = 0
+    const video = {} as HTMLVideoElement
+    const compatVideo = { muted: true } as HTMLVideoElement
+    const capture = vi.fn<() => Promise<string | undefined>>().mockResolvedValue('frame')
     const update = vi.fn(async () => 1)
     const onError = vi.fn()
-    const source = {
-      kind: 'electron-file' as const,
-      path: '/video.mkv',
-      hash: 'hash',
-      name: 'video.mkv',
-      size: 1,
-    }
     const adapter = new PlaybackSnapshotAdapter({
       runtime,
       hash: 'hash',
-      source,
+      logicalId: 'video',
+      video,
+      compatVideo,
       snapshot: { capture },
-      repository: { get: vi.fn(async () => undefined), update },
+      repository: { get: vi.fn(), update },
       onError,
+      now: () => now,
     })
-
     adapter.start()
-    emit('metadata', mediaSnapshot({ duration: 120 }))
-    await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
-    emit('time-update', mediaSnapshot({ currentTime: 32, duration: 120 }))
+    emit('metadata', mediaSnapshot({ paused: true }))
+    emit('play', mediaSnapshot())
+    const tick = async (
+      seconds: number,
+      currentTime: number,
+      type: MediaEvent['type'] = 'time-update',
+      duration = 100,
+    ) => {
+      now += seconds * 1000
+      emit(
+        type,
+        mediaSnapshot({
+          duration,
+          currentTime,
+          paused: type === 'pause',
+          seeking: type === 'seeking',
+        }),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    return { adapter, capture, update, onError, tick, runtime, video }
+  }
+
+  it('不跳到中点，播放三秒首截，持续播放一分钟后更新，播完不覆盖', async () => {
+    const { adapter, capture, update, tick, video } = setup()
+    await tick(2, 2)
+    expect(capture).not.toHaveBeenCalled()
+    await tick(1, 3)
+    expect(capture).toHaveBeenCalledWith({ video })
+    expect(update).toHaveBeenCalledWith('hash', { thumbnail: 'frame' })
+    await tick(59, 62)
+    expect(update).toHaveBeenCalledOnce()
+    await tick(1, 63)
+    await tick(37, 100, 'ended')
     adapter.dispose()
+    expect(update).toHaveBeenCalledTimes(2)
+  })
+  it('暂停保存，跳转后等待稳定播放且遵守十秒间隔', async () => {
+    const { tick, update, adapter } = setup()
+    await tick(3, 3)
+    await tick(2, 5, 'pause')
+    expect(update).toHaveBeenCalledOnce()
+    await tick(1, 40, 'seeking')
+    await tick(0, 40, 'seeked')
+    await tick(2, 42)
+    expect(update).toHaveBeenCalledOnce()
+    await tick(5, 47)
+    await tick(12, 59, 'pause')
+    expect(update).toHaveBeenCalledTimes(3)
+    await tick(0, 70, 'seeking')
+    await tick(15, 70, 'seeked')
+    await tick(1, 71)
+    expect(update).toHaveBeenCalledTimes(3)
+    await tick(1, 72)
+    expect(update).toHaveBeenCalledTimes(4)
+    adapter.dispose()
+  })
+  it('坏帧和截图失败不覆盖旧图，播放中重试', async () => {
+    const { capture, onError, update, tick, adapter } = setup()
+    capture.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('decode'))
+    await tick(3, 3)
+    await tick(10, 13)
     expect(update).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledOnce()
+    await tick(10, 23)
+    expect(update).toHaveBeenCalledOnce()
+    adapter.dispose()
+  })
+  it('退出前取当前画面，清理缩略图后丢弃晚到的编码结果', async () => {
+    const { tick, adapter, capture, update } = setup()
+    await tick(1, 1)
+    adapter.dispose()
     expect(capture).toHaveBeenCalledOnce()
-    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ source, time: 60 }))
-    expect(capture.mock.calls[0][0].signal.aborted).toBe(true)
-    expect(runtime.state.status).not.toBe('error')
+    invalidateThumbnailWrites()
+    await tick(60, 61)
+    expect(update).not.toHaveBeenCalled()
+  })
+  it('切换来源后不把新画面写进旧记录', async () => {
+    const { tick, adapter, runtime, capture } = setup()
+    await tick(1, 1)
+    runtime.load({ id: 'next', url: 'new' })
+    adapter.dispose()
+    expect(capture).not.toHaveBeenCalled()
+  })
+  it('短片在播完前提前首截', async () => {
+    const { tick, update, adapter } = setup()
+    await tick(0.75, 0.75, 'time-update', 2)
+    expect(update).toHaveBeenCalledOnce()
+    adapter.dispose()
+  })
+
+  it('短时间播放后切集，可以保留已复制的最后画面', async () => {
+    const { tick, update, adapter } = setup()
+    await tick(1, 1)
+    adapter.dispose()
+    await vi.waitFor(() => expect(update).toHaveBeenCalledWith('hash', { thumbnail: 'frame' }))
+  })
+
+  it('跳过黑帧和纯色帧', () => {
+    expect(usableThumbnail(new Uint8ClampedArray(100))).toBe(false)
+    expect(usableThumbnail(new Uint8ClampedArray(100).fill(220))).toBe(false)
+    expect(usableThumbnail(new Uint8ClampedArray([0, 0, 0, 255, 180, 165, 130, 255]))).toBe(true)
   })
 })
 

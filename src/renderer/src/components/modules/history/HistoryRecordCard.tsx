@@ -3,6 +3,7 @@ import type { FC } from 'react'
 import type { HistoryRecordActions } from './use-history-record-actions'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { formatHistoryProgress } from '@renderer/services/history/records'
+import { artworkSrc } from '@renderer/services/library/artwork'
 import { memo, useState } from 'react'
 
 import { HistoryRecordContextMenu } from './HistoryRecordContextMenu'
@@ -27,8 +28,7 @@ export const HistoryRecordCard: FC<HistoryRecordCardProps> = memo(
         onClick={() => actions.play(record)}
       >
         <div className="bg-muted relative aspect-video w-full overflow-hidden rounded-md">
-          {/* key 绑定图片地址：缩略图重新生成后清掉上一张的失败标记 */}
-          <RecordImage key={record.image ?? ''} src={record.image} />
+          <RecordImage key={record.hash} sources={record.images} />
           {record.ratio > 0 && (
             <div className="absolute inset-x-0 bottom-0 h-[3px] bg-black/35">
               <div className="bg-primary h-full" style={{ width: `${record.ratio * 100}%` }} />
@@ -48,10 +48,11 @@ export const HistoryRecordCard: FC<HistoryRecordCardProps> = memo(
 HistoryRecordCard.displayName = 'HistoryRecordCard'
 
 /** 缩略图缺失（未生成、已被清除）或加载失败时显示中性占位，不出现破图 */
-const RecordImage: FC<{ src?: string }> = ({ src }) => {
-  const [failed, setFailed] = useState(false)
+const RecordImage: FC<{ sources: string[] }> = ({ sources }) => {
+  const [failed, setFailed] = useState<string[]>([])
+  const src = sources.find((url) => !failed.includes(url))
 
-  if (!src || failed) {
+  if (!src) {
     return (
       <div className="text-muted-foreground/50 grid size-full place-items-center">
         <i aria-hidden="true" className="icon-[mingcute--video-line] text-2xl" />
@@ -61,12 +62,13 @@ const RecordImage: FC<{ src?: string }> = ({ src }) => {
 
   return (
     <img
-      src={src}
+      key={src}
+      src={artworkSrc(src)}
       alt=""
       loading="lazy"
       draggable={false}
       className="size-full object-cover"
-      onError={() => setFailed(true)}
+      onError={() => setFailed((old) => [...old, src])}
     />
   )
 }

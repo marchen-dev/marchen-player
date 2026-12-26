@@ -8,12 +8,12 @@ import type {
 } from './ports'
 import { isStreamedKind, SubtitleError } from '@marchen/shared/media'
 import { t } from '@renderer/lib/i18n'
-import { mediaFrameQueue } from '../../media/frame-queue'
 import { parseTextSubtitles, textSubtitlesToAss } from '../../media/subtitles/text'
 import { getWebPlaylist } from '../../player-loading/file-playlist'
 import { webPlayerCapabilities } from './capabilities'
 import { listEmbeddedSubtitles, resolveEmbeddedTrack } from './embedded-catalog'
 import { createResourceLifecyclePort } from './resource-lifecycle'
+import { videoSnapshotPort } from './video-snapshot'
 
 export const createWebPlayerPorts = (): PlayerPorts => {
   const sourceLifecycle = createWebSourceLifecyclePort()
@@ -36,10 +36,7 @@ export const createWebPlayerPorts = (): PlayerPorts => {
           )
       },
     },
-    snapshot: {
-      capture: (request) =>
-        mediaFrameQueue.request(`history:${request.source.hash}`, { ...request, maxWidth: 640 }, 0),
-    },
+    snapshot: videoSnapshotPort(640),
     subtitles: createWebSubtitleCatalogPort(sourceLifecycle),
   }
 }
@@ -80,7 +77,10 @@ export const createWebSubtitleCatalogPort = (
     const format = file.name.toLowerCase().split('.').pop()
     if (file.size > 8 * 1024 * 1024) throw new SubtitleError('too_large', '外挂字幕超过 8 MiB')
     const content = await file.text().catch((cause: unknown) => {
-      throw new SubtitleError('read_failed', cause instanceof Error ? cause.message : '字幕文件读取失败')
+      throw new SubtitleError(
+        'read_failed',
+        cause instanceof Error ? cause.message : '字幕文件读取失败',
+      )
     })
     const converted =
       format === 'srt' || format === 'vtt' ? parseTextSubtitles(content, format) : undefined

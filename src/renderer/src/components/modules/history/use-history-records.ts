@@ -13,7 +13,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 export function useHistoryRecords(limit: number): HistoryRecordView[] | undefined {
   return useLiveQuery(async () => {
     const records = await db.history.orderBy('updatedAt').reverse().limit(limit).toArray()
-    return records.map(toHistoryRecordView)
+    const ids = [...new Set(records.map((r) => r.animeId).filter((id): id is number => !!id))]
+    const items = await db.library.bulkGet(ids)
+    const byId = new Map(ids.map((id, i) => [id, items[i]]))
+    return records.map((record) =>
+      toHistoryRecordView(record, record.animeId ? byId.get(record.animeId) : undefined),
+    )
   }, [limit])
 }
 

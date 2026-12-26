@@ -67,7 +67,7 @@ export default {
         },
         thumbnail: {
           label: 'Playback thumbnails',
-          description: 'Continue watching will show posters instead',
+          description: 'Thumbnails are recreated during playback. Your progress is saved.',
           cleared: 'Playback thumbnails cleared',
           failed: "Couldn't clear playback thumbnails",
         },

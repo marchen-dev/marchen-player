@@ -1,5 +1,6 @@
 import { db } from '@renderer/database/db'
 import { danmakuTranslation } from '@renderer/services/translation/service'
+import { invalidateThumbnailWrites } from '../player-runtime/history/playback-snapshot-adapter'
 
 import { stripAutoDanmaku } from './measure'
 
@@ -32,6 +33,7 @@ export async function estimateTranslationAssetsUsage(): Promise<number> {
 
 /** 清除播放缩略图；进度、弹幕、字幕与海报 cover 不受影响，再次播放会重新生成 */
 export async function clearThumbnails(): Promise<void> {
+  invalidateThumbnailWrites()
   await db.history.toCollection().modify((record) => {
     if (record.thumbnail) delete record.thumbnail
   })

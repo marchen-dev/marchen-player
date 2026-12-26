@@ -61,6 +61,8 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
   const sampleSource = isSampleKind(preparedVideo?.source) ? preparedVideo.source : undefined
   const playlistActions = usePlaybackSessionObservers({
     runtime,
+    video,
+    compatVideo,
     ports,
     hash: preparedVideo?.hash,
     source: preparedVideo?.source,

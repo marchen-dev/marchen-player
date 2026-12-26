@@ -70,7 +70,7 @@ export default {
         },
         thumbnail: {
           label: '播放缩略图',
-          description: '继续观看改用作品海报',
+          description: '再次播放时重新生成，保留观看进度',
           cleared: '已清除播放缩略图',
           failed: '清除播放缩略图失败',
         },

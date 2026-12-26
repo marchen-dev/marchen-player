@@ -1,6 +1,7 @@
 import type { DB_History } from '@renderer/database/schemas/history'
-import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
+import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import { t } from '@renderer/lib/i18n'
+import { imageUrl, posterSources } from '@renderer/services/library/artwork'
 import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
 
 /**
@@ -12,8 +13,8 @@ import { isCompleted } from '@renderer/services/player-runtime/history/playback-
 export interface HistoryRecordView {
   hash: string
   title: string
-  /** 优先播放关键帧，其次作品封面；都没有时由界面渲染占位 */
-  image?: string
+  /** 从当前截图依次回退到分集剧照、作品横幅和海报。 */
+  images: string[]
   /** 播放进度比例，0~1 */
   ratio: number
   /** 进度达到片长 90%，与影视库「已看」阈值一致 */
@@ -36,7 +37,16 @@ function resolveTitle(record: DB_History, matched: boolean): string {
   return [animeTitle, episodeTitle].filter(Boolean).join(' ') || sourceName || fallbackTitle()
 }
 
-export function toHistoryRecordView(record: DB_History): HistoryRecordView {
+export function toHistoryRecordView(record: DB_History, item?: DB_Library): HistoryRecordView {
+  const library = item && item.animeId === record.animeId ? item : undefined
+  const still = library?.episodes.find((ep) => ep.episodeId === record.episodeId)?.stillPath
+  const candidates = [
+    record.thumbnail,
+    imageUrl(still, 'w300'),
+    imageUrl(library?.artwork?.backdropPath, 'w1280'),
+    ...(library ? posterSources(library) : []),
+    record.cover,
+  ]
   const matched = !!record.animeId && !!record.episodeId
   const progress = Number.isFinite(record.progress) ? Math.max(0, record.progress) : 0
   const duration = Number.isFinite(record.duration) ? Math.max(0, record.duration) : 0
@@ -46,7 +56,7 @@ export function toHistoryRecordView(record: DB_History): HistoryRecordView {
   return {
     hash: record.hash,
     title: resolveTitle(record, matched),
-    image: record.thumbnail || record.cover || undefined,
+    images: [...new Set(candidates.filter((src): src is string => !!src))],
     ratio: duration > 0 ? Math.min(1, progress / duration) : 0,
     completed: isCompleted(progress, duration),
     matched,

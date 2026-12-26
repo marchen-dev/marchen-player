@@ -1,5 +1,5 @@
 import type { DB_History } from '@renderer/database/schemas/history'
-import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
+import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import { describe, expect, it } from 'vitest'
 
 import { detachFileFromEpisodes, formatHistoryProgress, toHistoryRecordView } from '../records'
@@ -24,7 +24,7 @@ describe('播放记录视图模型', () => {
     expect(view).toEqual({
       hash: 'hash-1',
       title: '某番 第3话 标题',
-      image: 'data:thumb',
+      images: ['data:thumb', 'https://cover'],
       ratio: 0.42,
       completed: false,
       matched: true,
@@ -48,9 +48,30 @@ describe('播放记录视图模型', () => {
     expect(toHistoryRecordView(history({ ...base, source: undefined })).title).toBe('未知视频')
   })
 
+  it('按作品和集号复用分集图，失败后横图优先于海报并去重', () => {
+    const item = {
+      animeId: 10,
+      imageUrl: 'https://cover',
+      artwork: { backdropPath: '/wide.jpg', posterPath: '/poster.jpg' },
+      episodes: [
+        { episodeId: 1002, stillPath: '/other.jpg' },
+        { episodeId: 1003, stillPath: '/ep.jpg' },
+      ],
+    } as DB_Library
+    const record = history({ cover: 'https://cover' })
+    expect(toHistoryRecordView(record, item).images).toEqual([
+      'https://image.tmdb.org/t/p/w300/ep.jpg',
+      'https://image.tmdb.org/t/p/w1280/wide.jpg',
+      'https://image.tmdb.org/t/p/w500/poster.jpg',
+      'https://cover',
+    ])
+    expect(toHistoryRecordView(record, { ...item, animeId: 20 }).images).toEqual(['https://cover'])
+  })
   it('没有缩略图时使用封面，两者都没有时不提供图片', () => {
-    expect(toHistoryRecordView(history({ cover: 'https://cover' })).image).toBe('https://cover')
-    expect(toHistoryRecordView(history()).image).toBeUndefined()
+    expect(toHistoryRecordView(history({ cover: 'https://cover' })).images).toEqual([
+      'https://cover',
+    ])
+    expect(toHistoryRecordView(history()).images).toEqual([])
   })
 
   it('进度达到片长 90% 视为已看完', () => {
