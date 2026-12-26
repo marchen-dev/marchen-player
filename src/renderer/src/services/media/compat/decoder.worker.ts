@@ -20,6 +20,7 @@ import { KeyframeReader } from '../preview/keyframe-reader'
 import { openRangeSource } from '../range-source'
 import { audioBlocks } from './audio-blocks'
 import { resolveDownmixLayout } from './audio-downmix'
+import { decoderLimits } from './decoder-limits'
 import { VideoReader } from './video-reader'
 
 let input: Input | undefined
@@ -107,6 +108,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       generation = request.generation
       input?.dispose()
       const descriptor = request.source
+      const maxCacheSize = decoderLimits(descriptor, request.videoOnly).cacheBytes
       audioProbe?.cancel()
       if (descriptor.kind === 'file') {
         const file = descriptor.file
@@ -120,7 +122,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
       }
       const source =
         descriptor.kind === 'file'
-          ? new BlobSource(descriptor.file, { maxCacheSize: 32 * 1024 * 1024 })
+          ? new BlobSource(descriptor.file, { maxCacheSize })
           : await (async () => {
               // 内部远程租约仍保留网络错误语义，避免误触发解码回退。
               const networkRead = async <T>(action: () => Promise<T>): Promise<T> => {
@@ -144,7 +146,7 @@ globalThis.onmessage = async ({ data: request }: MessageEvent<CompatRequest>) =>
                 },
                 // 后台预读没有调用者；失败交由下一次实际读取重试并报告。
                 handleUnhandledError: () => {},
-                maxCacheSize: 32 * 1024 * 1024,
+                maxCacheSize,
               })
             })()
       input = new Input({ formats: ALL_FORMATS, source })

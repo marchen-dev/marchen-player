@@ -1,5 +1,6 @@
 import type { CompatReply, CompatRequest } from './protocol'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
+import { decoderLimits, defaultDecoderLimits } from './decoder-limits'
 
 type Command = CompatRequest extends infer Request
   ? Request extends CompatRequest
@@ -20,6 +21,7 @@ export class CompatDecoderClient {
       timer: ReturnType<typeof setTimeout>
     }
   >()
+  private timeoutMs: number = defaultDecoderLimits.timeoutMs
   private id = 0
   private generation = 0
   private closed = false
@@ -53,6 +55,8 @@ export class CompatDecoderClient {
   }
   request(command: Command): Promise<CompatReply> {
     if (this.closed) return Promise.reject(new Error('媒体 Worker 已关闭'))
+    if (command.type === 'open')
+      this.timeoutMs = decoderLimits(command.source, command.videoOnly).timeoutMs
     if (command.type === 'seek') {
       this.decodeStats = undefined
       this.generation++
@@ -68,7 +72,7 @@ export class CompatDecoderClient {
           return
         }
         this.close(new Error('媒体解码响应超时'))
-      }, 15000)
+      }, this.timeoutMs)
       this.pending.set(id, { resolve, reject, timer })
       try {
         this.worker.postMessage({ ...command, id, generation: this.generation })
