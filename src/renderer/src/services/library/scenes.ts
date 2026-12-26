@@ -1,8 +1,7 @@
 import type { DB_Library } from '@renderer/database/schemas/library'
 import { db } from '@renderer/database/db'
-import { ipcClient } from '@renderer/lib/client'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
-import { dominantHue, imageUrl, posterSources } from './artwork'
+import { artworkSrc, dominantHue, imageUrl, posterSources } from './artwork'
 
 export interface Scene {
   src: string
@@ -22,7 +21,7 @@ function sample(image: HTMLImageElement) {
 async function decode(src: string, cors = false) {
   const image = new Image()
   if (cors) image.crossOrigin = 'anonymous'
-  image.src = src
+  image.src = artworkSrc(src)
   try {
     await image.decode()
     return image
@@ -74,22 +73,16 @@ async function readImage(
     if (landscape && image.naturalWidth / image.naturalHeight < 1.4) return
     return { src, hue: stored ?? sample(image) }
   }
-  if (stored != null) return
-  // 普通 img 可展示的跨域图片仍有可能无法在 Canvas 取色。
+  if (stored != null || artworkSrc(src) !== src) return
+  // 非代理图片可能允许展示但不允许跨域取色。
   const fallback = await decode(src)
   if (!fallback || (landscape && fallback.naturalWidth / fallback.naturalHeight < 1.4)) return
-  // 取色比图片解码慢时，300ms 截止点仍能选用已经解码的图片。
-  cache({ src })
-  if (src.startsWith('https://image.tmdb.org/')) {
-    try {
-      const data = await ipcClient?.app.readArtwork({ src })
-      const readable = data && (await decode(data))
-      if (readable) return { src, hue: sample(readable) }
-    } catch (error) {
-      reportOperationalError('ipc', 'library.read_artwork', error, true)
-    }
-  }
   return { src }
+}
+
+export function clearArtworkMemory() {
+  loaded.clear()
+  pending.clear()
 }
 
 function loadImage(item: DB_Library, src: string, landscape: boolean) {
@@ -101,7 +94,7 @@ function loadImage(item: DB_Library, src: string, landscape: boolean) {
   const stored = theme?.src === src ? theme.hue : undefined
   const task = readImage(src, landscape, stored)
     .then((frame) => {
-      if (frame) {
+      if (frame && pending.get(src) === task) {
         cache(frame)
         if (frame.hue != null && stored == null)
           void remember(item, src, frame.hue).catch((error) =>
@@ -114,7 +107,9 @@ function loadImage(item: DB_Library, src: string, landscape: boolean) {
       reportOperationalError('player', 'library.decode_artwork', error, true)
       return undefined
     })
-    .finally(() => pending.delete(src))
+    .finally(() => {
+      if (pending.get(src) === task) pending.delete(src)
+    })
   pending.set(src, task)
   return task
 }

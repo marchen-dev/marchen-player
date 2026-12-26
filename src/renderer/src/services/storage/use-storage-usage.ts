@@ -15,7 +15,7 @@ export type StorageUsageState =
   | {
       status: 'ready'
       history?: HistoryUsage
-      /** Electron session HTTP 缓存；Web 恒为 undefined */
+      /** 桌面端 HTTP 缓存及影视库图片磁盘缓存；Web 恒为 undefined */
       network?: number
       /** 弹幕翻译的引擎与模型 */
       translation?: number

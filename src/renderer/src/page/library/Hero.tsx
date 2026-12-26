@@ -2,6 +2,7 @@ import type { Scene } from '@renderer/services/library/scenes'
 import type { ReactNode } from 'react'
 import type { LibraryEntry } from './selectors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
+import { artworkSrc } from '@renderer/services/library/artwork'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -136,7 +137,7 @@ export function Hero({
           data-live={i === active}
           aria-hidden="true"
         >
-          <img src={frame.src} alt="" draggable={false} />
+          <img src={artworkSrc(frame.src)} alt="" draggable={false} />
         </div>
       ))}
       <div key={item.animeId} className="library-copy">

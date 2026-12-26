@@ -2,7 +2,7 @@ import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import type { LibraryEntry, Section } from './selectors'
 import { db } from '@renderer/database/db'
 import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
-import { posterSources } from '@renderer/services/library/artwork'
+import { artworkSrc, posterSources } from '@renderer/services/library/artwork'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
 import { decodeScene } from '@renderer/services/library/scenes'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -115,7 +115,7 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
       <section className="library-detail-art" data-art={!!scene || !ready}>
         {scene && (
           <div className="library-scene" data-live="true">
-            <img src={scene.src} alt="" />
+            <img src={artworkSrc(scene.src)} alt="" />
           </div>
         )}
         <button className="library-up" onClick={onBack}>

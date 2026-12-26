@@ -264,7 +264,10 @@ export function setSourceImageHandler(handler: (url: URL) => Promise<Response>) 
   sourceImageHandler = handler
 }
 
-export function createApplicationProtocol(rendererRoot: string) {
+export function createApplicationProtocol(
+  rendererRoot: string,
+  artwork?: (url: URL) => Promise<Response>,
+) {
   return async (request: Request) => {
     try {
       const url = new URL(request.url)
@@ -323,6 +326,13 @@ export function createApplicationProtocol(rendererRoot: string) {
         )
         response.headers.set('Vary', 'Origin')
         response.headers.set('Cache-Control', 'no-store')
+      } else if (url.host === 'artwork' && artwork) {
+        if (request.method !== 'GET' || (request.destination && request.destination !== 'image'))
+          return new Response(null, { status: 403 })
+        const origin = request.headers.get('Origin')
+        if (origin && !isApplicationUrl(origin)) return new Response(null, { status: 403 })
+        response = await artwork(url)
+        if (origin) response.headers.set('Access-Control-Allow-Origin', origin)
       } else if (url.host === SOURCE_IMAGE_HOST && sourceImageHandler) {
         // 只服务应用页面里的 <img>，不允许被当作文档打开或被其他来源读取
         if (request.destination !== 'image' && request.destination !== '')

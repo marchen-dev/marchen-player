@@ -72,10 +72,10 @@ export default {
           failed: "Couldn't clear playback thumbnails",
         },
         network: {
-          label: 'Network cache',
-          description: 'Posters and other images; downloaded again when needed',
-          cleared: 'Network cache cleared',
-          failed: "Couldn't clear the network cache",
+          label: 'Image and network cache',
+          description: 'Posters, backdrops and episode stills are downloaded again as needed',
+          cleared: 'Image and network cache cleared',
+          failed: "Couldn't clear the image and network cache",
         },
         translation: {
           label: 'Translation model',

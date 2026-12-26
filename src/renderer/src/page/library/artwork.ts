@@ -1,12 +1,14 @@
 import type { DB_Library } from '@renderer/database/schemas/library'
 import type { Scene } from '@renderer/services/library/scenes'
 import type { CSSProperties } from 'react'
+import { ipcClient } from '@renderer/lib/client'
 import {
   backdropUrl,
   cachedBackdrop,
   loadBackdrop,
   loadPoster,
 } from '@renderer/services/library/scenes'
+import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useEffect, useState } from 'react'
 
 // 按剧照色相在四组参考色间连续过渡，粉色跨过 0° 后接暖黄。
@@ -98,7 +100,19 @@ export function selectBackdrop(item: DB_Library, commit: (scene?: Scene) => void
     stop()
     commit(scene)
   }
-  const timer = setTimeout(() => finish(cachedBackdrop(item)), 300)
+  const timeout = () => finish(cachedBackdrop(item))
+  const src = backdropUrl(item)
+  let timer = setTimeout(timeout, 300)
+  if (src && ipcClient) {
+    void ipcClient.app
+      .hasArtwork({ src })
+      .then((hit) => {
+        if (!hit || settled) return
+        clearTimeout(timer)
+        timer = setTimeout(timeout, 1500)
+      })
+      .catch((error) => reportOperationalError('ipc', 'library.has_artwork', error, true))
+  }
   void loadBackdrop(item).then(finish)
   return stop
 }

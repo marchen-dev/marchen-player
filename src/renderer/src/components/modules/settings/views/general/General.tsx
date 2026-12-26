@@ -14,6 +14,7 @@ import { ipcClient } from '@renderer/lib/client'
 import { formatBytes } from '@renderer/lib/format-bytes'
 import { resetApp } from '@renderer/lib/ns'
 import { isWeb, isWindows } from '@renderer/lib/utils'
+import { clearArtworkMemory } from '@renderer/services/library/scenes'
 import {
   clearAutoDanmakuCache,
   clearThumbnails,
@@ -236,6 +237,7 @@ const CLEAR_ACTIONS: Record<ClearTarget, { action: string; run: () => Promise<vo
   network: {
     action: 'clear_network_cache',
     run: async () => {
+      clearArtworkMemory()
       await ipcClient?.app.clearNetworkCache()
     },
   },

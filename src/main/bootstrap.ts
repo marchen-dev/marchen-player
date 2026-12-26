@@ -5,6 +5,7 @@ import { name } from '@pkg'
 import { app, BrowserWindow, protocol } from 'electron'
 import { initializeApp } from './initialize'
 
+import { artworkCache } from './lib/artwork-cache'
 import { writeLog } from './lib/diagnostic-log'
 import { isDev } from './lib/env'
 import { fileOpenRequests } from './lib/file-open-requests'
@@ -71,7 +72,12 @@ export const bootstrap = () => {
       }
     })
 
-    protocol.handle(MARCHEN_PROTOCOL, createApplicationProtocol(join(__dirname, '../renderer')))
+    protocol.handle(
+      MARCHEN_PROTOCOL,
+      createApplicationProtocol(join(__dirname, '../renderer'), (url) =>
+        artworkCache().handle(url),
+      ),
+    )
 
     createWindow()
     fileOpenRequests.setWindowOpener(() => {

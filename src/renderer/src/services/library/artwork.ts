@@ -1,6 +1,15 @@
 import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import type { TmdbRef, TmdbSeason } from '@renderer/request/models/tmdb'
 
+import { artworkSource } from '@marchen/shared/constants/protocol'
+
+// 数据库和取色缓存始终使用原始 URL，只在展示和解码时改写。
+export function artworkSrc(src: string) {
+  return typeof window !== 'undefined' && window.electron && artworkSource(src)
+    ? `marchen://artwork/?src=${encodeURIComponent(src)}`
+    : src
+}
+
 export function parseTmdb(links?: { name: string; url: string }[]): TmdbRef | undefined {
   for (const link of links ?? []) {
     if (link.name !== 'TMDB') continue

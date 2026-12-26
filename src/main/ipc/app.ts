@@ -2,10 +2,10 @@ import type { DiagnosticLogLevel } from '@main/lib/diagnostic-log'
 import type { FeedbackInput } from '@main/telemetry/feedback'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { artworkCache } from '@main/lib/artwork-cache'
 import { logDirectory, writeLog } from '@main/lib/diagnostic-log'
 import { fileOpenRequests } from '@main/lib/file-open-requests'
 import { resolveGpuAcceleration } from '@main/lib/gpu-acceleration'
-import { readArtwork } from '@main/lib/library-artwork'
 import { resolvePackageType } from '@main/lib/package-type'
 import {
   acknowledgeUpdateSave,
@@ -190,17 +190,20 @@ export const appGroup = {
     shell.showItemInFolder(target)
   }),
 
-  // 部分 TMDB 节点未返回 CORS 头。只允许读取固定 CDN 的公开缩略图，不携带会话凭据。
-  readArtwork: t.procedure.input<{ src: string }>().action(async ({ context, input }) => {
-    if (getMainWindow()?.webContents !== context.sender) return
-    return readArtwork(context.sender.session, input?.src)
+  hasArtwork: t.procedure.input<{ src: string }>().action(async ({ context, input }) => {
+    if (getMainWindow()?.webContents !== context.sender) return false
+    return artworkCache().has(input?.src)
   }),
-  /** 当前窗口 session 的 HTTP 缓存大小（字节），用于设置页数据区展示 */
-  getNetworkCacheSize: t.procedure.action(async ({ context }) =>
-    context.sender.session.getCacheSize(),
-  ),
-  /** 清理当前窗口 session 的 HTTP 缓存；不影响 IndexedDB、localStorage 与下载任务 */
-  clearNetworkCache: t.procedure.action(async ({ context }) => context.sender.session.clearCache()),
+  getNetworkCacheSize: t.procedure.action(async ({ context }) => {
+    const [http, images] = await Promise.all([
+      context.sender.session.getCacheSize(),
+      artworkCache().size(),
+    ])
+    return http + images
+  }),
+  clearNetworkCache: t.procedure.action(async ({ context }) => {
+    await Promise.all([context.sender.session.clearCache(), artworkCache().clear()])
+  }),
 
   /**
    * 接收 renderer 批量发来的诊断日志。main 是唯一写入者，避免多进程追加交错；

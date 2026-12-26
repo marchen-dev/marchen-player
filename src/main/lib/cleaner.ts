@@ -5,6 +5,7 @@ import { getMainWindow } from '@main/windows/main'
 import { app } from 'electron'
 import { clearDownloads } from '../services/downloads/service'
 import { clearMediaSources } from '../services/media-sources'
+import { artworkCache } from './artwork-cache'
 import { resetMainLanguage } from './i18n'
 
 export const clearAllData = async () => {
@@ -16,7 +17,7 @@ export const clearAllData = async () => {
     await clearDownloads()
     // 媒体源配置与凭证是 userData 下的普通文件，session 清理不会删除，需单独清除；失败则整体失败
     await clearMediaSources()
-    await ses.clearCache()
+    await Promise.all([ses.clearCache(), artworkCache().clear()])
 
     await ses.clearStorageData({
       storages: [

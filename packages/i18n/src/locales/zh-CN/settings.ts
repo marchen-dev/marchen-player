@@ -75,10 +75,10 @@ export default {
           failed: '清除播放缩略图失败',
         },
         network: {
-          label: '网络缓存',
-          description: '海报等图片，需要时重新下载',
-          cleared: '已清除网络缓存',
-          failed: '清除网络缓存失败',
+          label: '图片与网络缓存',
+          description: '海报、背景图和剧照等，需要时重新下载',
+          cleared: '已清除图片与网络缓存',
+          failed: '清除图片与网络缓存失败',
         },
         translation: {
           label: '翻译模型',

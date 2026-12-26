@@ -3,7 +3,13 @@ import { selectBackdrop } from '@renderer/page/library/artwork'
 import { cachedBackdrop, loadBackdrop } from '@renderer/services/library/scenes'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const hasArtwork = vi.hoisted(() => vi.fn())
+vi.mock('@renderer/lib/client', () => ({ ipcClient: { app: { hasArtwork } } }))
+vi.mock('@renderer/services/telemetry/operational-errors', () => ({
+  reportOperationalError: vi.fn(),
+}))
 vi.mock('@renderer/services/library/scenes', () => ({
+  backdropUrl: (item: DB_Library) => item.artwork?.backdropPath,
   cachedBackdrop: vi.fn(),
   loadBackdrop: vi.fn(),
 }))
@@ -45,6 +51,16 @@ describe('影视库横幅首次选图', () => {
     selectBackdrop(item, commit)
     await vi.advanceTimersByTimeAsync(300)
     expect(commit.mock.calls).toEqual([[frame]])
+  })
+  it.each([true, false])('只有磁盘命中时延长本地解码时间 %s', async (hit) => {
+    hasArtwork.mockResolvedValue(hit)
+    vi.mocked(loadBackdrop).mockImplementation(
+      () => new Promise((resolve) => setTimeout(resolve, 700, frame)),
+    )
+    const commit = vi.fn()
+    selectBackdrop({ ...item, artwork: { backdropPath: '/art.jpg' } }, commit)
+    await vi.advanceTimersByTimeAsync(800)
+    expect(commit.mock.calls).toEqual([[hit ? frame : undefined]])
   })
   it('离开页面时撤销选择', async () => {
     vi.mocked(loadBackdrop).mockResolvedValue(frame)

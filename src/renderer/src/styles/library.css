@@ -457,6 +457,25 @@
   height: 100%;
   object-fit: cover;
 }
+/* 有候选图片时隐藏缺图标记，所有来源失败后恢复。 */
+.library-art:has(img) > i {
+  visibility: hidden;
+}
+.library-shimmer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+@keyframes library-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
 .library-card strong,
 .library-card small {
   display: block;
@@ -997,6 +1016,27 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .library-shimmer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 15%,
+      rgb(255 255 255 / 75%) 50%,
+      transparent 85%
+    );
+    animation: library-shimmer 1.8s ease-in-out infinite;
+  }
+  .dark .library-shimmer::before {
+    opacity: 0.12;
+  }
+  .library-shell img[data-phase='loading'] {
+    opacity: 0;
+  }
+  .library-shell img[data-phase='ready'] {
+    transition: opacity 180ms ease;
+  }
   .library-hero .library-scene {
     transition: opacity 220ms ease;
   }
@@ -1023,6 +1063,9 @@
   font-size: clamp(27px, 3cqw, 36px);
 }
 .library-detail-poster {
+  position: relative;
+  border-radius: 10px;
+  background: var(--library-soft);
   flex: none;
   width: clamp(132px, 15cqw, 178px);
 }
@@ -1030,6 +1073,7 @@
   display: none;
 }
 .library-detail-poster img {
+  display: block;
   width: 100%;
   aspect-ratio: 2/3;
   object-fit: cover;
@@ -1106,6 +1150,7 @@
   gap: clamp(28px, 4.5cqw, 72px);
 }
 .library-detail[data-single='true'] .library-detail-poster {
+  border-radius: 14px;
   width: clamp(165px, min(25cqw, 39vh), 350px);
 }
 .library-detail[data-single='true'] .library-detail-poster img {
