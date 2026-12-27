@@ -59,10 +59,10 @@ const WaitingUserDialog: FC = () => {
     <MatchAnimeDialog
       allowImport
       matchData={state.matchData}
-      onSelected={(params) => {
+      onSelected={(params, action) => {
         if (!params) {
           captureFeatureUsed('danmaku_match', 'play_now')
-          service.playNow()
+          service.playNow({ remember: action === 'playDirectly' })
           return
         }
         captureFeatureUsed('danmaku_match', 'select')

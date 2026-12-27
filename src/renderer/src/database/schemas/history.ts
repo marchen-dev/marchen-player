@@ -3,6 +3,8 @@ import type { DanmakuEntry } from '@marchen/shared/danmaku'
 import type { ProviderMediaSource, RemoteMediaSource } from '@marchen/shared/media'
 
 export interface DB_History {
+  /** 用户在弹幕选择弹窗明确选择直接播放，仅对该视频生效。 */
+  skipDanmakuMatch?: boolean
   audioTrack?: MediaAudioTrack
   hash: string
   source?:

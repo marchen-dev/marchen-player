@@ -9,6 +9,7 @@ import type { Observable } from 'rxjs'
 import type {
   Command,
   DanmakuEntry,
+  HistoryEntry,
   MatchedVideo,
   PipelineEvent,
   ServiceDeps,
@@ -65,26 +66,26 @@ function createMatchAndLoadSegment(
   return EMPTY
 }
 
-/**
- * 执行匹配逻辑
- * 先检查本地历史缓存，再调 API
- */
-export function executeMatch(video: VideoInfo, deps: ServiceDeps): Observable<PipelineEvent> {
-  return defer(async () => {
-    // 先查本地历史记录是否已有匹配
-    const history = await deps.history.get(video.hash)
-    if (history?.episodeId && history?.animeId) {
-      return {
-        type: 'matched' as const,
-        matchOrigin: 'history' as const,
-        match: {
-          episodeId: history.episodeId,
-          animeTitle: history.animeTitle || '',
-          episodeTitle: history.episodeTitle || '',
-          animeId: history.animeId,
-        },
+export function historyMatch(history: HistoryEntry | null): MatchedVideo | undefined {
+  return history?.episodeId && history?.animeId
+    ? {
+        episodeId: history.episodeId,
+        animeTitle: history.animeTitle || '',
+        episodeTitle: history.episodeTitle || '',
+        animeId: history.animeId,
       }
-    }
+    : undefined
+}
+
+/** 优先复用已读取的记录，首次加载和重试共用此入口。 */
+export function executeMatch(
+  video: VideoInfo,
+  deps: ServiceDeps,
+  record?: HistoryEntry | null,
+): Observable<PipelineEvent> {
+  return defer(async () => {
+    const match = historyMatch(record === undefined ? await deps.history.get(video.hash) : record)
+    if (match) return { type: 'matched' as const, matchOrigin: 'history' as const, match }
 
     // 远程来源没读到识别前缀时没有可靠 hash，直接交给用户手动匹配
     if (

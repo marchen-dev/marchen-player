@@ -21,7 +21,7 @@ import { useMatchSearch } from './use-match-search'
 interface MatchAnimeDialogProps {
   allowImport?: boolean
   matchData?: MatchResponseV2
-  onSelected: (params?: MatchedVideoType) => void
+  onSelected: (params?: MatchedVideoType, action?: 'playDirectly') => void
   waitingForMatch?: boolean
   container?: Element | DocumentFragment | null
 }
@@ -269,7 +269,9 @@ export function MatchAnimeDialog({
             <Button
               className="hover:bg-foreground/10 h-9 gap-2 rounded-lg px-5"
               variant="secondary"
-              onClick={dismiss}
+              onClick={() => {
+                if (close()) onSelected(undefined, 'playDirectly')
+              }}
             >
               <i className="icon-[mingcute--play-fill] text-base" />
               {t('matchDialog.playNow')}

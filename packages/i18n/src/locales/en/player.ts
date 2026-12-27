@@ -128,7 +128,7 @@ export default {
     search: 'Search library',
     link: 'Video URL',
     file: 'Import file',
-    playNow: 'Play now',
+    playNow: 'Play directly',
     add: 'Add danmaku',
     candidates: 'Possible matches',
     works: 'Search results',

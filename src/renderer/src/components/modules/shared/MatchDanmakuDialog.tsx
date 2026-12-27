@@ -70,6 +70,7 @@ export const MatchDanmakuDialog = () => {
     if (isLibraryPage) {
       // 影视库页面：直接更新 history 记录（播放器未运行）
       await db.history.update(hash, {
+        skipDanmakuMatch: undefined,
         animeId: params.animeId,
         episodeId: params.episodeId,
         animeTitle: params.animeTitle,

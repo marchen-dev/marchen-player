@@ -48,6 +48,8 @@ export interface MatchedVideo {
 
 /** 历史记录条目 */
 export interface HistoryEntry {
+  /** 用户在弹幕选择弹窗明确选择直接播放，仅对该视频生效。 */
+  skipDanmakuMatch?: boolean
   hash: string
   source?: PersistentMediaSource
   episodeId?: number
@@ -230,7 +232,7 @@ export type Command =
   | { type: 'loadSample'; video: VideoInfo; match: MatchedVideo }
   | { type: 'selectMatch'; match: MatchedVideo }
   /** 加载中提前开播：本地数据先开播，未完成的匹配与弹幕转入后台 */
-  | { type: 'playNow' }
+  | { type: 'playNow'; remember?: boolean }
   | { type: 'retryMatch' }
   | { type: 'manualMatch' }
   | { type: 'retryDanmaku' }

@@ -141,7 +141,7 @@ export default {
     search: '搜索弹幕库',
     link: '视频链接',
     file: '导入文件',
-    playNow: '先播放',
+    playNow: '直接播放',
     add: '添加弹幕',
     candidates: '可能匹配的作品',
     works: '搜索结果',

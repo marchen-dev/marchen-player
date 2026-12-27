@@ -17,6 +17,7 @@ import type {
   Command,
   CommentsData,
   DanmakuEntry,
+  HistoryEntry,
   LoadingState,
   MatchedVideo,
   MatchOrigin,
@@ -36,6 +37,7 @@ import {
   executeFinish,
   executeMatch,
   getAvailableDanmaku,
+  historyMatch,
 } from './pipelines/load'
 import { createRematchPipeline } from './pipelines/rematch'
 import { INITIAL_STATE, mergeDanmakuEntries, reduce } from './state-machine'
@@ -240,7 +242,7 @@ export class PlayerLoadingService {
           state.step === 'waiting_user' ||
           state.step === 'match_failed'
         ) {
-          return this.playNowLoad(state, deps)
+          return this.playNowLoad(state, deps, cmd.remember)
         }
         return EMPTY
       case 'retryMatch':
@@ -333,13 +335,14 @@ export class PlayerLoadingService {
   }
 
   /** 加载中提前开播：本次临时按优先播放处理，未完成的匹配与弹幕转入后台 */
-  playNow(): void {
+  playNow({ remember = false } = {}): void {
+    const command: Command = { type: 'playNow', remember }
     // 关闭选择弹窗时可能刚撤销导入，等待事务退出后再开播。
     if (this.currentState.step === 'waiting_user' && this.sourceWriteCount) {
-      this.afterSourceWrites({ type: 'playNow' })
+      this.afterSourceWrites(command)
       return
     }
-    this.command$.next({ type: 'playNow' })
+    this.command$.next(command)
   }
 
   /** 原地重试匹配，不重新读取视频。 */
@@ -566,7 +569,13 @@ export class PlayerLoadingService {
           video = { ...video, startFromBeginning: true }
         return { type: 'hashed' as const, video }
       }),
-      defer(() => (playFirst ? this.playFirstLoad(video, deps) : this.matchAndLoad(video, deps))),
+      defer(() => deps.history.get(video.hash)).pipe(
+        switchMap((history) =>
+          playFirst || history?.skipDanmakuMatch
+            ? this.playFirstLoad(video, deps, history)
+            : this.matchAndLoad(video, deps, history),
+        ),
+      ),
     )
   }
 
@@ -588,13 +597,17 @@ export class PlayerLoadingService {
    * 优先播放：只读本地匹配与缓存决定开播时带的数据，网络部分留在后台。
    * 后台段与开播事件处于同一个 Observable，新命令经 switchMap 切走时一并终止。
    */
-  private playFirstLoad(video: VideoInfo, deps: ServiceDeps): Observable<PipelineEvent> {
+  private playFirstLoad(
+    video: VideoInfo,
+    deps: ServiceDeps,
+    history: HistoryEntry | null,
+  ): Observable<PipelineEvent> {
     let known: MatchedVideo | undefined
     let phase: BackgroundPhase | undefined
     return concat(
       defer(async (): Promise<PipelineEvent> => {
-        known = await this.readHistoryMatch(video, deps)
-        const start = await this.prepareEarlyStart(video, deps, known, true)
+        known = historyMatch(history)
+        const start = await this.prepareEarlyStart(video, deps, known, !history?.skipDanmakuMatch)
         phase = start.phase
         return {
           type: 'playFirstReady',
@@ -620,6 +633,7 @@ export class PlayerLoadingService {
   private playNowLoad(
     state: Extract<LoadingState, { step: PlayNowStep }>,
     deps: ServiceDeps,
+    remember = false,
   ): Observable<PipelineEvent> {
     const { video } = state
     const from = state.step
@@ -628,11 +642,20 @@ export class PlayerLoadingService {
     let phase: BackgroundPhase | undefined
     return concat(
       defer(async (): Promise<PipelineEvent> => {
+        let searchMatch = false
         if (from === 'matching') {
-          known = await this.readHistoryMatch(video, deps)
+          const history = await deps.history.get(video.hash)
+          known = historyMatch(history)
+          searchMatch = !history?.skipDanmakuMatch
           origin = known ? 'history' : undefined
         }
-        const start = await this.prepareEarlyStart(video, deps, known, from === 'matching')
+        const start = await this.prepareEarlyStart(
+          video,
+          deps,
+          known,
+          searchMatch,
+          remember && from === 'waiting_user',
+        )
         phase = start.phase
         return {
           type: 'playNowReady',
@@ -651,22 +674,6 @@ export class PlayerLoadingService {
     )
   }
 
-  /** 播放记录中已确认的匹配；Operation 包装的读取失败会降级为空结果 */
-  private async readHistoryMatch(
-    video: VideoInfo,
-    deps: ServiceDeps,
-  ): Promise<MatchedVideo | undefined> {
-    const history = await deps.history.get(video.hash)
-    return history?.episodeId && history?.animeId
-      ? {
-          episodeId: history.episodeId,
-          animeTitle: history.animeTitle || '',
-          episodeTitle: history.episodeTitle || '',
-          animeId: history.animeId,
-        }
-      : undefined
-  }
-
   /**
    * 提前开播的本地部分：取可用弹幕、决定后台阶段并写入历史。
    * searchMatch 为 false 时没有匹配也不再后台匹配（已有未匹配或失败的结论）。
@@ -676,6 +683,7 @@ export class PlayerLoadingService {
     deps: ServiceDeps,
     known: MatchedVideo | undefined,
     searchMatch: boolean,
+    remember = false,
   ): Promise<{ danmaku: DanmakuEntry[]; phase?: BackgroundPhase }> {
     const danmaku = await getAvailableDanmaku(video, deps, known)
     let phase: BackgroundPhase | undefined
@@ -691,6 +699,7 @@ export class PlayerLoadingService {
     await deps.history.save({
       hash: video.hash,
       source: getPersistentMediaSource(video),
+      ...(remember && { skipDanmakuMatch: true }),
       animeId: known?.animeId ?? 0,
       episodeId: known?.episodeId ?? 0,
       animeTitle: known?.animeTitle || video.name,
@@ -841,9 +850,13 @@ export class PlayerLoadingService {
     this.stateSubject.next(reduce(this.currentState, event))
   }
 
-  private matchAndLoad(video: VideoInfo, deps: ServiceDeps): Observable<PipelineEvent> {
+  private matchAndLoad(
+    video: VideoInfo,
+    deps: ServiceDeps,
+    history?: HistoryEntry | null,
+  ): Observable<PipelineEvent> {
     return concat(
-      executeMatch(video, deps).pipe(
+      executeMatch(video, deps, history).pipe(
         catchError((error) =>
           of<PipelineEvent>({
             type: 'matchFailed',

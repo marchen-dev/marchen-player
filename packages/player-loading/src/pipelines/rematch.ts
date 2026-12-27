@@ -48,6 +48,7 @@ export function createRematchPipeline(
       // 更新历史记录
       await deps.history.save({
         hash,
+        skipDanmakuMatch: undefined,
         episodeId: match.episodeId,
         animeTitle: match.animeTitle,
         episodeTitle: match.episodeTitle,

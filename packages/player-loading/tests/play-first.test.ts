@@ -1,6 +1,7 @@
 import type {
   CommentsData,
   DanmakuEntry,
+  HistoryEntry,
   LoadingState,
   MatchResult,
   ReadyState,
@@ -66,6 +67,58 @@ describe('优先播放模式', () => {
   afterEach(() => {
     service?.destroy()
     vi.restoreAllMocks()
+  })
+
+  it('直接播放只记住当前视频，重新匹配后恢复弹幕，删除记录后重新询问', async () => {
+    const records = new Map<string, HistoryEntry>()
+    let playFirst = false
+    const deps = createMockDeps({
+      policy: { playFirst: () => playFirst },
+      history: {
+        get: async (hash) => records.get(hash) ?? null,
+        save: async (entry) => {
+          records.set(entry.hash, { ...records.get(entry.hash), ...entry })
+        },
+      },
+    })
+    vi.mocked(deps.api.match).mockResolvedValue(createUnmatchedResult())
+    vi.mocked(deps.importer.importFromPath).mockImplementation(async (hash) =>
+      createMockVideoInfo({ hash }),
+    )
+    service = new PlayerLoadingService(deps)
+    const open = async (hash: string, step: 'ready' | 'waiting_user') => {
+      service.loadFromPath(hash)
+      await until(service, (state) => state.step === step)
+    }
+    await open('a', 'waiting_user')
+    service.playNow()
+    await until(service, (state) => state.step === 'ready')
+    expect(records.get('a')?.skipDanmakuMatch).toBeFalsy()
+    await open('a', 'waiting_user')
+    service.playNow({ remember: true })
+    await until(service, (state) => state.step === 'ready')
+    expect(records.get('a')?.skipDanmakuMatch).toBe(true)
+    await open('b', 'waiting_user')
+    vi.mocked(deps.api.match).mockClear()
+    records.get('a')!.danmaku = [local]
+    for (playFirst of [false, true, false]) {
+      await open('a', 'ready')
+      expect(ready(service).background).toBeUndefined()
+      expect(ready(service).danmaku).toEqual([local])
+    }
+    expect(deps.api.match).not.toHaveBeenCalled()
+    expect(deps.api.getDanmu).not.toHaveBeenCalled()
+    service.rematch(match)
+    await until(
+      service,
+      (state) => state.step === 'ready' && state.match.episodeId === match.episodeId,
+    )
+    expect(records.get('a')?.skipDanmakuMatch).toBeUndefined()
+    await open('a', 'ready')
+    expect(ready(service).matchOrigin).toBe('history')
+    records.delete('a')
+    await open('a', 'waiting_user')
+    expect(deps.api.match).toHaveBeenCalledOnce()
   })
 
   it('关闭或未提供策略时保持先加载弹幕再播放', async () => {
