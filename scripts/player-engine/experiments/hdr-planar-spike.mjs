@@ -1,3 +1,4 @@
+import { referenceEntry } from '../tests/build-reference.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile, open, mkdir } from 'node:fs/promises'
@@ -13,7 +14,7 @@ execFileSync(
   [
     'exec',
     'esbuild',
-    'scripts/player-engine/tests/adapter-entry.ts',
+    referenceEntry(),
     '--bundle',
     '--format=esm',
     '--platform=browser',

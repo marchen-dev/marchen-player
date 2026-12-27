@@ -1,19 +1,16 @@
 // 在独立页面测真实 DOM 渲染器，隔离视频解码、React 和遥测。运行 node scripts/benchmark-danmaku.mjs
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
 
 const [bundle] = await build({
   configFile: false,
   logLevel: 'error',
-  resolve: {
-    alias: { '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src/index.ts') },
-  },
   build: {
     write: false,
     lib: {
-      entry: resolve('src/renderer/src/services/player-runtime/danmaku/dom-danmaku-renderer.ts'),
+      entry: fileURLToPath(import.meta.resolve('@marchen/player/danmaku')),
       formats: ['iife'],
       name: 'Danmaku',
     },
@@ -43,11 +40,11 @@ try {
   })
   await page.evaluate(async () => {
     const stage = document.getElementById('stage')
-    const renderer = new window.Danmaku.DomDanmakuRenderer(
-      stage,
-      { now: () => 0 },
-      { duration: 15, hoverPause: true, displayArea: 1, fontSize: 26 },
-    )
+    const renderer = window.Danmaku.createDanmakuRenderer({
+      container: stage,
+      clock: () => 0,
+      config: { duration: 15, hoverPause: true, displayArea: 1, fontSize: 26 },
+    })
     await document.fonts.ready
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     // 同步推进单批，排除相邻帧的噪声。每轮重置活动节点，保留尺寸缓存。
@@ -136,11 +133,11 @@ try {
       const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
       let now = 1019
       const rate = paused ? 1 : 2
-      const renderer = new window.Danmaku.DomDanmakuRenderer(
-        document.getElementById('stage'),
-        { now: () => now },
-        { duration: 15 },
-      )
+      const renderer = window.Danmaku.createDanmakuRenderer({
+        container: document.getElementById('stage'),
+        clock: () => now,
+        config: { duration: 15 },
+      })
       await document.fonts.ready
       await frame()
       renderer.replaceItems(

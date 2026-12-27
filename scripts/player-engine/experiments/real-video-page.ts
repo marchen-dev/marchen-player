@@ -1,9 +1,6 @@
-import { VideoFramePresenter } from '../../../src/renderer/src/services/media/compat/video-frame-presenter'
-import { CompatMediaAdapter } from '../../../src/renderer/src/services/media/compat/media-adapter'
+import { Player } from '@marchen/player'
 const $ = (id: string) => document.getElementById(id)!
-let adapter: CompatMediaAdapter | undefined
-let presenter: VideoFramePresenter | undefined
-let session = 0
+let adapter: Player | undefined
 let dragging = false
 const errors: string[] = []
 const samples: unknown[] = []
@@ -13,11 +10,12 @@ const fail = (error: unknown) => {
 }
 function diagnostic() {
   if (!adapter) return {}
-  const snapshot = adapter.getSnapshot()
-  const renderer = presenter
+  const state = adapter.getSnapshot()
+  const snapshot = { ...state, seeking: state.status === 'seeking', rate: state.playbackRate }
+  const renderer = adapter.getStats()
   let output
   try {
-    const frame = new VideoFrame(document.querySelector<HTMLVideoElement>('#video')!)
+    const frame = new VideoFrame(adapter.getVideoElement()!)
     output = { format: frame.format, colorSpace: frame.colorSpace.toJSON() }
     frame.close()
   } catch {
@@ -25,49 +23,47 @@ function diagnostic() {
   }
   return {
     snapshot,
-    decoding: adapter.getPresentation(),
+    decoding: { ...renderer, backend: renderer.videoDecoder },
     rendering: renderer && {
       submitted: renderer.submittedFrames,
       presented: renderer.presentedFrames,
     },
     output,
     errors: [...errors],
-    videoPaused: document.querySelector<HTMLVideoElement>('#video')!.paused,
+    videoPaused: adapter.getVideoElement()?.paused,
   }
 }
 async function openFile(file: File) {
   adapter?.destroy()
   errors.length = 0
   $('status').textContent = '正在打开本地文件……'
-  presenter = new VideoFramePresenter(document.querySelector<HTMLVideoElement>('#video')!)
-  adapter = new CompatMediaAdapter(presenter, async () => ({
-    source: { kind: 'file', file },
-    assetBase: `${location.origin}/wasm/libav/0.2.0`,
-    release() {},
-    forceSoftware: document.querySelector<HTMLInputElement>('#software')!.checked,
-  }))
-  adapter.events$.subscribe((event) => {
-    if (event.type === 'error') fail(JSON.stringify(event))
+  const player = new Player({
+    container: $('video'),
+    engine: 'compat',
+    assetsBaseURL: '/marchen/',
+    hevc: document.querySelector<HTMLInputElement>('#software')!.checked ? 'software' : 'auto',
+    volume: 0.35,
   })
-  adapter.setSource({ engine: 'compat', resourceId: 'local-file', id: 'local-file' }, ++session)
-  await adapter.waitForPlayableData()
-  adapter.setVolume(0.35)
-  const tracks = adapter.getAudioTracks()
+  adapter = player
+  player.on('error', (e) => fail(e.message))
+  await player.open(file)
+  if (adapter !== player) return
+  const tracks = player.getSnapshot()
   const select = document.querySelector<HTMLSelectElement>('#audio')!
   select.replaceChildren(
-    ...tracks.tracks.map((track) => {
+    ...tracks.audioTracks.map((track) => {
       const option = document.createElement('option')
       option.value = String(track.id)
-      option.textContent = `${track.label} ${track.codec ?? ''}`
-      option.selected = track.id === tracks.selectedId
+      option.textContent = `${track.name ?? track.language} ${track.codec ?? ''}`
+      option.selected = track.id === tracks.audioTrackId
       return option
     }),
   )
   await adapter.play()
-  $('status').textContent = '播放中：音频与时钟来自现有适配器，视频使用正式 VideoFramePresenter'
+  $('status').textContent = '播放中：MarchenPlay 兼容内核'
 }
 function seek(time: number) {
-  adapter?.seek(time)
+  return adapter?.seek(time).catch(fail)
 }
 document.querySelector<HTMLInputElement>('#file')!.onchange = (event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -86,10 +82,10 @@ $('stop').onclick = () => {
   $('status').textContent = '媒体资源已关闭，可重新选择文件'
 }
 document.querySelector<HTMLSelectElement>('#rate')!.onchange = (event) => {
-  adapter?.setRate(Number((event.target as HTMLSelectElement).value))
+  adapter?.setPlaybackRate(Number((event.target as HTMLSelectElement).value))
 }
 document.querySelector<HTMLSelectElement>('#audio')!.onchange = (event) => {
-  void adapter?.selectAudioTrack(Number((event.target as HTMLSelectElement).value)).catch(fail)
+  void adapter?.audio.select((event.target as HTMLSelectElement).value).catch(fail)
 }
 const range = document.querySelector<HTMLInputElement>('#seek')!
 range.onpointerdown = () => {
@@ -110,7 +106,7 @@ setInterval(() => {
     range.max = String(state.duration)
     range.value = String(state.currentTime)
   }
-  $('time').textContent = `${state.currentTime.toFixed(1)} / ${state.duration.toFixed(1)} 秒`
+  $('time').textContent = `${state.currentTime.toFixed(1)} / ${(state.duration ?? 0).toFixed(1)} 秒`
   $('diagnostic').textContent = JSON.stringify(d, null, 2)
 }, 500)
 $('record').onclick = () => {
@@ -137,7 +133,7 @@ Object.assign(window, {
     pause: () => adapter?.pause(),
     play: () => adapter?.play(),
     rate: (rate: number) => {
-      adapter?.setRate(rate)
+      adapter?.setPlaybackRate(rate)
     },
   },
 })

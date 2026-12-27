@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALL_FORMATS, CustomSource, EncodedPacketSink, Input } from 'mediabunny'
 import { chromium } from 'playwright-core'
+import { referenceEntry } from '../tests/build-reference.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 execFileSync(
@@ -13,7 +14,7 @@ execFileSync(
   [
     'exec',
     'esbuild',
-    'scripts/player-engine/tests/adapter-entry.ts',
+    referenceEntry(),
     '--bundle',
     '--format=esm',
     '--platform=browser',
@@ -39,8 +40,8 @@ const config = JSON.parse(
     'utf8',
   ),
 )
-const assetDir = join(root, 'src/renderer/public/wasm/libav', config.version)
-const manifest = JSON.parse(await readFile(join(assetDir, 'manifest.json'), 'utf8'))
+const assetDir = join(root, 'src/renderer/public/marchen/workers/hevc')
+const manifest = JSON.parse(await readFile(join(assetDir, '../../licenses/libav-hevc/manifest.json'), 'utf8'))
 assert.deepEqual(manifest, config, '静态资源与已安装发布包不一致，请执行 media:prepare')
 const handle = await open(filename, 'r')
 let input, server, browser

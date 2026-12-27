@@ -28,7 +28,7 @@ try {
   // 仅读取 React 宿主的真实 Runtime 来发出公开播放命令，不替换解码或字幕服务。
   const bind = () =>
     p.evaluate(() => {
-      const element = document.querySelector('[data-player-root]')
+      const element = document.querySelector('[data-player-controls]')
       let fiber = element[Object.keys(element).find((key) => key.startsWith('__reactFiber'))]
       while (fiber) {
         if (fiber.memoizedProps?.runtime?.commands) {
@@ -54,7 +54,7 @@ try {
       }
     }
   })
-  await p.route('**/match', (r) =>
+  await p.route('**/match*', (r) =>
     r.fulfill({
       json: {
         isMatched: true,
@@ -69,7 +69,7 @@ try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, file)
   const start = Date.now()
-  await p.getByText('点击或拖拽动漫到此处播放').click()
+  await p.getByText('点击或拖拽视频到此处播放').click()
   await p.waitForFunction(
     () => document.querySelector('[data-player-compat-video]')?.readyState === 4,
   )
@@ -87,7 +87,7 @@ try {
   )
   const coldMs = Date.now() - start
   await p.evaluate(() => {
-    const e = document.querySelector('[data-player-root]');
+    const e = document.querySelector('[data-player-controls]');
       let f = e[Object.keys(e).find((k) => k.startsWith('__reactFiber'))]
     while (f) {
       if (f.type?.name === 'NativeSubtitleProvider')

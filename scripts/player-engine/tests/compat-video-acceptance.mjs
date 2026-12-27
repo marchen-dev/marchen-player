@@ -23,7 +23,7 @@ try {
     localStorage.setItem('marchen:player', JSON.stringify({ enginePreference: 'compat' })),
   )
   await page.reload()
-  await page.route('**/match', (route) =>
+  await page.route('**/match*', (route) =>
     route.fulfill({
       json: {
         isMatched: true,
@@ -35,7 +35,7 @@ try {
   await app.evaluate(({ dialog }, file) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] })
   }, resolve(mediaFile))
-  await page.getByText('点击或拖拽动漫到此处播放').click()
+  await page.getByText('点击或拖拽视频到此处播放').click()
   await page.waitForFunction(
     () => document.querySelector('[data-player-compat-video]')?.readyState === 4,
   )
