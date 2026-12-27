@@ -5,7 +5,7 @@ import { atom } from 'jotai'
 
 /**
  * 弹窗开关放在全局 atom：弹窗在应用根部只挂载一次，
- * 入口（播放器空态的按钮）只负责调用打开函数，不持有弹窗状态。
+ * 侧栏和播放器空态的入口只负责调用打开函数，不持有弹窗状态。
  */
 export const playbackHistoryDialogAtom = atom(false)
 

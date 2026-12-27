@@ -1,12 +1,13 @@
 import type { SidebarRouteObject } from '@renderer/router'
 import type { FC } from 'react'
+import { openPlaybackHistoryDialog } from '@renderer/components/modules/history/dialog-state'
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@renderer/components/ui/Tooltip'
-import { cn } from '@renderer/lib/utils'
+import { cn, isWeb } from '@renderer/lib/utils'
 import { siderbarRoutes } from '@renderer/router'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router'
@@ -19,7 +20,7 @@ import { useSettingModal } from '../../modules/settings/hooks'
  */
 export const Sidebar = () => {
   const showModal = useSettingModal()
-  const { t } = useTranslation('app')
+  const { t } = useTranslation(['app', 'player'])
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -31,24 +32,50 @@ export const Sidebar = () => {
         </nav>
 
         <div className="sidebar-bottom no-drag-region">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="sidebar-nav-item"
-                onClick={() => showModal()}
-                aria-label={t('sidebar.settings')}
-              >
-                <i className="icon-[mingcute--settings-3-line]" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right" sideOffset={8}>
-              {t('sidebar.settings')}
-            </TooltipContent>
-          </Tooltip>
+          {!isWeb && (
+            <SidebarAction
+              label={t('player:history.title')}
+              icon="icon-[mingcute--history-line]"
+              onClick={openPlaybackHistoryDialog}
+            />
+          )}
+          <SidebarAction
+            label={t('sidebar.settings')}
+            icon="icon-[mingcute--settings-3-line]"
+            onClick={() => showModal()}
+          />
         </div>
       </aside>
     </TooltipProvider>
+  )
+}
+
+function SidebarAction({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string
+  icon: string
+  onClick: () => void
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="sidebar-nav-item"
+          onClick={onClick}
+          aria-label={label}
+          aria-haspopup="dialog"
+        >
+          <i className={icon} aria-hidden="true" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right" sideOffset={8}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
