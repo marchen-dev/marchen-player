@@ -5,8 +5,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@renderer': resolve('src/renderer/src'),
-      '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src/index.ts'),
-      '@marchen/playback-core': resolve('packages/playback-core/src/index.ts'),
       '@marchen/player-ui': resolve('packages/player-ui/src'),
       '@marchen/shared': resolve('packages/shared/src'),
       '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
@@ -22,6 +20,7 @@ export default defineConfig({
     include: [
       'apps/site/tests/**/*.test.ts',
       'packages/player-ui/tests/**/*.test.ts',
+      'src/renderer/src/features/player/tests/**/*.test.ts',
       'src/renderer/src/lib/tests/**/*.test.ts',
       'src/renderer/src/services/history/tests/**/*.test.ts',
       'src/renderer/src/services/media/tests/**/*.test.ts',

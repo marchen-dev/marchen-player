@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { verifyPackageResources } from './package-resources.mjs'
 const entries = [
-  '/out/renderer/wasm/libav/0.2.0/decoder.wasm',
+  '/out/renderer/marchen/workers/hevc/decoder.wasm',
+  '/out/renderer/marchen/workers/decoder.js',
+  '/out/renderer/marchen/licenses/libav-hevc/manifest.json',
   '/out/renderer/audio/soundtouch/2.1.1/processor.js',
   '/out/renderer/assets/subtitles-octopus-worker.wasm',
 ]

@@ -30,7 +30,7 @@ try {
   run(['exec', 'vitest', 'run', '--config', 'vitest.main.config.ts', 'src/main/build/telemetry-metadata.test.ts', 'scripts/web/release.test.mjs'])
   run(['build:web'])
   execFileSync(process.execPath, ['scripts/verify-observability-build.mjs', '--root', 'out/web', '--target', 'web', '--expected-release', release, '--expected-dist', dist, '--require-no-maps'], { cwd: root, env, stdio: 'inherit' })
-  for (const path of ['assets/subtitles-octopus-worker.wasm', 'wasm/libav/0.2.0/manifest.json', 'audio/soundtouch/2.1.1/processor.js'])
+  for (const path of ['assets/subtitles-octopus-worker.wasm', 'marchen/licenses/libav-hevc/manifest.json', 'marchen/workers/decoder.js', 'marchen/workers/hevc/libav-6.10.9.0-decoder-hevc.wasm.wasm', 'audio/soundtouch/2.1.1/processor.js'])
     if (!statSync(resolve(root, 'out/web', path))) throw new Error(`缺少运行资源：${path}`)
   const assets = readdirSync(resolve(root, 'out/web/assets'))
   if (!assets.some(name => /^subtitles-octopus-worker-.*\.js$/.test(name))) throw new Error('缺少字幕 Worker')

@@ -62,7 +62,6 @@ export default defineConfig(({ mode }) => {
           '@marchen/sparkle-updater': resolve('packages/sparkle-updater/src/index.ts'),
           '@pkg': resolve('./package.json'),
           '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
-          '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src'),
           '@marchen/player-ui': resolve('packages/player-ui/src'),
           '@marchen/shared': resolve('packages/shared/src'),
           '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
@@ -88,11 +87,11 @@ export default defineConfig(({ mode }) => {
         ],
       },
       resolve: {
+        dedupe: ['react', 'react-dom', '@marchen/player'],
         alias: {
           '@renderer': resolve('src/renderer/src'),
           '@pkg': resolve('./package.json'),
           '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
-          '@marchen/danmaku-engine': resolve('packages/danmaku-engine/src'),
           '@marchen/player-ui': resolve('packages/player-ui/src'),
           '@marchen/shared': resolve('packages/shared/src'),
           '@marchen/i18n': resolve('packages/i18n/src/index.ts'),

@@ -99,6 +99,12 @@ importers:
       '@marchen/electron-ipc':
         specifier: workspace:*
         version: link:packages/electron-ipc
+      '@marchen/player':
+        specifier: link:../marchen-play/packages/player
+        version: link:../marchen-play/packages/player
+      '@marchen/player-react':
+        specifier: link:../marchen-play/packages/react
+        version: link:../marchen-play/packages/react
       '@marchen/player-ui':
         specifier: workspace:*
         version: link:packages/player-ui
@@ -206,7 +212,7 @@ importers:
         version: 13.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       jotai:
         specifier: ^2.20.3
-        version: 2.20.3(@babel/core@7.29.0(supports-color@7.2.0))(@babel/template@7.29.7)(@types/react@19.3.4)(react@19.3.1)
+        version: 2.20.3(@babel/core@7.29.7(supports-color@7.2.0))(@babel/template@7.29.7)(@types/react@19.3.4)(react@19.3.1)
       lint-staged:
         specifier: ^17.6.0
         version: 17.6.0
@@ -298,12 +304,6 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/danmaku-engine:
-    devDependencies:
-      vitest:
-        specifier: ^4.1.11
-        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(vite@8.4.4(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.1))
-
   packages/electron-ipc:
     dependencies:
       electron:
@@ -311,16 +311,6 @@ importers:
         version: 44.0.0(supports-color@7.2.0)
 
   packages/i18n:
-    devDependencies:
-      vitest:
-        specifier: ^4.1.11
-        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(vite@8.4.4(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.1))
-
-  packages/playback-core:
-    dependencies:
-      rxjs:
-        specifier: ^7.8.2
-        version: 7.8.2
     devDependencies:
       vitest:
         specifier: ^4.1.11
@@ -12783,9 +12773,9 @@ snapshots:
 
   join-async-iterator@1.1.1: {}
 
-  jotai@2.20.3(@babel/core@7.29.0(supports-color@7.2.0))(@babel/template@7.29.7)(@types/react@19.3.4)(react@19.3.1):
+  jotai@2.20.3(@babel/core@7.29.7(supports-color@7.2.0))(@babel/template@7.29.7)(@types/react@19.3.4)(react@19.3.1):
     optionalDependencies:
-      '@babel/core': 7.29.0(supports-color@7.2.0)
+      '@babel/core': 7.29.7(supports-color@7.2.0)
       '@babel/template': 7.29.7
       '@types/react': 19.3.4
       react: 19.3.1
