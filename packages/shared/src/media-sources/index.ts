@@ -137,6 +137,7 @@ export interface ProviderSubtitle {
 
 /** 打开 provider 条目后由主进程返回的租约信息，不含上游地址。 */
 export interface ProviderMediaLease {
+  versionKey?: string
   id: string
   url: string
   name: string

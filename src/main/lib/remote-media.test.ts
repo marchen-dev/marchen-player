@@ -116,6 +116,39 @@ describe('远程范围读取', () => {
     expect(recovered).toHaveBeenCalledTimes(3)
     source.close()
   })
+  it('跨租约只复用同一上游地址的强 ETag，不暴露上游地址和原始版本', async () => {
+    const owner = Object.assign(new EventEmitter(), {
+      id: 913,
+      isDestroyed: () => false,
+      getURL: () => 'marchen://app/index.html',
+    })
+    const base = rangeFetch()
+    let tag = '"server-version"'
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      const response = await base(...args)
+      response.headers.set('ETag', tag)
+      return response
+    })
+    const open = (path = 'a') =>
+      createRemoteMediaLease(
+        `https://example.com/${  path}`,
+        crypto.randomUUID(),
+        owner as unknown as WebContents,
+      )
+    try {
+      const first = await open()
+      expect(first.versionKey).toMatch(/^[a-f0-9]{64}$/)
+      expect(JSON.stringify(first)).not.toMatch(/example\.com|server-version/)
+      expect((await open()).versionKey).toBe(first.versionKey)
+      expect((await open('b')).versionKey).not.toBe(first.versionKey)
+      tag = '"other"'
+      expect((await open()).versionKey).not.toBe(first.versionKey)
+      for (tag of ['W/"weak"', 'unquoted', '""']) expect((await open()).versionKey).toBeUndefined()
+    } finally {
+      owner.emit('destroyed')
+      vi.unstubAllGlobals()
+    }
+  })
   it('读取时核对强 ETag，变化后不返回错误内容', async () => {
     const base = rangeFetch()
     let version = '"first"'

@@ -23,14 +23,14 @@ export async function importProviderVideo(
   let provider: MediaSourceKind | undefined
   let restoring = false
   return importRangedVideo({
+    historyKey: hash,
     signal,
     async open(lifetime, onProgress) {
       const resource = await openProviderSource(sourceId, itemRef, lifetime, onProgress)
       provider = resource.kind
       return resource
     },
-    async createSource(range, matchHash) {
-      const previous = await db.history.get(hash)
+    async createSource(range, matchHash, previous) {
       signal.throwIfAborted()
       restoring = Boolean(previous)
       const old = previous?.source?.kind === 'provider-item' ? previous.source : undefined
@@ -55,7 +55,7 @@ export async function importProviderVideo(
         name: range.name,
         // 内容已变化时旧指纹属于旧文件，不能沿用；否则这次没读到指纹，下次读到时会再判一次变化并误删新进度
         fingerprint: matchHash
-          ? { algorithm: 'md5-prefix-16m' as const, value: matchHash }
+          ? { algorithm: 'md5-prefix-16m' as const, value: matchHash, versionKey: range.versionKey }
           : changed
             ? undefined
             : old?.fingerprint,

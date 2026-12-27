@@ -27,6 +27,24 @@ describe('网络视频内容身份', () => {
     resource?.close()
     expect(range.close).toHaveBeenCalledOnce()
   })
+  it('直链重开复用同版本指纹，版本不同时仍核对实际内容', async () => {
+    const url = 'https://example.com/a'
+    mocks.open.mockResolvedValueOnce({ ...source(), versionKey: 'v1' })
+    const first = await importRemoteVideo(url)
+    mocks.get.mockResolvedValue({ source: first.source, animeId: 1, episodeId: 2 })
+    const reopened = { ...source(), versionKey: 'v1' }
+    mocks.open.mockResolvedValueOnce(reopened)
+    const result = await importRemoteVideo(url, first.hash)
+    expect(reopened.read).not.toHaveBeenCalled()
+    expect(result.matchHash).toBe(first.matchHash)
+    const changed = { ...source(), versionKey: 'v2' }
+    changed.read.mockResolvedValue(new Uint8Array([4, 5, 6]))
+    mocks.open.mockResolvedValueOnce(changed)
+    await expect(importRemoteVideo(url, first.hash)).rejects.toThrow('无法确认')
+    expect(changed.close).toHaveBeenCalledOnce()
+    releaseRemoteImport(first.source)
+    releaseRemoteImport(result.source)
+  })
   it('更换同内容链接沿用旧记录，不一致或无指纹时拒绝覆盖', async () => {
     mocks.open.mockImplementation(async () => source())
     const first = await importRemoteVideo('https://example.com/a')

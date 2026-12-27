@@ -1,6 +1,6 @@
 import type { RemoteRangeSource } from '@marchen/shared/media/remote'
 import type { WebContents } from 'electron'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { UserError } from '@marchen/shared/errors'
@@ -98,7 +98,13 @@ async function openRemoteLease(
   try {
     const source = await remote
     controller.signal.throwIfAborted()
-    return { id, url: `marchen://media/${id}`, size: source.size, name: source.name }
+    // ETag 只在同一资源上有意义。地址可能含鉴权参数，跨进程仅传组合摘要。
+    const versionKey = source.strongETag
+      ? createHash('sha256')
+          .update(JSON.stringify([source.url, source.strongETag]))
+          .digest('hex')
+      : undefined
+    return { id, url: `marchen://media/${id}`, size: source.size, name: source.name, versionKey }
   } catch (error) {
     leases.delete(id)
     controller.abort()

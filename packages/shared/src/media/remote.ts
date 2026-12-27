@@ -57,6 +57,8 @@ export function remoteName(url: string, disposition?: string | null): string {
 }
 
 export interface RemoteRangeSource {
+  /** 上游版本仅在主进程使用，不能用每次新建的租约 ETag 代替。 */
+  strongETag?: string
   size: number
   name: string
   url: string
@@ -260,6 +262,7 @@ export async function openRemoteRangeSource(
       size,
       name,
       url: probe.response.url || url,
+      strongETag: etag && /^"[\x21\x23-\x7E\x80-\xFF]+"$/.test(etag) ? etag : undefined,
       read,
       stream,
       close: () => controller.abort(),

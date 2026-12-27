@@ -22,6 +22,7 @@ export async function openRemoteSource(
     const range = await openRangeSource(lease.url, signal, onProgress)
     return {
       ...range,
+      ...(lease.versionKey && { versionKey: lease.versionKey }),
       name: lease.name,
       nativeUrl: lease.url,
       internal: true,

@@ -1,5 +1,4 @@
 import type { VideoInfo } from '@marchen/player-loading'
-import { db } from '@renderer/database/db'
 import { openRemoteSource } from '@renderer/services/media/remote-source'
 import { telemetry } from '@renderer/services/telemetry/client'
 import { importRangedVideo } from './ranged-import'
@@ -11,10 +10,10 @@ export async function importRemoteVideo(
   signal = new AbortController().signal,
 ): Promise<VideoInfo> {
   return importRangedVideo({
+    historyKey: recordId,
     signal,
     open: (lifetime, onProgress) => openRemoteSource(url, lifetime, onProgress),
-    async createSource(range, matchHash) {
-      const previous = recordId ? await db.history.get(recordId) : undefined
+    async createSource(range, matchHash, previous) {
       signal.throwIfAborted()
       if (
         recordId &&
@@ -31,7 +30,7 @@ export async function importRemoteVideo(
         size: range.size,
         name: range.name,
         fingerprint: matchHash
-          ? { algorithm: 'md5-prefix-16m' as const, value: matchHash }
+          ? { algorithm: 'md5-prefix-16m' as const, value: matchHash, versionKey: range.versionKey }
           : undefined,
       }
     },

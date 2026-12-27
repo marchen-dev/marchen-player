@@ -1,8 +1,10 @@
 import type { VideoInfo } from '@marchen/player-loading'
 import type { ProviderMediaSource, RemoteMediaSource } from '@marchen/shared/media'
+import type { DB_History } from '@renderer/database/schemas/history'
 import type { openRemoteSource } from '@renderer/services/media/remote-source'
 import { REMOTE_LIMITS } from '@marchen/shared/media/remote'
 import { jotaiStore } from '@renderer/atoms/store'
+import { db } from '@renderer/database/db'
 import { retainRemoteImport } from '@renderer/services/media/remote-handoff'
 import { remoteImportProgressAtom } from '@renderer/services/media/remote-progress'
 import SparkMD5 from 'spark-md5'
@@ -23,19 +25,25 @@ interface RangedImportOptions<S extends RemoteMediaSource | ProviderMediaSource>
     signal: AbortSignal,
     onProgress: (received: number, total: number) => void,
   ) => Promise<RangedResource>
-  /** 读到识别前缀后决定记录身份；可在这里核对旧记录，失败时抛错且不移交租约 */
-  createSource: (range: RangedResource, matchHash: string | undefined) => Promise<S>
+  historyKey?: string
+  /** 失败时抛错且不移交租约。 */
+  createSource: (
+    range: RangedResource,
+    matchHash: string | undefined,
+    previous?: DB_History,
+  ) => Promise<S>
   /** 每个来源类型各自上报结果事件 */
   report: (outcome: RangedImportResult) => void
   signal: AbortSignal
 }
 
 /**
- * 网络来源共用的导入流程：开租约 → 读 16MB 识别前缀算指纹 → 移交租约给加载会话 → 上报。
+ * 网络来源共用的导入流程：开租约 → 复用指纹或读取识别前缀 → 移交租约给加载会话 → 上报。
  * HTTP 直链与媒体源条目只在「怎么开租约」「怎么构造 source」上不同。
  */
 export async function importRangedVideo<S extends RemoteMediaSource | ProviderMediaSource>({
   open,
+  historyKey,
   createSource,
   report,
   signal,
@@ -79,20 +87,33 @@ export async function importRangedVideo<S extends RemoteMediaSource | ProviderMe
         total,
       })
     })
-    let matchHash: string | undefined
-    try {
-      const bytes = await range.read(
-        0,
-        Math.min(range.size, 16 * 1024 * 1024),
-        AbortSignal.any([signal, AbortSignal.timeout(REMOTE_LIMITS.fingerprintTimeout)]),
-      )
-      receivedBytes = bytes.byteLength
-      matchHash = SparkMD5.ArrayBuffer.hash(bytes.buffer as ArrayBuffer)
-      fingerprint = true
-    } catch {
-      signal.throwIfAborted() /* 指纹缺失不阻止首次播放。 */
+    const previous = historyKey ? await db.history.get(historyKey) : undefined
+    signal.throwIfAborted()
+    const old = previous?.source
+    const canReuse = previous?.skipDanmakuMatch || (previous?.animeId && previous.episodeId)
+    let matchHash =
+      canReuse &&
+      (old?.kind === 'remote-url' || old?.kind === 'provider-item') &&
+      old.size === range.size &&
+      range.versionKey &&
+      old.fingerprint?.versionKey === range.versionKey
+        ? old.fingerprint.value
+        : undefined
+    if (!matchHash) {
+      try {
+        const bytes = await range.read(
+          0,
+          Math.min(range.size, 16 * 1024 * 1024),
+          AbortSignal.any([signal, AbortSignal.timeout(REMOTE_LIMITS.fingerprintTimeout)]),
+        )
+        receivedBytes = bytes.byteLength
+        matchHash = SparkMD5.ArrayBuffer.hash(bytes.buffer as ArrayBuffer)
+      } catch {
+        signal.throwIfAborted() /* 指纹缺失不阻止首次播放。 */
+      }
     }
-    const source = await createSource(range, matchHash)
+    fingerprint = Boolean(matchHash)
+    const source = await createSource(range, matchHash, previous)
     signal.throwIfAborted()
     // 导入成功后生命周期转给加载会话；跳过弹幕只取消匹配，不撤销媒体租约。
     retainRemoteImport(source, {

@@ -38,6 +38,48 @@ describe('媒体源条目导入', () => {
     releaseRemoteImport(result.source)
   })
 
+  it.each([{ skipDanmakuMatch: true }, { animeId: 1, episodeId: 2 }])(
+    '版本一致时省去识别读取 %o',
+    async (preference) => {
+      mocks.get.mockResolvedValue(undefined)
+      const firstRange = { ...range(), versionKey: 'stable' }
+      mocks.open.mockResolvedValueOnce(firstRange)
+      const first = await importProviderVideo('src-1', 'item-1')
+      expect(firstRange.read).toHaveBeenCalledOnce()
+      mocks.get.mockResolvedValue({ source: first.source, ...preference })
+      const next = { ...range(), versionKey: 'stable' }
+      mocks.open.mockResolvedValueOnce(next)
+      const again = await importProviderVideo('src-1', 'item-1')
+      expect(next.read).not.toHaveBeenCalled()
+      expect(again.matchHash).toBe(first.matchHash)
+      releaseRemoteImport(first.source)
+      releaseRemoteImport(again.source)
+    },
+  )
+
+  it('未确认匹配、版本缺失、版本变化或大小变化都重新读取', async () => {
+    const source = {
+      kind: 'provider-item',
+      size: 3,
+      fingerprint: { algorithm: 'md5-prefix-16m', value: 'old', versionKey: 'v1' },
+    }
+    for (const [skipDanmakuMatch, versionKey, size] of [
+      [false, 'v1', 3],
+      [true, undefined, 3],
+      [true, 'v2', 3],
+      [true, 'v1', 4],
+    ] as const) {
+      mocks.get.mockResolvedValue({ source, skipDanmakuMatch })
+      mocks.remove.mockClear()
+      const current = { ...range(size), versionKey }
+      mocks.open.mockResolvedValueOnce(current)
+      const result = await importProviderVideo('src-1', 'item-1')
+      expect(current.read).toHaveBeenCalledOnce()
+      expect(mocks.remove).toHaveBeenCalledWith(result.hash)
+      releaseRemoteImport(result.source)
+    }
+  })
+
   it('内容一致时沿用旧记录', async () => {
     mocks.open.mockImplementation(async () => range())
     mocks.get.mockResolvedValue(undefined)

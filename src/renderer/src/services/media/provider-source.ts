@@ -26,6 +26,7 @@ export async function openProviderSource(
     const range = await openRangeSource(lease.value.url, signal, onProgress)
     return {
       ...range,
+      ...(lease.value.versionKey && { versionKey: lease.value.versionKey }),
       name: lease.value.name,
       kind: lease.value.kind,
       nativeUrl: lease.value.url,

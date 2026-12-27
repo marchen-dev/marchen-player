@@ -72,7 +72,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `download_state_changed`：新建、完成、失败、选集变化，含类型、选中文件数、容量及已完成字节。`elapsed_ms` 是自任务创建以来的墙钟时间（含暂停），不是纯传输耗时。
 - `download_action_result`：暂停、继续、重试、删除、播放、打开目录及选集操作的结果；删除只记录是否同时删除文件。
 - `download_progress_stalled`：运行任务连续 60 秒无已完成字节增长，每个停滞阶段只报一次；HTTP 排队、暂停和校验阶段不计入。BT 附带本轮接收量、节点数和校验失败次数，不上传节点地址。
-- `remote_import_result`：远程导入成功、失败或取消，含耗时、是否恢复历史、是否取得指纹及读取字节数，不上传指纹值。
+- `remote_import_result`：远程导入成功、失败或取消，含耗时、是否恢复历史、是否取得指纹及读取字节数，不上传指纹值。已选择直接播放或已匹配剧集时，同一上游地址的强 ETag 和大小一致可复用历史指纹。此时 `fingerprint=true`、`received_bytes=0`，只表示跳过识别片段，不含探测和实际播放流量。
 - `video_import_started.source` 增加 `remote_url` / `download`，影视库远程记录仍标为 `library`。
 - `feature_used` 补充弹幕复制结果、节点详情打开、文件列表展开及下载设置保存；不包含弹幕原文或保存目录。
 
@@ -82,7 +82,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 
 - `media_source_saved`：添加、编辑、重新登录（`action` 为 `add` / `update` / `relogin`）的结果；失败时带 `error_code`。保存前必须测试连接通过，所以失败基本代表连接测试失败。
 - `media_source_browse_failed`：浏览某一层级失败。`auth_failed` 之后来源会被标记为需要重新登录，同一来源后续浏览不再发请求，直到重新登录。
-- `media_source_open_result`（关键事件，走 outbox）：打开条目（provider 租约 + 16MB 识别前缀）的结果，与 `remote_import_result` 同口径：`duration_ms`、`restoring`（命中已有播放记录）、`fingerprint`（是否取得指纹）、`received_bytes`；取消不算失败。来源已被移除时查不到 `provider`，不上报这条事件。
+- `media_source_open_result`（关键事件，走 outbox）：打开条目（provider 租约 + 按需读取最多 16 MiB 识别前缀）的结果，与 `remote_import_result` 同口径：`duration_ms`、`restoring`（命中已有播放记录）、`fingerprint`（是否取得指纹）、`received_bytes`；取消不算失败。来源已被移除时查不到 `provider`，不上报这条事件。
 - `video_import_started.source` 增加 `media_source`（从媒体源页面或媒体源播放列表打开）；从影视库、播放记录续播媒体源条目仍分别标为 `library` / `history`。
 - `video_import_completed.media_kind`：视频的实际来源类型，`local` / `web_file` / `remote_url` / `media_source`，与入口 `source` 正交。按来源对比开播、首帧与卡顿时用它，经 `operation_id` 关联播放事件；该字段上线前的数据没有它。
 - `feature_used(media_source, action, value)`：`open_source`（进入来源，value 为 provider）、`enter`（进入下一层，value 为节点类型）、`switch_view`（value 为 `grid` / `list`）、`refresh`、`remove`（value 为 provider）、`open_from_player`（播放器空态入口）。

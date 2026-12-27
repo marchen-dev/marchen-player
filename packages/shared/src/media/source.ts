@@ -17,11 +17,18 @@ export interface WebDurableMediaSource extends DurableMediaIdentity {
   file: File
 }
 
+interface RemoteFingerprint {
+  algorithm: 'md5-prefix-16m'
+  value: string
+  /** 仅在成功计算指纹时绑定上游资源版本。旧记录下次读取时补充。 */
+  versionKey?: string
+}
+
 /** 记录键与内容指纹分离，地址中的签名只用于访问。 */
 export interface RemoteMediaSource extends DurableMediaIdentity {
   kind: 'remote-url'
   url: string
-  fingerprint?: { algorithm: 'md5-prefix-16m'; value: string }
+  fingerprint?: RemoteFingerprint
 }
 
 /**
@@ -34,7 +41,7 @@ export interface ProviderMediaSource extends DurableMediaIdentity {
   provider: 'webdav' | 'jellyfin' | 'emby'
   /** WebDAV 为相对根地址的解码路径，Jellyfin/Emby 为 ItemId */
   itemRef: string
-  fingerprint?: { algorithm: 'md5-prefix-16m'; value: string }
+  fingerprint?: RemoteFingerprint
 }
 
 /**
