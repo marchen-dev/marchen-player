@@ -192,7 +192,6 @@ export default {
     deleteFailedTitle: '删除失败',
     deleteFailedDescription: '播放记录未能删除，请稍后重试',
     fallbackTitle: '未知视频',
-    completed: '已看完',
     notStarted: '未开始',
   },
   contentChanged: {

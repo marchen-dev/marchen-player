@@ -17,7 +17,6 @@ import { db } from '@renderer/database/db'
 import { describeError } from '@renderer/lib/errors'
 import { CONTENT_LANG, t } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
-import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -491,7 +490,7 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   )
 }
 
-/** 用确定性主键批量查本机播放记录，显示进度和已看完；不读取服务器端的观看状态 */
+/** 用确定性主键批量查本机播放记录，显示进度；不读取服务器端的观看状态 */
 function useWatchStates(sourceId: string, nodes: readonly BrowseNode[]) {
   const keys = useMemo(
     () =>
@@ -511,7 +510,6 @@ function useWatchStates(sourceId: string, nodes: readonly BrowseNode[]) {
           progress: record.progress,
           duration: record.duration,
           ratio: Math.min(1, record.progress / record.duration),
-          done: isCompleted(record.progress, record.duration),
         })
       })
       return states
@@ -557,12 +555,7 @@ export function BrowseGrid({ nodes, watch, onOpen, activeRef }: BrowseItemsProps
               )}
             >
               <NodeImage node={node} />
-              {state?.done && (
-                <span className="bg-background/85 absolute top-2 right-2 rounded-md px-1.5 py-0.5 text-[11px] font-medium">
-                  {t('mediaSources:browser.watched')}
-                </span>
-              )}
-              {state && !state.done && <ProgressBar ratio={state.ratio} overlay />}
+              {state && state.progress > 0 && <ProgressBar ratio={state.ratio} overlay />}
             </div>
             <p className="mt-2 truncate text-sm font-medium" lang={CONTENT_LANG} title={node.title}>
               {node.title}
@@ -663,23 +656,13 @@ export function BrowseList({
               if (id === 'progress')
                 return (
                   <span key={id} className="flex justify-center px-2">
-                    {state?.done ? (
-                      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                        <i
-                          className="icon-[mingcute--check-circle-fill] text-base text-emerald-600 dark:text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        {t('mediaSources:browser.watched')}
-                      </span>
-                    ) : (
-                      started && (
+                    {started && (
                         <span className="text-brand-text flex w-full items-center justify-center gap-2 text-xs tabular-nums">
                           <span className="w-16 max-w-24 flex-1">
                             <ProgressBar ratio={state.ratio} />
                           </span>
                           {Math.round(state.ratio * 100)}%
                         </span>
-                      )
                     )}
                   </span>
                 )

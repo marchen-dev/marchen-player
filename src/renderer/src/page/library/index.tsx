@@ -37,7 +37,7 @@ import {
   firstPlayable,
   lastEpisode,
   mergeLibrarySource,
-  resumePosition,
+  playbackPosition,
 } from './selectors'
 
 interface LibraryInfo {
@@ -147,7 +147,7 @@ function libraryRows(shows: DB_Library[], info: Playback) {
       next,
       source: info.sources.get(item.animeId),
       continuing: !!resume,
-      position: resume?.fileHash ? resumePosition(info.progress.get(resume.fileHash)) : undefined,
+      position: next?.fileHash ? playbackPosition(info.progress.get(next.fileHash)) : undefined,
       thumbnail: resume?.fileHash
         ? info.thumbnails.get(resume.fileHash)
         : last

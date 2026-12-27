@@ -2,7 +2,6 @@ import type { DB_History } from '@renderer/database/schemas/history'
 import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import { t } from '@renderer/lib/i18n'
 import { imageUrl, posterSources } from '@renderer/services/library/artwork'
-import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
 
 /**
  * 播放记录的界面视图模型。
@@ -17,8 +16,6 @@ export interface HistoryRecordView {
   images: string[]
   /** 播放进度比例，0~1 */
   ratio: number
-  /** 进度达到片长 90%，与影视库「已看」阈值一致 */
-  completed: boolean
   /** 是否已匹配到作品与剧集 */
   matched: boolean
   /** 仅 Electron 本地文件有可在文件管理器中定位的路径 */
@@ -58,15 +55,13 @@ export function toHistoryRecordView(record: DB_History, item?: DB_Library): Hist
     title: resolveTitle(record, matched),
     images: [...new Set(candidates.filter((src): src is string => !!src))],
     ratio: duration > 0 ? Math.min(1, progress / duration) : 0,
-    completed: isCompleted(progress, duration),
     matched,
     localPath,
   }
 }
 
-/** 弹窗中的进度文案：看完显示「已看完」，尚无进度显示「未开始」 */
-export function formatHistoryProgress(view: Pick<HistoryRecordView, 'ratio' | 'completed'>) {
-  if (view.completed) return t('player:history.completed')
+/** 弹窗中的进度文案：尚无进度显示「未开始」 */
+export function formatHistoryProgress(view: Pick<HistoryRecordView, 'ratio'>) {
   const percent = Math.round(view.ratio * 100)
   return percent > 0 ? `${percent}%` : t('player:history.notStarted')
 }
@@ -74,7 +69,6 @@ export function formatHistoryProgress(view: Pick<HistoryRecordView, 'ratio' | 'c
 /**
  * 删除播放记录时解除影视库剧集与该文件的关联。
  * 没有剧集引用该文件时返回 null，调用方据此跳过无意义的写入。
- * 只清 fileHash：已看状态属于作品进度，不随文件记录消失。
  */
 export function detachFileFromEpisodes(
   episodes: DB_LibraryEpisode[],

@@ -77,7 +77,6 @@ export default {
     loading: 'Reading…',
     emptyTitle: 'No videos here',
     emptyDescription: 'This folder has no subfolders or supported video files',
-    watched: 'Watched',
     progressLabel: 'Watch progress',
     type: {
       folder: 'Folder',

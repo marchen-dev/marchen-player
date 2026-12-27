@@ -43,7 +43,6 @@ export default {
     label: 'Episode {{episode}} {{title}} · {{status}}',
     missing: 'No file',
     unavailable: 'No playable file',
-    watched: 'Watched',
     watchedPercent: '{{percent}}% watched',
     notStarted: 'Not started',
   },

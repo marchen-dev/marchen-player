@@ -5,14 +5,13 @@ import { formatTime } from '@marchen/player-ui/lib/format-time'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { imageUrl } from '@renderer/services/library/artwork'
-import { isCompleted } from '@renderer/services/player-runtime/history/playback-history-adapter'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlaybackArtwork, PlaybackTrack } from './PlaybackArtwork'
-import { episodeName, preferGallery, resumePosition } from './selectors'
+import { episodeName, playbackPosition, preferGallery } from './selectors'
 
 const PAGE_SIZE = 100
 const onlyPlayableAtom = atomWithStorage('library.onlyPlayable', true, undefined, {
@@ -29,7 +28,6 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
   const { item, next } = entry
   const [reverse, setReverse] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const watched = new Set(item.watchedEpisodeIds)
   const sorted = useMemo(
     () => [...item.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber),
     [item.episodes],
@@ -185,9 +183,8 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
       <div ref={containerRef} className="library-episodes" data-view={gallery ? 'gallery' : 'grid'}>
         {episodes.map((ep) => {
           const rec = ep.fileHash ? info.get(ep.fileHash) : undefined
-          const done = watched.has(ep.episodeId) || (rec && isCompleted(rec.progress, rec.duration))
           const current = ep.episodeId === next?.episodeId
-          const position = resumePosition(rec)
+          const position = playbackPosition(rec)
           const title = episodeName(ep.title)
           const label = t('episode.label', {
             episode: ep.episodeNumber,
@@ -196,8 +193,6 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
               ? t('episode.unavailable')
               : position
                 ? t('hero.elapsed', { time: formatTime(position.progress) })
-                : done
-                  ? t('episode.watched')
                   : t('episode.notStarted'),
           })
           return (
@@ -207,7 +202,6 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
               title={gallery ? undefined : label}
               aria-label={label}
               disabled={!ep.fileHash}
-              data-done={!!done}
               aria-current={current}
               onClick={() => onPlay(ep)}
             >
@@ -216,7 +210,6 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
                   <PlaybackArtwork
                     sources={[imageUrl(ep.stillPath, 'w300'), rec?.thumbnail]}
                     playable={!!ep.fileHash}
-                    watched={done}
                     position={position}
                     onExhausted={() => setFailed((old) => new Set(old).add(ep.episodeId))}
                   />

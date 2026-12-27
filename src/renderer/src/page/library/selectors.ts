@@ -1,5 +1,5 @@
 import type { DB_Library } from '@renderer/database/schemas/library'
-import { isCompleted as episodeFinished } from '@renderer/services/player-runtime/history/playback-history-adapter'
+import { resumeTime } from '@renderer/services/history/progress'
 
 export type LibrarySort = 'added' | 'recent' | 'name'
 export interface EpisodeProgress {
@@ -30,24 +30,22 @@ export function lastEpisode(item: DB_Library) {
   return item.episodes.find((ep) => ep.episodeId === item.lastWatchedEpisodeId)
 }
 
-// 重看进度优先于旧的已看标记。播完只能接着连续的下一话，不跳过缺失的文件。
+// 90% 只用于推荐连续下一集，手动打开剧集始终按实际时间续播。
+function nearEnd(pos?: EpisodeProgress) {
+  return pos && pos.duration > 0 && pos.progress / pos.duration >= 0.9
+}
+
 export function continueEpisode(item: DB_Library, progress: Map<string, EpisodeProgress>) {
   const last = lastEpisode(item)
   if (!last?.fileHash) return
   const pos = progress.get(last.fileHash)
-  if (resumePosition(pos)) return last
-  if (
-    !item.watchedEpisodeIds.includes(last.episodeId) &&
-    !(pos && episodeFinished(pos.progress, pos.duration))
-  )
-    return
-  const next = item.episodes.find((ep) => ep.episodeNumber === last.episodeNumber + 1)
-  if (!next?.fileHash) return
-  const nextPos = progress.get(next.fileHash)
-  if (nextPos && episodeFinished(nextPos.progress, nextPos.duration)) return
-  if (!item.watchedEpisodeIds.includes(next.episodeId) || resumePosition(nextPos)) return next
-  return undefined
+  if (nearEnd(pos)) {
+    const next = item.episodes.find((ep) => ep.episodeNumber === last.episodeNumber + 1)
+    if (next?.fileHash && !nearEnd(progress.get(next.fileHash))) return next
+  }
+  return resumeTime(pos) > 0 ? last : undefined
 }
+
 export function firstPlayable(item: DB_Library) {
   return item.episodes
     .filter((ep) => ep.fileHash)
@@ -82,13 +80,9 @@ export interface LibraryEntry {
   thumbnail?: string
   continuing?: boolean
 }
-export function resumePosition(position?: EpisodeProgress) {
-  return position &&
-    position.duration > 0 &&
-    position.progress > 0 &&
-    !episodeFinished(position.progress, position.duration)
-    ? position
-    : undefined
+export function playbackPosition(position?: EpisodeProgress) {
+  if (!position || !(position.duration > 0 && position.progress > 0)) return
+  return position.progress > position.duration ? { ...position, progress: position.duration } : position
 }
 export function episodeName(title: string) {
   return title.trim().replace(/^(?:第\s*\d+\s*[话話集]|(?:ep(?:isode)?\s*)?\d+)$/i, '')

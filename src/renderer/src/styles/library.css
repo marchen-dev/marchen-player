@@ -962,10 +962,6 @@
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-[data-view='grid'] .library-ep[data-done='true']:not([aria-current='true']):not(:hover) {
-  color: var(--library-muted);
-  font-weight: 400;
-}
 [data-view='grid'] .library-ep .library-track {
   position: absolute;
   left: 8px;

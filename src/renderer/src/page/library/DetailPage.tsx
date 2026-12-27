@@ -98,11 +98,11 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
   )
   const label = !next
     ? t('episode.unavailable')
-    : entry.continuing
+    : entry.continuing || (position && position.progress < position.duration)
       ? item.totalEpisodes > 1
         ? t('cta.continueEpisode', { episode: next.episodeNumber })
         : t('cta.continue')
-      : item.watchedEpisodeIds.includes(next.episodeId)
+      : position && position.progress >= position.duration
         ? t('cta.replay')
         : t('cta.start')
   return (
@@ -172,7 +172,7 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
           <div className="library-actions">
             <PlaybackButton
               label={label}
-              position={position}
+              position={position && position.progress < position.duration ? position : undefined}
               disabled={!next}
               onPlay={() => next && onPlay(next, 'detail')}
             />

@@ -26,7 +26,6 @@ describe('播放记录视图模型', () => {
       title: '某番 第3话 标题',
       images: ['data:thumb', 'https://cover'],
       ratio: 0.42,
-      completed: false,
       matched: true,
       localPath: '/video/ep03.mkv',
     })
@@ -74,16 +73,14 @@ describe('播放记录视图模型', () => {
     expect(toHistoryRecordView(history()).images).toEqual([])
   })
 
-  it('进度达到片长 90% 视为已看完', () => {
-    expect(toHistoryRecordView(history({ progress: 899 })).completed).toBe(false)
-    expect(toHistoryRecordView(history({ progress: 900 })).completed).toBe(true)
+  it('片尾仍保留真实进度', () => {
+    expect(toHistoryRecordView(history({ progress: 900 })).ratio).toBe(0.9)
   })
 
   it('时长缺失或数值异常时进度为 0，不产生 NaN', () => {
     const view = toHistoryRecordView(history({ progress: Number.NaN, duration: 0 }))
 
     expect(view.ratio).toBe(0)
-    expect(view.completed).toBe(false)
   })
 
   it('进度超过时长时比例封顶为 1', () => {
@@ -104,10 +101,11 @@ describe('播放记录视图模型', () => {
 })
 
 describe('播放记录进度文案', () => {
-  it('按看完、有进度、未开始三种情况给出文案', () => {
-    expect(formatHistoryProgress({ ratio: 0.95, completed: true })).toBe('已看完')
-    expect(formatHistoryProgress({ ratio: 0.42, completed: false })).toBe('42%')
-    expect(formatHistoryProgress({ ratio: 0, completed: false })).toBe('未开始')
+  it('播放到片尾也显示百分比', () => {
+    expect(formatHistoryProgress({ ratio: 0.95 })).toBe('95%')
+    expect(formatHistoryProgress({ ratio: 1 })).toBe('100%')
+    expect(formatHistoryProgress({ ratio: 0.42 })).toBe('42%')
+    expect(formatHistoryProgress({ ratio: 0 })).toBe('未开始')
   })
 })
 

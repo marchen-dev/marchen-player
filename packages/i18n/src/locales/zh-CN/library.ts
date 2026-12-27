@@ -43,7 +43,6 @@ export default {
     label: '第 {{episode}} 话 {{title}} · {{status}}',
     missing: '无资源',
     unavailable: '暂无可播放文件',
-    watched: '已看完',
     watchedPercent: '已观看 {{percent}}%',
     notStarted: '未开始',
   },

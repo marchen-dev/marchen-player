@@ -4,8 +4,8 @@ import {
   episodeName,
   filterLibrary,
   firstPlayable,
+  playbackPosition,
   preferGallery,
-  resumePosition,
   summaryLine,
 } from '@renderer/page/library/selectors'
 import { dominantHue } from '@renderer/services/library/artwork'
@@ -27,7 +27,6 @@ function show(changes: Partial<DB_Library> = {}): DB_Library {
     isOnAir: false,
     addedAt: '2026-01-01',
     lastWatchedAt: '',
-    watchedEpisodeIds: [],
     episodes: Array.from({ length: 26 }, (_, i) => ({
       episodeNumber: i + 1,
       episodeId: i + 1,
@@ -40,17 +39,16 @@ function show(changes: Partial<DB_Library> = {}): DB_Library {
 }
 describe('影视库', () => {
   it('重看时优先当前进度，播完只允许连续的下一集', () => {
-    const item = show({ lastWatchedEpisodeId: 1, watchedEpisodeIds: [1] })
+    const item = show({ lastWatchedEpisodeId: 1 })
     const progress = new Map([['file-0', { progress: 89, duration: 100 }]])
     expect(continueEpisode(item, progress)?.episodeNumber).toBe(1)
     progress.get('file-0')!.progress = 90
     expect(continueEpisode(item, progress)?.episodeNumber).toBe(2)
-    expect(
-      continueEpisode(show({ lastWatchedEpisodeId: 2, watchedEpisodeIds: [2] }), progress),
-    ).toBeUndefined()
-    expect(
-      continueEpisode(show({ lastWatchedEpisodeId: 1, watchedEpisodeIds: [1, 2] }), progress),
-    ).toBeUndefined()
+    progress.set('file-1', { progress: 95, duration: 100 })
+    expect(continueEpisode(show({ lastWatchedEpisodeId: 2 }), progress)?.episodeNumber).toBe(2)
+    expect(continueEpisode(item, progress)?.episodeNumber).toBe(1)
+    progress.get('file-0')!.progress = 100
+    expect(continueEpisode(item, progress)).toBeUndefined()
     expect(firstPlayable(show({ episodes: [] }))).toBeUndefined()
     expect(continueEpisode(show(), progress)).toBeUndefined()
     expect(
@@ -66,11 +64,12 @@ describe('影视库', () => {
     expect(filterLibrary(items, 'Series 1', 'name', 'en')).toHaveLength(11)
     expect(items[0].title).toBe('Series 62')
   })
-  it('只展示未完成且有时长的续播进度', () => {
-    expect(resumePosition({ progress: 0, duration: 100 })).toBeUndefined()
-    expect(resumePosition({ progress: 10, duration: 0 })).toBeUndefined()
-    expect(resumePosition({ progress: 90, duration: 100 })).toBeUndefined()
-    expect(resumePosition({ progress: 89, duration: 100 })?.progress).toBe(89)
+  it('展示有时长的实际进度，包括片尾', () => {
+    expect(playbackPosition({ progress: 0, duration: 100 })).toBeUndefined()
+    expect(playbackPosition({ progress: 10, duration: 0 })).toBeUndefined()
+    expect(playbackPosition({ progress: 90, duration: 100 })?.progress).toBe(90)
+    expect(playbackPosition({ progress: 100, duration: 100 })?.progress).toBe(100)
+    expect(playbackPosition({ progress: 89, duration: 100 })?.progress).toBe(89)
   })
   it('仅可播放按当前分段有无图片决定卡片布局，全部仍要求七成覆盖率', () => {
     expect(preferGallery(2, 1, true)).toBe(true)

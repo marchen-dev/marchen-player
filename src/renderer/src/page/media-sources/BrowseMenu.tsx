@@ -19,7 +19,6 @@ export interface WatchState {
   progress: number
   duration: number
   ratio: number
-  done: boolean
 }
 
 interface BrowseMenuProps {
@@ -44,7 +43,7 @@ export function BrowseMenu({
   const [target, setTarget] = useState<BrowseNode | null>(null)
   const [details, setDetails] = useState<BrowseVideoNode | null>(null)
   const state = target && watch.get(target.ref)
-  const resume = state && !state.done && state.progress > 0 ? formatDuration(state.progress) : null
+  const resume = state && state.progress < state.duration && state.progress > 0 ? formatDuration(state.progress) : null
 
   const copyName = async (name: string) => {
     try {

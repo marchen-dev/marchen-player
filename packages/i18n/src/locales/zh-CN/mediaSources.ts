@@ -75,7 +75,6 @@ export default {
     loading: '正在读取…',
     emptyTitle: '这里没有视频',
     emptyDescription: '当前目录中没有文件夹或支持的视频文件',
-    watched: '已看完',
     progressLabel: '观看进度',
     /** 条目类型的角标 */
     type: {

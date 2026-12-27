@@ -181,7 +181,6 @@ export default {
     deleteFailedTitle: "Couldn't delete",
     deleteFailedDescription: "The playback record couldn't be deleted. Please try again later",
     fallbackTitle: 'Unknown video',
-    completed: 'Watched',
     notStarted: 'Not started',
   },
   contentChanged: {

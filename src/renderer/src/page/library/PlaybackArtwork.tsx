@@ -6,17 +6,12 @@ interface Props {
   sources: (string | undefined)[]
   position?: EpisodeProgress
   playable: boolean
-  watched?: boolean
   onExhausted?: () => void
 }
 
-export function PlaybackArtwork({ sources, position, playable, watched, onExhausted }: Props) {
+export function PlaybackArtwork({ sources, position, playable, onExhausted }: Props) {
   const { t } = useTranslation('library')
-  const badge = !playable
-    ? t('episode.missing')
-    : watched && !position
-      ? t('episode.watched')
-      : null
+  const badge = playable ? null : t('episode.missing')
   return (
     <span className="library-art library-playback-art">
       <i className="icon-[mingcute--movie-line]" aria-hidden="true" />
