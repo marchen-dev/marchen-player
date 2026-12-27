@@ -1,6 +1,6 @@
 import type { PromoOutcome, PromoTrigger } from '@renderer/services/sample/promo-policy'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
-import { matchToastOpenAtom, samplePromoOpenAtom } from '@renderer/atoms/player-toast'
+import { promoBlockedAtom, samplePromoOpenAtom } from '@renderer/atoms/player-toast'
 import { jotaiStore } from '@renderer/atoms/store'
 import {
   Toast,
@@ -53,15 +53,15 @@ interface SampleSessionProps {
  *
  * - 累计实际观看时长（只计 playing 状态），上报 1 / 5 / 10 分钟与播完的里程碑
  * - 播放失败时上报一次，并补发 HEAD 取得 HTTP 状态码，区分 CDN 回源失败与解码问题
- * - 按 promo-policy 的规则在右下角提示下载桌面客户端；全屏或匹配提示还在时先等着
+ * - 按 promo-policy 的规则在右下角提示下载桌面客户端；全屏或操作提示还在时先等着
  */
 export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
   const runtime = usePlayerRuntime()
   const view = usePlaybackViewModel()
   const engine = useAtomValue(playerEngineStateAtom)
-  const matchToastOpen = useAtomValue(matchToastOpenAtom)
-  const matchToastOpenRef = useRef(matchToastOpen)
-  matchToastOpenRef.current = matchToastOpen
+  const promoBlocked = useAtomValue(promoBlockedAtom)
+  const promoBlockedRef = useRef(promoBlocked)
+  promoBlockedRef.current = promoBlocked
   const [promo, setPromo] = useState<number | null>(null)
   const promoOpenRef = useRef(false)
   promoOpenRef.current = Boolean(promo)
@@ -70,7 +70,7 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
     jotaiStore.set(samplePromoOpenAtom, promo !== null)
   }, [promo])
   useEffect(() => () => jotaiStore.set(samplePromoOpenAtom, false), [])
-  const startedAt = useRef(performance.now())
+  const [startedAt] = useState(() => performance.now())
   const failedRef = useRef(false)
 
   // 观看时长、里程碑与提示时机
@@ -117,11 +117,11 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
       }
 
       pausedSince = status === 'paused' ? (pausedSince ?? now) : undefined
-      // 提示已在显示、匹配提示还在、或处于全屏时先不出现，条件满足后下一次检查再补出
+      // 提示已在显示、操作提示还在、或处于全屏时先不出现，条件满足后下一次检查再补出
       if (
         sampleHost ||
         promoOpenRef.current ||
-        matchToastOpenRef.current ||
+        promoBlockedRef.current ||
         document.fullscreenElement
       )
         return
@@ -140,7 +140,7 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
   useEffect(() => {
     if (failedRef.current || (!playbackError && !engineError)) return
     failedRef.current = true
-    const elapsed = Math.round(performance.now() - startedAt.current)
+    const elapsed = Math.round(performance.now() - startedAt)
     void probeStatus(url).then((status) =>
       telemetry.capture('sample_load_failed', {
         sample_id: sampleId,
@@ -151,7 +151,7 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
         elapsed_ms: elapsed,
       }),
     )
-  }, [playbackError, engineError, url, sampleId, hash])
+  }, [playbackError, engineError, url, sampleId, hash, startedAt])
 
   const close = (outcome: PromoOutcome) => {
     setPromoState(applyPromoOutcome(getPromoState(), outcome))
@@ -159,6 +159,7 @@ export const SampleSession = ({ sampleId, hash, url }: SampleSessionProps) => {
     setPromo(null)
   }
 
+  if (promoBlocked) return null
   return <SamplePromoToast promo={promo} onClose={close} />
 }
 

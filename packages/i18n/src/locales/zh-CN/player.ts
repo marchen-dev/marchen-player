@@ -82,49 +82,38 @@ export default {
       },
     },
   },
-  /** 弹幕匹配与加载完成后，播放器右下角的提示 */
+  /** 播放器内导入字幕、弹幕的单次汇总提示 */
+  importSummary: {
+    danmaku_other: '已导入 {{count}} 个文件，共 {{total}} 条弹幕',
+    subtitles_other: '已加载 {{count}} 个字幕文件',
+    mixed: '已导入 {{subtitles}} 个字幕文件和 {{files}} 个弹幕文件',
+    skipped: '已导入 {{total}} 条弹幕，跳过 {{skipped}} 条',
+    mixedSkipped: '已导入 {{subtitles}} 个字幕文件和 {{files}} 个弹幕文件，跳过 {{skipped}} 条弹幕',
+    failed: '已导入 {{imported}} 个文件，{{failed}} 个失败',
+    incomplete: '已导入 {{imported}} 个文件，{{failed}} 个失败，跳过 {{skipped}} 条弹幕',
+  },
   matchToast: {
     title: {
-      unmatched: '未精确匹配',
+      unmatched: '未匹配到弹幕',
       matchFailed: '弹幕匹配失败',
       updateFailed: '弹幕更新失败',
-      loadFailed: '已匹配，弹幕加载失败',
-      automatic: '已自动匹配弹幕',
-      updated: '已更新弹幕匹配',
-      sample: '示例视频',
+      loadFailed: '弹幕加载失败',
     },
     hint: {
-      unmatched: '点此手动匹配',
-      playable: '视频可正常播放',
-      /** total 是已经按界面语言加好千分位的数量 */
-      loaded: '已加载 {{total}} 条弹幕',
       sample: '拖入你自己的视频，会自动匹配弹幕',
     },
     action: {
       unmatched: '手动匹配',
-      matchFailed: '重试匹配',
-      failed: '重试弹幕',
+      matchFailed: '重试',
+      failed: '重试',
       view: '查看',
     },
-    actionAlt: {
-      unmatched: '手动选择匹配的剧集',
-      matchFailed: '重试匹配',
-      failed: '重试弹幕加载',
-      view: '在弹幕设置中查看完整匹配信息',
-    },
-    /**
-     * 界面语言不是中文、用户还没对弹幕翻译做过选择时，加载完成的提示里问一次。
-     * language 是目标语言自己的写法（如 English）
-     */
     translate: {
       question: '要把弹幕翻译成 {{language}} 吗？',
       accept: '翻译',
-      acceptAlt: '把弹幕翻译成 {{language}}',
       decline: '不用',
-      declineAlt: '不翻译弹幕',
     },
-    close: '关闭匹配提示',
-    viewportLabel: '弹幕匹配提示',
+    close: '关闭提示',
   },
   remoteDialog: {
     titleNew: '通过 URL 播放',
@@ -168,8 +157,6 @@ export default {
     purpose: '选择作品或导入弹幕',
     title: '选择弹幕',
     searchPlaceholder: '输入作品名称搜索',
-    selectedTitle: '已选择弹幕库',
-    selectedDescription: '已选择 {{anime}} {{episode}}',
   },
   /** 从播放记录或影视库继续播放 */
   resume: {

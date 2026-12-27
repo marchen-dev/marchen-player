@@ -49,7 +49,7 @@ describe('链接导入选集与最终身份', () => {
       1,
       expect.any(AbortSignal),
     )
-    expect(controller.getSnapshot().status).toBe('success')
+    expect(controller.getSnapshot()).toMatchObject({ status: 'success', total: 1, skipped: 0 })
     controller.dispose()
   })
   it('整季等待选择，不默认保存；选集后保存最终 CID 身份', async () => {

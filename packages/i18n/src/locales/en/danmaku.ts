@@ -59,7 +59,6 @@ export default {
     import: 'Import danmaku file',
     importing: 'Importing…',
     imported: '{{total}} danmaku imported',
-    importedSkipped: '{{total}} danmaku imported, {{skipped}} invalid or unsupported ones skipped',
     failed: "Couldn't import the danmaku. Please try again",
   },
   link: {

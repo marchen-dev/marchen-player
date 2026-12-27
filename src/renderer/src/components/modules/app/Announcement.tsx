@@ -57,6 +57,7 @@ const AnnouncementHost = ({ surface }: { surface: Surface }) => {
     if (visible && notice) reportAnnouncementShown(notice, surface)
   }, [visible, notice, surface])
 
+  if (busy) return null
   return (
     <AnimatePresence>
       {visible && localized && notice && (

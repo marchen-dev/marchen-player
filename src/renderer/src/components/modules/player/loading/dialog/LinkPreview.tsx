@@ -22,7 +22,7 @@ export function LinkPreview({ link }: { link: ReturnType<typeof useLinkPreview> 
         <span className="block">{t('matchDialog.paste')}</span>
         <Input
           value={url}
-          placeholder="https://www.bilibili.com/video/BV1qoJd6gESh"
+          placeholder="https://www.bilibili.com/XXX"
           onChange={(e) => change(e.target.value)}
         />
       </label>

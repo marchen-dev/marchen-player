@@ -25,7 +25,6 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useAtomValue } from 'jotai'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlayerControls } from './controls'
-import { MatchResultToast } from './loading/MatchResultToast'
 import { PlayerFileDrop } from './PlayerFileDrop'
 import { SampleSession } from './sample/SampleSession'
 import {
@@ -39,6 +38,7 @@ import {
 } from './shell'
 import { usePlaybackWindowRatio } from './shell/usePlaybackWindowRatio'
 import { useSurfaceClickGestures } from './shell/useSurfaceClickGestures'
+import { PlayerToastHost } from './toast/PlayerToastHost'
 import { usePictureInPicture } from './usePictureInPicture'
 
 /** 双内核共用宿主，控制器、字幕与弹幕跨内核切换保持挂载。 */
@@ -109,7 +109,7 @@ export const NativePlayer = ({ dropRef }: { dropRef?: Ref<PlayerDropHandler> }) 
   const shell = (
     <PlayerShell rootRef={rootRef} title={title}>
       <PlayerPortalRoot>
-        <MatchResultToast />
+        {preparedVideo && !engine?.error && <PlayerToastHost key={preparedVideo.hash} />}
         {!sampleHost && <PlayerAnnouncementHost />}
         {!sessionReady && <PlayerWindowChrome onClose={() => getPlayerLoadingService().cancel()} />}
         <VideoSurface videoRef={setVideo} rotation={rotation} />

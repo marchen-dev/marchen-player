@@ -1,9 +1,10 @@
 import type { MatchedVideoType } from '@renderer/atoms/player'
 import type { MatchResponseV2 } from '@renderer/request/models/match'
+import { playerToast } from '@renderer/atoms/player-toast'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@renderer/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
-import { useToast } from '@renderer/components/ui/toast'
+import { importNotice } from '@renderer/features/player/toast/import-notice'
 import { describeError } from '@renderer/lib/errors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { isWeb } from '@renderer/lib/utils'
@@ -34,7 +35,6 @@ export function MatchAnimeDialog({
   container,
 }: MatchAnimeDialogProps) {
   const { t } = useTranslation(['player', 'common', 'danmaku'])
-  const { toast } = useToast()
   const [tab, setTab] = useState('search')
   const [open, setOpen] = useState(true)
   const search = useMatchSearch(matchData)
@@ -77,13 +77,6 @@ export function MatchAnimeDialog({
       const match = search.selected
       if (!match || !close()) return
       onSelected(match)
-      toast({
-        title: t('matchDialog.selectedTitle'),
-        description: t('matchDialog.selectedDescription', {
-          anime: match.animeTitle,
-          episode: match.episodeTitle,
-        }),
-      })
       return
     }
     const abort = new AbortController()
@@ -98,7 +91,8 @@ export function MatchAnimeDialog({
           setFailure(result.message)
           return
         }
-        toast({ title: result.message })
+        const notice = importNotice([result])
+        if (notice) playerToast.push(notice)
       } else if (tab === 'link' && link.chosen) {
         const controller = createLinkImportController()
         const unsubscribe = controller.subscribe(() =>
@@ -113,7 +107,10 @@ export function MatchAnimeDialog({
             setFailure(result.message || t('danmaku:link.status.failed'))
             return
           }
-          toast({ title: result.message })
+          const notice = importNotice([
+            { imported: true, total: result.total ?? 0, skipped: result.skipped ?? 0 },
+          ])
+          if (notice) playerToast.push(notice)
         } finally {
           abort.signal.removeEventListener('abort', controller.cancel)
           unsubscribe()

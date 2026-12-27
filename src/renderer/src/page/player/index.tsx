@@ -185,10 +185,14 @@ export default function VideoPlayer() {
           const drop = classifyPlayerDrop(files)
           if (drop.kind === 'video') return importFile(selectFileBatch(drop.videos)[0], 'drop')
           if (preparedVideo && dropRef.current) return dropRef.current(drop)
+          if (preparedVideo) return
           if (drop.kind === 'unsupported') {
-            return toast({ title: t('home.invalidFormatTitle'), description: t('home.dropSupport') })
+            return toast({
+              title: t('home.invalidFormatTitle'),
+              description: t('home.dropSupport'),
+            })
           }
-          toast({ title: preparedVideo ? t('home.dropBusy') : t('home.dropVideoFirst') })
+          toast({ title: t('home.dropVideoFirst') })
         }}
         className="size-full"
       >

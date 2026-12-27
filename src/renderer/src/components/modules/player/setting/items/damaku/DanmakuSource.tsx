@@ -1,12 +1,12 @@
 import type { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import type { FC, PropsWithChildren } from 'react'
 import { hidePlayerSettingsPanel, videoAtom } from '@renderer/atoms/player'
+import { playerToast } from '@renderer/atoms/player-toast'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import { Checkbox } from '@renderer/components/ui/checkbox'
 import { Label } from '@renderer/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
-import { useToast } from '@renderer/components/ui/toast'
 import {
   Tooltip,
   TooltipContent,
@@ -62,7 +62,6 @@ export const DanmakuSource = memo(() => {
 })
 
 const SourceList = memo(() => {
-  const { toast } = useToast()
   const { t } = useTranslation('danmaku')
   const portalContainer = usePlayerPortalContainer()
   const { danmaku } = useDanmakuSourceConfig()
@@ -80,7 +79,12 @@ const SourceList = memo(() => {
       try {
         await service.setDanmakuSourceSelected(source, checked, params.session)
       } catch (error) {
-        toast({ title: describeError(error, t('source.saveFailed')) })
+        if (service.sessionId === params.session)
+          playerToast.push({
+            key: 'source-save',
+            kind: 'error',
+            message: describeError(error, t('source.saveFailed')),
+          })
         return
       }
       const state = service.currentState

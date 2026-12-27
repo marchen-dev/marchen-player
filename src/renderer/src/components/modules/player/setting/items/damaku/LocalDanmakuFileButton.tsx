@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
+import { playerToast } from '@renderer/atoms/player-toast'
 import { Button } from '@renderer/components/ui/button'
-import { useToast } from '@renderer/components/ui/toast'
+import { importNotice } from '@renderer/features/player/toast/import-notice'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDanmakuFile } from '../../../add-danmaku-file'
@@ -23,7 +24,6 @@ export function LocalDanmakuFileButton({
   const pendingRef = useRef<AbortController | null>(null)
   const mountedRef = useRef(false)
   const [pending, setPending] = useState(false)
-  const { toast } = useToast()
   const { t } = useTranslation('danmaku')
   useEffect(() => {
     mountedRef.current = true
@@ -48,7 +48,11 @@ export function LocalDanmakuFileButton({
     try {
       const result = await addDanmakuFile(file, controller.signal)
       if (!result) return
-      toast({ title: result.message })
+      if (controller.signal.aborted) return
+      if (!result.imported || result.skipped) {
+        const notice = importNotice([result])
+        if (notice) playerToast.push(notice)
+      }
       if (result.imported) onImported?.()
     } finally {
       pendingRef.current = null

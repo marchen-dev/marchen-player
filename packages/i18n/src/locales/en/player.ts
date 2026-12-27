@@ -75,20 +75,26 @@ export default {
       },
     },
   },
+  importSummary: {
+    danmaku_one: 'Imported {{total}} danmaku from {{count}} file',
+    danmaku_other: 'Imported {{total}} danmaku from {{count}} files',
+    subtitles_one: 'Loaded {{count}} subtitle file',
+    subtitles_other: 'Loaded {{count}} subtitle files',
+    mixed: 'Files imported · Subtitles {{subtitles}} · Danmaku {{files}}',
+    skipped: 'Imported {{total}} danmaku, skipped {{skipped}}',
+    mixedSkipped:
+      'Files imported · Subtitles {{subtitles}} · Danmaku {{files}} · Skipped {{skipped}} comments',
+    failed: 'Files imported {{imported}} · Failed {{failed}}',
+    incomplete: 'Files imported {{imported}} · Failed {{failed}} · Skipped {{skipped}} comments',
+  },
   matchToast: {
     title: {
       unmatched: 'No exact match',
       matchFailed: 'Danmaku match failed',
       updateFailed: "Couldn't update danmaku",
-      loadFailed: "Matched, but danmaku couldn't be loaded",
-      automatic: 'Danmaku matched automatically',
-      updated: 'Danmaku match updated',
-      sample: 'Sample video',
+      loadFailed: "Couldn't load danmaku",
     },
     hint: {
-      unmatched: 'Click to match manually',
-      playable: 'The video still plays normally',
-      loaded: '{{total}} danmaku loaded',
       sample: 'Drop in your own video to match danmaku automatically',
     },
     action: {
@@ -97,21 +103,12 @@ export default {
       failed: 'Retry',
       view: 'View',
     },
-    actionAlt: {
-      unmatched: 'Choose the matching episode manually',
-      matchFailed: 'Retry match',
-      failed: 'Retry loading danmaku',
-      view: 'See the full match information in danmaku settings',
-    },
     translate: {
       question: 'Translate danmaku into {{language}}?',
       accept: 'Translate',
-      acceptAlt: 'Translate danmaku into {{language}}',
       decline: 'No thanks',
-      declineAlt: "Don't translate danmaku",
     },
-    close: 'Close match notification',
-    viewportLabel: 'Danmaku match notifications',
+    close: 'Close notification',
   },
   remoteDialog: {
     titleNew: 'Play from URL',
@@ -158,8 +155,6 @@ export default {
     partCount_one: '{{count}} part',
     title: 'Choose danmaku',
     searchPlaceholder: 'Search by title',
-    selectedTitle: 'Danmaku selected',
-    selectedDescription: 'Selected {{anime}} {{episode}}',
   },
   resume: {
     failedTitle: "Couldn't resume playback",

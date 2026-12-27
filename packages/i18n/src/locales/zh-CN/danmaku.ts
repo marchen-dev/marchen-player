@@ -69,7 +69,6 @@ export default {
     import: '导入弹幕文件',
     importing: '正在导入…',
     imported: '已导入 {{total}} 条弹幕',
-    importedSkipped: '已导入 {{total}} 条弹幕，跳过 {{skipped}} 条无效或不支持的弹幕',
     failed: '导入弹幕失败，请重试',
   },
   /** 从视频页面链接（B 站、优酷等）添加弹幕，仅桌面端 */

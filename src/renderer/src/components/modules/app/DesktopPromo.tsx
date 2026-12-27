@@ -1,4 +1,4 @@
-import { desktopPromoOpenAtom } from '@renderer/atoms/player-toast'
+import { desktopPromoOpenAtom, promoBlockedAtom } from '@renderer/atoms/player-toast'
 import { jotaiStore } from '@renderer/atoms/store'
 import { Button } from '@renderer/components/ui/button'
 import { DESKTOP_DOWNLOAD_URL } from '@renderer/constants'
@@ -6,6 +6,7 @@ import { getStorageNS } from '@renderer/lib/ns'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { AnimatePresence, m } from 'framer-motion'
+import { useAtomValue } from 'jotai'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -48,20 +49,21 @@ const markSeen = () => {
  */
 export const DesktopPromo = () => {
   const idle = usePlayerLoadingSelector((state) => state.step === 'idle')
+  const blocked = useAtomValue(promoBlockedAtom)
   const [open, setOpen] = useState(false)
   const { t } = useTranslation(['app', 'common'])
 
   useEffect(() => {
-    if (open || !idle || hasSeen()) return
+    if (blocked || open || !idle || hasSeen()) return
     const timer = window.setTimeout(() => {
       setOpen(true)
       captureFeatureUsed('desktop_promo', 'shown')
     }, SHOW_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [idle, open])
+  }, [idle, open, blocked])
 
   // 对外公布卡片是否在显示：远程通知与它共用右下角，先让位
-  const visible = open && idle
+  const visible = open && idle && !blocked
   useEffect(() => {
     jotaiStore.set(desktopPromoOpenAtom, visible)
   }, [visible])
@@ -73,6 +75,7 @@ export const DesktopPromo = () => {
     captureFeatureUsed('desktop_promo', action)
   }
 
+  if (blocked) return null
   return (
     <AnimatePresence>
       {open && idle && (

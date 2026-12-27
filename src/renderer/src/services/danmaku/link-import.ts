@@ -23,6 +23,8 @@ export interface ImportSnapshot {
   url: string
   offset: number
   message: string
+  total?: number
+  skipped?: number
   progress?: LinkProgress
   source?: string
   selection?: LinkSelection
@@ -111,6 +113,8 @@ export class LinkImportController {
     this.active = task
     this.publish({
       status: 'loading',
+      total: 0,
+      skipped: 0,
       url,
       offset,
       message: t('danmaku:link.status.identifying'),
@@ -184,6 +188,8 @@ export class LinkImportController {
       if (!current()) return
       this.publish({
         status: 'success',
+        total: result.content.count,
+        skipped: result.skipped ?? 0,
         source,
         message:
           (result.skipped

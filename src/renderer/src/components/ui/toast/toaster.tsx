@@ -1,7 +1,10 @@
 'use client'
 
+import { globalToastOpenAtom, playerToastBusyAtom } from '@renderer/atoms/player-toast'
 import { cn } from '@renderer/lib/utils'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { useLayoutEffect } from 'react'
 
 import {
   Toast,
@@ -16,6 +19,14 @@ import { useToast } from './use-toast'
 export function Toaster() {
   const { toasts } = useToast()
   const isPlaying = usePlayerLoadingSelector((s) => s.step === 'ready' || s.step === 'reloading')
+  const busy = useAtomValue(playerToastBusyAtom)
+  const setOpen = useSetAtom(globalToastOpenAtom)
+  const active = toasts.some((item) => item.open)
+  useLayoutEffect(() => {
+    setOpen(active)
+    return () => setOpen(false)
+  }, [active, setOpen])
+  if (busy) return null
   return (
     <ToastProvider>
       {toasts.map(({ id, title, description, action, ...props }) => (
@@ -26,7 +37,7 @@ export function Toaster() {
             // 播放时普通提示接入播放器毛玻璃材质；错误提示保留醒目的红色
             isPlaying &&
               props.variant !== 'destructive' &&
-              'border-white/15 bg-player-popover player-glass text-white',
+              'bg-player-popover player-glass border-white/15 text-white',
             props.className,
           )}
         >

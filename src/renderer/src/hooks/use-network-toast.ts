@@ -1,8 +1,10 @@
 import { toast } from '@renderer/components/ui/toast/use-toast'
 import { t } from '@renderer/lib/i18n'
 import { isWeb } from '@renderer/lib/utils'
-import { useEffect, useRef } from 'react'
+import { RouteName } from '@renderer/router/name'
 
+import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
 import { useNetworkStatus } from './use-network-status'
 
 /**
@@ -21,13 +23,14 @@ import { useNetworkStatus } from './use-network-status'
  */
 export function useNetworkToast() {
   const online = useNetworkStatus()
+  const inPlayer = useLocation().pathname === RouteName.PLAYER
   // 保存当前 toast 的 dismiss 句柄。null 表示当前没有显示中的离线 toast。
   const dismissRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (isWeb) return
 
-    if (!online) {
+    if (!online && !inPlayer) {
       // 已经在显示则不重复弹（避免 useNetworkStatus 重复触发）
       if (dismissRef.current) return
       const shown = toast({
@@ -41,7 +44,7 @@ export function useNetworkToast() {
       dismissRef.current?.()
       dismissRef.current = null
     }
-  }, [online])
+  }, [online, inPlayer])
 
   // 卸载时清理残留 toast，避免热重载残留
   useEffect(() => {
