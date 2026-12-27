@@ -30,3 +30,20 @@ it.each(['mkv', 'MOV', 'webm', 'm4v', 'm2ts', 'ts', 'ass'])(
     }
   },
 )
+
+it('远程失败保留状态，已经重试过的请求通知 SDK 不再重试', async () => {
+  const { RemoteMediaError } = await import('@marchen/shared/media/remote')
+  const { remoteFailureResponse } = await import('./media-protocol')
+  for (const [code, status] of [
+    ['access', 403],
+    ['access', 503],
+    ['changed', 412],
+    ['range', 416],
+  ] as const) {
+    const response = remoteFailureResponse(
+      new RemoteMediaError(code, 'test', code === 'access' ? status : undefined),
+    )
+    expect(response.status).toBe(status)
+    expect(response.headers.get('X-Marchen-Retry-Exhausted')).toBe('1')
+  }
+})

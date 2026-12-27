@@ -6,7 +6,11 @@ import { extname, resolve, sep } from 'node:path'
 import { UserError } from '@marchen/shared/errors'
 import { isVideoFile } from '@marchen/shared/media'
 import { SOURCE_IMAGE_HOST } from '@marchen/shared/media-sources'
-import { openRemoteRangeSource, REMOTE_LIMITS } from '@marchen/shared/media/remote'
+import {
+  openRemoteRangeSource,
+  REMOTE_LIMITS,
+  RemoteMediaError,
+} from '@marchen/shared/media/remote'
 import { isDownloadedMediaAvailable } from '../services/downloads/availability'
 import { fileRangeResponse } from './file-range-response'
 import { fromFilename } from './mime-utils'
@@ -125,6 +129,24 @@ export function releaseSourceMediaLeases(sourceId?: string) {
       lease.controller.abort()
       leases.delete(id)
     }
+}
+
+// The upstream reader already exhausted its retry budget. Do not multiply it in the SDK.
+export function remoteFailureResponse(error: unknown) {
+  const status =
+    error instanceof RemoteMediaError
+      ? error.code === 'changed'
+        ? 412
+        : error.code === 'range'
+          ? 416
+          : error.code === 'unsupported'
+            ? 415
+            : (error.httpStatus ?? 502)
+      : 502
+  return new Response(null, {
+    status: status >= 400 && status <= 599 ? status : 502,
+    headers: { 'X-Marchen-Retry-Exhausted': '1' },
+  })
 }
 
 async function remoteResponse(source: RemoteRangeSource, id: string, request: Request) {
@@ -300,8 +322,10 @@ export function createApplicationProtocol(
         const origin = request.headers.get('Origin')
         if (origin && !isApplicationUrl(origin)) return new Response(null, { status: 403 })
         const lease = leases.get(url.pathname.slice(1))
-        if (!lease) return new Response(null, { status: 404 })
-        if (request.method === 'OPTIONS') {
+        if (!lease && request.method === 'GET' && request.headers.has('If-Match'))
+          response = new Response(null, { status: 410 })
+        else if (!lease) return new Response(null, { status: 404 })
+        else if (request.method === 'OPTIONS') {
           response = new Response(null, {
             status: 204,
             headers: {
@@ -309,26 +333,30 @@ export function createApplicationProtocol(
               'Access-Control-Allow-Headers': 'Range, If-Match, If-Range',
             },
           })
+        } else if (lease.remote) {
+          try {
+            response = await remoteResponse(
+              await lease.remote,
+              url.pathname.slice(1),
+              new Request(request, {
+                signal: AbortSignal.any([request.signal, lease.controller.signal]),
+              }),
+            )
+          } catch (error) {
+            response = remoteFailureResponse(error)
+          }
         } else
-          response = lease.remote
-            ? await remoteResponse(
-                await lease.remote,
-                url.pathname.slice(1),
-                new Request(request, {
-                  signal: AbortSignal.any([request.signal, lease.controller.signal]),
-                }),
-              )
-            : await fileRangeResponse(
-                lease.path!,
-                new Request(request, {
-                  signal: AbortSignal.any([request.signal, lease.controller.signal]),
-                }),
-                fromFilename(lease.path!) || 'application/octet-stream',
-              )
+          response = await fileRangeResponse(
+            lease.path!,
+            new Request(request, {
+              signal: AbortSignal.any([request.signal, lease.controller.signal]),
+            }),
+            fromFilename(lease.path!) || 'application/octet-stream',
+          )
         if (origin) response.headers.set('Access-Control-Allow-Origin', origin)
         response.headers.set(
           'Access-Control-Expose-Headers',
-          'Content-Length, Content-Range, ETag, Accept-Ranges',
+          'Content-Length, Content-Range, ETag, Accept-Ranges, X-Marchen-Retry-Exhausted',
         )
         response.headers.set('Vary', 'Origin')
         response.headers.set('Cache-Control', 'no-store')

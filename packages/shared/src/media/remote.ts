@@ -3,10 +3,26 @@ export class RemoteMediaError extends Error {
   constructor(
     public readonly code: 'access' | 'range' | 'changed' | 'unsupported',
     message: string,
+    public readonly httpStatus?: number,
   ) {
     super(message)
     this.name = 'RemoteMediaError'
   }
+}
+
+function waitForRetry(attempt: number, signal: AbortSignal) {
+  signal.throwIfAborted()
+  return new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      signal.removeEventListener('abort', abort)
+      resolve()
+    }, 250 * attempt)
+    const abort = () => {
+      clearTimeout(timeout)
+      reject(signal.reason)
+    }
+    signal.addEventListener('abort', abort, { once: true })
+  })
 }
 
 export const REMOTE_LIMITS = {
@@ -116,6 +132,7 @@ export async function openRemoteRangeSource(
     let handedOff = false
     try {
       for (let attempt = 0; ; attempt++) {
+        if (attempt) await waitForRetry(attempt, combined)
         combined.throwIfAborted()
         const requestAbort = new AbortController()
         let timer = setTimeout(() => requestAbort.abort(), REMOTE_LIMITS.timeout)
@@ -129,7 +146,10 @@ export async function openRemoteRangeSource(
             credentials: 'omit',
             referrerPolicy: 'no-referrer',
           })
-          if (response.status >= 500 && attempt < REMOTE_LIMITS.retries) {
+          if (
+            (response.status >= 500 || response.status === 408 || response.status === 429) &&
+            attempt < REMOTE_LIMITS.retries
+          ) {
             await response.body?.cancel()
             continue
           }
@@ -139,7 +159,13 @@ export async function openRemoteRangeSource(
               throw new RemoteMediaError('changed', '视频内容已变化，请重新打开')
             if (response.status === 200)
               throw new RemoteMediaError('range', '该来源不支持按需读取，请使用其他视频直链')
-            throw new RemoteMediaError('access', '视频链接无法访问，请检查地址或更换链接')
+            if (response.status === 416)
+              throw new RemoteMediaError('range', '视频范围信息无效', 416)
+            throw new RemoteMediaError(
+              'access',
+              '视频链接无法访问，请检查地址或更换链接',
+              response.status,
+            )
           }
           const range = response.headers.get('Content-Range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/)
           const total = Number(range?.[3])

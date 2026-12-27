@@ -544,3 +544,20 @@ describe('媒体源租约', () => {
     }
   })
 })
+
+it.each([408, 429, 503])('远程 %i 最多尝试三次，保留最终状态码', async (status) => {
+  const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status }))
+  await expect(
+    openRemoteRangeSource('https://example.com/test.mkv', undefined, fetcher),
+  ).rejects.toMatchObject({ code: 'access', httpStatus: status })
+  expect(fetcher).toHaveBeenCalledTimes(3)
+})
+it('撤销会取消退避等待，后续不再请求', async () => {
+  const controller = new AbortController()
+  const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 503 }))
+  const request = openRemoteRangeSource('https://example.com/test.mkv', controller.signal, fetcher)
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce())
+  controller.abort()
+  await expect(request).rejects.toMatchObject({ name: 'AbortError' })
+  expect(fetcher).toHaveBeenCalledOnce()
+})
