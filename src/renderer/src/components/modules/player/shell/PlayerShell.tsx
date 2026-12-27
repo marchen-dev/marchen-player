@@ -27,39 +27,6 @@ export const PlayerShell = ({ className, title, rootRef, children }: PlayerShell
   )
 }
 
-interface VideoSurfaceProps extends Omit<ComponentPropsWithoutRef<'video'>, 'ref'> {
-  videoRef?: Ref<HTMLVideoElement>
-  rotation?: 0 | 90 | 180 | 270
-}
-
-export const VideoSurface = ({
-  videoRef,
-  rotation = 0,
-  className,
-  style,
-  ...props
-}: VideoSurfaceProps) => {
-  const { t } = useTranslation('player')
-  return (
-    <video
-      ref={videoRef}
-      data-player-video
-      data-rotation={rotation}
-      className={cn('absolute top-1/2 left-1/2 z-0 bg-black object-contain', className)}
-      style={{
-        width: rotation === 90 || rotation === 270 ? '100dvh' : '100dvw',
-        height: rotation === 90 || rotation === 270 ? '100dvw' : '100dvh',
-        transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-        ...style,
-      }}
-      playsInline
-      preload="metadata"
-      aria-label={t('shell.video')}
-      {...props}
-    />
-  )
-}
-
 interface SurfaceProps extends ComponentPropsWithoutRef<'div'> {
   surfaceRef?: Ref<HTMLDivElement>
 }

@@ -1,5 +1,5 @@
-import type { PlaybackMediaRestoreState } from '@marchen/playback-core'
-import type { PlayerRuntime } from './runtime'
+import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
+import type { PlaybackMediaRestoreState } from '@renderer/features/player/session/types'
 
 export interface PlaybackFallbackState {
   media: PlaybackMediaRestoreState

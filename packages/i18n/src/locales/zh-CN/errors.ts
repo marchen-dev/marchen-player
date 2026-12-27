@@ -102,7 +102,7 @@ export default {
     unsupported_format: '字幕文件格式不受支持',
     too_large: '字幕文件过大',
   },
-  /** 播放内核报告的失败，错误码见 packages/playback-core 的 PlaybackError */
+  /** 播放内核报告的失败，错误码见 features/player/session/types.ts 的 PlaybackError */
   playback: {
     empty_audio: '该音轨没有音频数据',
     unverified_audio: '暂时无法确认该音轨有音频数据，请重试',

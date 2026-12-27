@@ -1,4 +1,12 @@
-import type { MediaAudioTrack } from '@marchen/playback-core'
+import type { MediaAudioTrack } from '@renderer/features/player/session/types'
+
+function language(value: string) {
+  try {
+    return Intl.getCanonicalLocales(value)[0] ?? value
+  } catch {
+    return value
+  }
+}
 
 /** 轨道编号只在媒体内有效；恢复时核对描述，找不到则选择明确的默认轨。 */
 export function restoreAudioPreference(
@@ -9,7 +17,7 @@ export function restoreAudioPreference(
   if (saved) {
     const matches = tracks.filter(
       (track) =>
-        track.language === saved.language &&
+        language(track.language) === language(saved.language) &&
         track.codec === saved.codec &&
         track.label === saved.label &&
         track.channels === saved.channels,

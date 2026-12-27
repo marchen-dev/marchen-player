@@ -1,6 +1,6 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
+import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
 import type { PlaylistEntry, PlaylistPort } from '../platform'
-import type { PlayerRuntime } from '../runtime'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 
 export interface PlaylistNeighbors {

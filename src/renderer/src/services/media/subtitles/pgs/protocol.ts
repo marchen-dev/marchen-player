@@ -1,4 +1,5 @@
-import type { CompatSource } from '../../compat/protocol'
+export type PgsSource =
+  { kind: 'file'; file: File } | { kind: 'url'; url: string; remote?: boolean }
 
 /** PGS 会话失败或降级的稳定原因码，供遥测聚合（design 第 8 节） */
 export type PgsSessionErrorCode =
@@ -24,7 +25,7 @@ export interface PgsTrackRef {
 export type PgsWorkerRequest =
   | {
       type: 'open'
-      source: CompatSource
+      source: PgsSource
       track: PgsTrackRef
       /** 容器未声明视频传递函数时的补充判断（例如兼容内核探测到的 PQ / HLG） */
       hdrHint?: boolean

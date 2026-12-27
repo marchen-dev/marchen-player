@@ -59,7 +59,7 @@ export const usePlayerEngineSetting = () => {
     unsupportedReason: engine?.formatUnsupported
       ? t('playerEngine.formatUnsupported')
       : support.reason,
-    error: engine?.error,
+    error: engine?.switchError ?? engine?.error,
   }
 }
 

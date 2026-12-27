@@ -1,6 +1,6 @@
-import type { MediaAudioTrack } from '@marchen/playback-core'
 import type { DanmakuEntry } from '@marchen/shared/danmaku'
 import type { ProviderMediaSource, RemoteMediaSource } from '@marchen/shared/media'
+import type { MediaAudioTrack } from '@renderer/features/player/session/types'
 
 export interface DB_History {
   /** 用户在弹幕选择弹窗明确选择直接播放，仅对该视频生效。 */

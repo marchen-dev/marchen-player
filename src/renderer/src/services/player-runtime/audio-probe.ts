@@ -1,4 +1,4 @@
-import type { MediaAudioTrack } from '@marchen/playback-core'
+import type { MediaAudioTrack } from '@renderer/features/player/session/types'
 import type { SubtitleSource } from '../media/subtitles/matroska'
 import type { PlaybackResource } from './platform/media-resource'
 import { UserError } from '@marchen/shared/errors'

@@ -1,4 +1,4 @@
-import type { PlaybackClock } from '@marchen/playback-core'
+import type { PlaybackClock } from '@renderer/features/player/session/types'
 import type { LibassInstance } from '../subtitles/libass-subtitle-adapter'
 import { describe, expect, it, vi } from 'vitest'
 import { LibassSubtitleAdapter } from '../subtitles/libass-subtitle-adapter'

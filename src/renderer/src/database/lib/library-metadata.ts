@@ -62,7 +62,6 @@ export function mergeLibraryMetadata(
   return {
     addedAt: now,
     lastWatchedAt: '',
-    watchedEpisodeIds: [],
     ...existing,
     animeId: b.animeId,
     title: b.animeTitle || existing?.title || '',

@@ -1,11 +1,7 @@
 import type { ComposedScreenshot } from './compose'
 import type { ScreenshotPlatform } from './platform'
-import type {
-  ScreenshotAvailability,
-  ScreenshotComposeOptions,
-  ScreenshotLayers,
-} from './types'
-import { toast } from '@renderer/components/ui/toast/use-toast'
+import type { ScreenshotAvailability, ScreenshotComposeOptions, ScreenshotLayers } from './types'
+import { playerToast } from '@renderer/atoms/player-toast'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
@@ -128,10 +124,10 @@ export class ScreenshotSession {
           // 合成失败已由 compose 提示，这里不重复
           if (this.composed !== composed || this.state?.status === 'failed') return false
           reportOperationalError('player', 'screenshot_clipboard', error, true)
-          toast({
-            title: describeError(error, t('errors:screenshot.clipboard_failed')),
-            variant: 'destructive',
-            duration: 3000,
+          playerToast.push({
+            key: 'screenshot-clipboard_failed',
+            kind: 'error',
+            message: describeError(error, t('errors:screenshot.clipboard_failed')),
           })
           return false
         },
@@ -154,11 +150,12 @@ export class ScreenshotSession {
     } catch (error) {
       if (this.state?.id === state.id) this.update({ saving: false })
       reportOperationalError('player', 'screenshot_save', error, true)
-      toast({
-        title: describeError(error, t('errors:screenshot.save_failed')),
-        variant: 'destructive',
-        duration: 4000,
-      })
+      if (this.state?.id === state.id)
+        playerToast.push({
+          key: 'screenshot-save_failed',
+          kind: 'error',
+          message: describeError(error, t('errors:screenshot.save_failed')),
+        })
       return false
     }
   }
@@ -217,10 +214,10 @@ export class ScreenshotSession {
         if (generation !== this.generation) return
         this.update({ status: 'failed' })
         reportOperationalError('player', 'screenshot_compose', error, true)
-        toast({
-          title: describeError(error, t('errors:screenshot.capture_failed')),
-          variant: 'destructive',
-          duration: 3000,
+        playerToast.push({
+          key: 'screenshot-capture_failed',
+          kind: 'error',
+          message: describeError(error, t('errors:screenshot.capture_failed')),
         })
       },
     )

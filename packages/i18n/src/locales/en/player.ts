@@ -223,6 +223,14 @@ export default {
     },
   },
   shell: {
+    buffering: 'Buffering…',
+    reconnecting: 'Reconnecting…',
+    changingAudio: 'Switching audio track…',
+    changingEngine: 'Switching playback engine…',
+    changed: 'The video has changed. Open it again.',
+    invalidRange: 'This source doesn’t support range requests. Choose another source.',
+
+    preparing: 'Loading video…',
     playing: 'Now playing: {{title}}',
     player: 'Video player',
     video: 'Video',

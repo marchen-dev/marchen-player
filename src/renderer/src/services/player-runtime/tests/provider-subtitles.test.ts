@@ -17,7 +17,9 @@ vi.mock('@renderer/lib/client', () => ({
 }))
 vi.mock('../platform/media-resource', () => ({ openPlaybackResource: vi.fn() }))
 vi.mock('@renderer/services/player-loading/index', () => ({ getPlayerLoadingService: vi.fn() }))
-vi.mock('../../media/frame-queue', () => ({ mediaFrameQueue: { request: vi.fn() } }))
+vi.mock('@renderer/features/player/media/frame-queue', () => ({
+  mediaFrameQueue: { request: vi.fn() },
+}))
 
 const source: DurableMediaSource = {
   kind: 'provider-item',

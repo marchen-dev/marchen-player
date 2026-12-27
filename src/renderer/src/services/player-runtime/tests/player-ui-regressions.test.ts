@@ -1,4 +1,3 @@
-import type { DanmakuPlacement } from '@marchen/danmaku-engine'
 import { readFileSync } from 'node:fs'
 import { canStartControllerDrag } from '@marchen/player-ui/controls/controller-drag'
 import {
@@ -18,97 +17,13 @@ import {
   electronPlayerCapabilities,
   webPlayerCapabilities,
 } from '@renderer/services/player-runtime/platform/capabilities'
-import { describe, expect, it, vi } from 'vitest'
-import {
-  getDanmakuAnimationTiming,
-  getDanmakuInitialTransform,
-  normalizeMeasuredMetrics,
-  rebaseAnimationDuration,
-  requiresDanmakuLayoutReset,
-} from '../danmaku/dom-danmaku-renderer'
-
-const placement: DanmakuPlacement = {
-  item: { id: '1', time: 1, text: '弹幕', mode: 'scroll', color: '#fff' },
-  lane: 2,
-  laneSpan: 1,
-  y: 72,
-  width: 120,
-  height: 36,
-  duration: 8,
-  playbackRate: 1,
-  startDelay: 0.08,
-}
-
+import { describe, expect, it } from 'vitest'
 describe('播放器 UI 回归', () => {
-  it('滚动弹幕入 DOM 前已经定位到画面右侧和目标轨道', () => {
-    expect(getDanmakuInitialTransform(placement, 1280)).toBe('translate3d(1280px, 72px, 0)')
-    expect(getDanmakuAnimationTiming(placement).fill).toBe('both')
-  })
-
-  it('固定弹幕入 DOM 前已经水平居中', () => {
-    expect(
-      getDanmakuInitialTransform({ ...placement, item: { ...placement.item, mode: 'top' } }, 1280),
-    ).toBe('translate3d(580px, 72px, 0)')
-  })
-
-  it('dom 测量失败时使用不缩小包围盒的保守尺寸', () => {
-    expect(normalizeMeasuredMetrics({ width: 0, height: 0 }, '四个文字', 20)).toEqual({
-      width: 80,
-      height: 27,
-    })
-  })
-
-  it('renderer 保持批量测量与核心生命周期同步边界', () => {
-    const rendererSource = readFileSync(
-      new URL('../danmaku/dom-danmaku-renderer.ts', import.meta.url),
+  it('控制器位置变化不进入弹幕 renderer 配置订阅', () => {
+    const contextSource = readFileSync(
+      new URL('../../../features/player/danmaku/context.tsx', import.meta.url),
       'utf8',
     )
-    expect(rendererSource).toContain('this.measureCandidates(items)')
-    expect(rendererSource).toContain('this.engine.pauseItem(id)')
-    expect(rendererSource).toContain('this.engine.resumeItem(id)')
-    expect(rendererSource).toContain('this.engine.completeItem(id)')
-    expect(rendererSource).toContain('this.engine.cancelItem(id)')
-    expect(rendererSource).not.toContain('measureCanvas')
-  })
-
-  it('常规弹幕设置连续更新，只有显示开关和轨道间距触发重建', () => {
-    const base = {
-      enabled: true,
-      duration: 8,
-      fontSize: 26,
-      displayArea: 0.5,
-      maxOnScreen: 80,
-      hoverPause: true,
-    }
-    expect(requiresDanmakuLayoutReset(base, { ...base, maxOnScreen: 40 })).toBe(false)
-    expect(requiresDanmakuLayoutReset(base, { ...base, hoverPause: false })).toBe(false)
-    expect(requiresDanmakuLayoutReset(base, { ...base, fontSize: 36 })).toBe(false)
-    expect(requiresDanmakuLayoutReset(base, { ...base, duration: 12 })).toBe(false)
-    expect(requiresDanmakuLayoutReset(base, { ...base, displayArea: 0.75 })).toBe(false)
-    expect(requiresDanmakuLayoutReset(base, { ...base, enabled: false })).toBe(true)
-    expect(requiresDanmakuLayoutReset(base, { ...base, laneGap: 20 })).toBe(true)
-  })
-
-  it('wAAPI 持续时间重基准保留当前运动进度和待入屏延迟', () => {
-    const updateTiming = vi.fn()
-    const running = {
-      currentTime: 4_080,
-      effect: { getTiming: () => ({ delay: 80 }), updateTiming },
-    } as unknown as Animation
-    expect(rebaseAnimationDuration(running, 8, 12)).toBe(true)
-    expect(running.currentTime).toBe(6_080)
-    expect(updateTiming).toHaveBeenCalledWith({ duration: 12_000 })
-
-    const pending = {
-      currentTime: 40,
-      effect: { getTiming: () => ({ delay: 80 }), updateTiming: vi.fn() },
-    } as unknown as Animation
-    rebaseAnimationDuration(pending, 8, 12)
-    expect(pending.currentTime).toBe(40)
-  })
-
-  it('控制器位置变化不进入弹幕 renderer 配置订阅', () => {
-    const contextSource = readFileSync(new URL('../danmaku/context.tsx', import.meta.url), 'utf8')
     expect(contextSource).not.toContain('}, [settings])')
     expect(contextSource).not.toContain('settings.controllerPosition')
     // 同屏上限固定为常量，不再从设置读取
@@ -167,7 +82,7 @@ describe('播放器 UI 回归', () => {
         'utf8',
       )
       const danmakuSource = readFileSync(
-        new URL('../danmaku/NativeDanmakuSurface.tsx', import.meta.url),
+        new URL('../../../features/player/danmaku/NativeDanmakuSurface.tsx', import.meta.url),
         'utf8',
       )
       const timelineSource = readFileSync(

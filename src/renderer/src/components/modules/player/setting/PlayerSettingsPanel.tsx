@@ -1,5 +1,5 @@
-import type { MediaPresentation } from '@marchen/playback-core'
 import type { PlayerSettingsSection } from '@renderer/atoms/player-settings-state'
+import type { MediaPresentation } from '@renderer/features/player/session/types'
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PictureInPictureControl } from '../usePictureInPicture'
 import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen/player-ui'

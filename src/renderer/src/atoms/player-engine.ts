@@ -11,6 +11,10 @@ export interface PlayerEngineState {
   formatUnsupported: boolean
   switching: boolean
   error?: string
+  switchError?: string
+  switchingAudio?: boolean
+  reconnecting?: boolean
+  failureKind?: 'changed' | 'invalidRange'
   selectPreference: (preference: EnginePreference) => Promise<void>
   retryCompat: () => Promise<void>
 }

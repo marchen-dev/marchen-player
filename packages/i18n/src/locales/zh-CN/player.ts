@@ -229,6 +229,14 @@ export default {
     },
   },
   shell: {
+    buffering: '正在缓冲…',
+    reconnecting: '正在重新连接…',
+    changingAudio: '正在切换音轨…',
+    changingEngine: '正在切换播放内核…',
+    changed: '视频内容已变化，请重新打开。',
+    invalidRange: '视频来源不支持按需读取，请更换来源。',
+
+    preparing: '正在加载视频…',
     playing: '正在播放：{{title}}',
     player: '视频播放器',
     video: '视频画面',

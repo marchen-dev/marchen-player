@@ -1,6 +1,9 @@
-import type { PlaybackClock, PlaybackState } from '@marchen/playback-core'
+import type {
+  PlayerRuntime,
+  PlayerRuntimeCommands,
+} from '@renderer/features/player/session/runtime'
+import type { PlaybackClock, PlaybackState } from '@renderer/features/player/session/types'
 import type { PropsWithChildren } from 'react'
-import type { PlayerRuntime, PlayerRuntimeCommands } from './runtime'
 import { createContext, use, useSyncExternalStore } from 'react'
 
 const PlayerRuntimeContext = createContext<PlayerRuntime | null>(null)

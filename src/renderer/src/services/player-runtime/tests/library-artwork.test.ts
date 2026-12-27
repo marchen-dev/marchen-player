@@ -75,7 +75,6 @@ describe('影视库 TMDB 关联', () => {
     item.episodes = [{ ...episodes[0], stillPath: '/old.jpg' }]
     item.artwork = { posterPath: '/poster.jpg', seasonCheckedAt: 'yesterday' }
     item.lastWatchedEpisodeId = 101
-    item.watchedEpisodeIds = [101]
     const same = mergeLibraryMetadata(item, metadata(2))
     expect(same.episodes).toHaveLength(4)
     expect(same.episodes[0].fileHash).toBe('hash-1')
@@ -85,7 +84,6 @@ describe('影视库 TMDB 关联', () => {
     expect(changed.artwork).toBeUndefined()
     expect(changed.episodes[0].stillPath).toBeUndefined()
     expect(changed.lastWatchedEpisodeId).toBe(101)
-    expect(changed.watchedEpisodeIds).toEqual([101])
     expect(item.episodes[0].stillPath).toBe('/old.jpg')
   })
 })

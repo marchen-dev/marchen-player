@@ -1,5 +1,4 @@
 import { t } from '@renderer/lib/i18n'
-import { getVideoGenerator } from '../media/compat/video-frame-presenter'
 
 /** 产品支持范围：Electron 和具备解码 API 的桌面 Chromium，暂不开放 Safari/Firefox。 */
 export function detectCompatSupport(userAgent: string, electron: boolean, hasApis: boolean) {
@@ -19,7 +18,7 @@ export const getCompatSupport = () =>
     typeof navigator === 'undefined' ? '' : navigator.userAgent,
     typeof window !== 'undefined' && Boolean(window.electron),
     typeof VideoDecoder !== 'undefined' &&
-      typeof getVideoGenerator() === 'function' &&
+      'MediaStreamTrackGenerator' in globalThis &&
       typeof HTMLVideoElement !== 'undefined' &&
       typeof HTMLVideoElement.prototype.requestVideoFrameCallback === 'function' &&
       typeof AudioContext !== 'undefined' &&

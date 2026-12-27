@@ -2,7 +2,7 @@
  * 译文查询：渲染器与弹幕列表共用，保证两处对同一条弹幕给出相同的译文。
  */
 import type { TranslationStore } from './translation-store'
-import { toSimplified } from '@renderer/services/player-runtime/danmaku/traditional-to-simplified'
+import { toSimplified } from '@renderer/features/player/danmaku/traditional-to-simplified'
 import { translationKey } from './schedule'
 
 type TranslationLookup = Pick<TranslationStore, 'get'>

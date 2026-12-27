@@ -5,7 +5,7 @@
 @import '@fontsource/manrope/700.css';
 
 @source './';
-@source '../../../src/renderer/src/services/player-runtime/danmaku/hover-toolbar.ts';
+@source '../../../src/renderer/src/features/player/danmaku/hover-toolbar.ts';
 
 html {
   color-scheme: light;

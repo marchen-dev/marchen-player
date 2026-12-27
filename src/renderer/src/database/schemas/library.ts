@@ -32,7 +32,6 @@ export interface DB_Library {
   tags: string[]
   intro: string
   episodes: DB_LibraryEpisode[]
-  watchedEpisodeIds: number[]
   lastWatchedEpisodeId?: number
   lastWatchedAt: string
   addedAt: string

@@ -1,7 +1,7 @@
 import type { PlaybackResource } from '../platform/media-resource'
 import { UnsupportedInputFormatError } from 'mediabunny'
 import { expect, it, vi } from 'vitest'
-import { canFallbackToCompat, choosePlaybackEngine } from '../engine-policy'
+
 import { probePlaybackTracks, readFormatDiagnostics } from '../format-probe'
 
 function fixture(size = 100) {
@@ -34,11 +34,6 @@ it('无法识别格式时不重复探测或自动回退兼容内核', async () =
   const probe = await probePlaybackTracks(resource)
   expect(probe.formatError).toBe(error)
   expect(probe.tracks).toEqual([])
-  const canUseCompat = !probe.formatError
-  expect(await choosePlaybackEngine('auto', resource, () => '', undefined, canUseCompat)).toBe(
-    'native',
-  )
-  expect(canFallbackToCompat('auto', 'native', false, { code: 'decode' }, canUseCompat)).toBe(false)
   expect(describe).toHaveBeenCalledOnce()
 })
 

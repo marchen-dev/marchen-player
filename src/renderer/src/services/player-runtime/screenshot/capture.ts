@@ -1,4 +1,4 @@
-import type { DanmakuShot } from '../danmaku/danmaku-shot'
+import type { DanmakuShot } from '@renderer/features/player/danmaku/danmaku-shot'
 import type {
   ScreenshotGeometry,
   ScreenshotLayers,
@@ -52,7 +52,7 @@ export interface DanmakuCapture {
 
 export interface CaptureInput {
   video: HTMLVideoElement
-  container: { width: number, height: number }
+  container: { width: number; height: number }
   rotation: ScreenshotRotation
   /** 参数为视频原始分辨率，位图字幕按它重画 */
   captureSubtitle: (videoWidth: number, videoHeight: number) => SubtitleCapture

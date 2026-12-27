@@ -14,6 +14,8 @@ import {
 } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 
+import { useTranslation } from 'react-i18next'
+import { PlaybackError } from '../status/PlaybackError'
 import { useLoadingHistoricalAnime } from './hooks'
 
 interface VideoProviderProps extends PropsWithChildren {
@@ -23,10 +25,22 @@ interface VideoProviderProps extends PropsWithChildren {
 
 export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) => {
   // 处理从历史记录页面导航过来的情况
-  useLoadingHistoricalAnime()
+  const { failure, dismiss } = useLoadingHistoricalAnime()
+  const { t } = useTranslation('player')
 
   const step = usePlayerLoadingSelector((s) => s.step)
   const service = usePlayerLoadingService()
+
+  if (step === 'idle' && failure)
+    return (
+      <div className="flex h-full items-center">
+        <PlaybackError
+          title={failure.title}
+          description={failure.description}
+          actions={[{ label: t('loadFailure.back'), run: dismiss }]}
+        />
+      </div>
+    )
 
   // 加载中：显示进度条
   // waiting_user：显示进度条 + 对话框

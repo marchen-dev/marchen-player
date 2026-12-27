@@ -1,6 +1,6 @@
-import type { PlaybackState } from '@marchen/playback-core'
+import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
+import type { PlaybackState } from '@renderer/features/player/session/types'
 import type { SnapshotPort } from '../platform'
-import type { PlayerRuntime } from '../runtime'
 import type { PlaybackHistoryRepository } from './playback-history-adapter'
 
 export interface PlaybackSnapshotAdapterOptions {
@@ -8,7 +8,6 @@ export interface PlaybackSnapshotAdapterOptions {
   hash: string
   logicalId: string
   video: HTMLVideoElement
-  compatVideo: HTMLVideoElement
   snapshot: SnapshotPort
   repository: PlaybackHistoryRepository
   now?: () => number
@@ -80,7 +79,7 @@ export class PlaybackSnapshotAdapter {
   }
 
   private tryCapture(state: Extract<PlaybackState, { status: 'playing' | 'paused' }>) {
-    const { hash, logicalId, video, compatVideo, snapshot, repository, onError } = this.options
+    const { hash, logicalId, video, snapshot, repository, onError } = this.options
     const now = (this.options.now ?? Date.now)()
     if (
       this.busy ||
@@ -97,7 +96,7 @@ export class PlaybackSnapshotAdapter {
     this.due = cooldown
     const token = Symbol('thumbnail')
     pending.set(hash, token)
-    const active = state.source.engine === 'compat' ? compatVideo : video
+    const active = video
     void snapshot
       .capture({ video: active })
       .then(async (thumbnail) => {

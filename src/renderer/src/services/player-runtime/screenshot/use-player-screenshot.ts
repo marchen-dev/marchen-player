@@ -1,10 +1,11 @@
 import type { RefObject } from 'react'
 import type { ScreenshotRotation } from './types'
 import { UserError } from '@marchen/shared/errors'
+import { playerToast } from '@renderer/atoms/player-toast'
 import { markNewFeatureSeen } from '@renderer/atoms/settings/app'
 import { playerSettingAtom } from '@renderer/atoms/settings/player'
 import { jotaiStore } from '@renderer/atoms/store'
-import { toast } from '@renderer/components/ui/toast/use-toast'
+import { useNativeDanmaku } from '@renderer/features/player/danmaku'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
@@ -12,7 +13,6 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { usePlaybackClock, usePlayerRuntime } from '../context'
-import { useNativeDanmaku } from '../danmaku'
 import { useNativeSubtitles } from '../subtitles'
 import { captureScreenshotLayers } from './capture'
 import { screenshotPlatform } from './platform'
@@ -81,15 +81,16 @@ export function usePlayerScreenshot({ video, containerRef, rotation }: PlayerScr
   const { captureDanmaku } = useNativeDanmaku()
   const { captureSubtitle } = useNativeSubtitles()
   const frameReady = useVideoFrameReady(video)
-  const media = usePlayerLoadingSelector<ScreenshotMedia | null>((state) =>
-    state.step === 'ready' || state.step === 'reloading'
-      ? {
-          hash: state.video.hash,
-          name: state.video.name,
-          animeTitle: state.match.episodeId ? state.match.animeTitle : undefined,
-          episodeTitle: state.match.episodeId ? state.match.episodeTitle : undefined,
-        }
-      : null,
+  const media = usePlayerLoadingSelector<ScreenshotMedia | null>(
+    (state) =>
+      state.step === 'ready' || state.step === 'reloading'
+        ? {
+            hash: state.video.hash,
+            name: state.video.name,
+            animeTitle: state.match.episodeId ? state.match.animeTitle : undefined,
+            episodeTitle: state.match.episodeId ? state.match.episodeTitle : undefined,
+          }
+        : null,
     sameMedia,
   )
   const ready = frameReady && Boolean(runtime.presentation?.firstFrame ?? true) && Boolean(media)
@@ -124,10 +125,10 @@ export function usePlayerScreenshot({ video, containerRef, rotation }: PlayerScr
           cause,
         })
         reportOperationalError('player', 'screenshot_capture', error, true)
-        toast({
-          title: describeError(error, t('errors:screenshot.capture_failed')),
-          variant: 'destructive',
-          duration: 3000,
+        playerToast.push({
+          key: 'screenshot-capture_failed',
+          kind: 'error',
+          message: describeError(error, t('errors:screenshot.capture_failed')),
         })
         return
       }

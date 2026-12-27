@@ -1,4 +1,4 @@
-import type { MediaPresentation, PlaybackState } from '@marchen/playback-core'
+import type { MediaPresentation, PlaybackState } from '@renderer/features/player/session/types'
 import type { TelemetryEventMap, TelemetryEventName, TelemetrySpan } from './contracts'
 
 import { nanoid } from 'nanoid'

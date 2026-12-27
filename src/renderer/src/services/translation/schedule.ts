@@ -9,7 +9,7 @@
  * 这里不依赖 React 与 DOM，便于单测。
  */
 import type { TranslationStore } from './translation-store'
-import { toSimplified } from '@renderer/services/player-runtime/danmaku/traditional-to-simplified'
+import { toSimplified } from '@renderer/features/player/danmaku/traditional-to-simplified'
 
 const HAN = /\p{Script=Han}/u
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u

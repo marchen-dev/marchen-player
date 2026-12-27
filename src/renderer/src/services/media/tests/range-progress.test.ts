@@ -52,3 +52,45 @@ it('不可变地址的分段请求不带 If-Match，避免跨域预检；内容�
   expect(fetcher.mock.calls[1]![1].headers).toEqual({ Range: 'bytes=0-3' })
   await expect(source.read(0, 4)).rejects.toThrow()
 })
+
+it.each([
+  [412, 'source_changed', false],
+  [403, 'network', false],
+  [503, 'network', true],
+  [416, 'range', false],
+  [200, 'range', false],
+] as const)('保留范围读取失败状态 %i 和重试策略', async (status, code, retryable) => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { headers: { 'Content-Length': '4', ETag: '"v1"' } }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status })),
+  )
+  const source = await openRangeSource('marchen://media/test')
+  await expect(source.read(0, 4)).rejects.toMatchObject({
+    code,
+    details: { httpStatus: status, retryable },
+  })
+})
+
+it('主进程已重试的 503 不再触发 SDK 二次重试', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { headers: { 'Content-Length': '4', ETag: '"v1"' } }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, { status: 503, headers: { 'X-Marchen-Retry-Exhausted': '1' } }),
+      ),
+  )
+  const source = await openRangeSource('marchen://media/test')
+  await expect(source.read(0, 4)).rejects.toMatchObject({
+    code: 'network',
+    details: { httpStatus: 503, retryable: false },
+  })
+})

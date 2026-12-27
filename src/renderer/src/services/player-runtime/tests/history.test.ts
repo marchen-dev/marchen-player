@@ -1,6 +1,8 @@
-import type { MediaEvent, MediaPort, PlaybackMediaSnapshot } from '@marchen/playback-core'
+import type { Player, PlayerSnapshot } from '@marchen/player'
 import type { DB_History } from '@renderer/database/schemas/history'
-import { Subject } from 'rxjs'
+import type { PlaybackMediaSnapshot } from '@renderer/features/player/session/types'
+import { PlayerRuntime } from '@renderer/features/player/session/runtime'
+import { resumeTime } from '@renderer/services/history/progress'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaybackHistoryAdapter } from '../history/playback-history-adapter'
 import {
@@ -13,7 +15,6 @@ import {
   subscribeAutomaticNext,
 } from '../history/playlist'
 import { usableThumbnail } from '../platform/video-snapshot'
-import { PlayerRuntime } from '../runtime'
 
 const mediaSnapshot = (overrides: Partial<PlaybackMediaSnapshot> = {}): PlaybackMediaSnapshot => ({
   currentTime: 0,
@@ -28,29 +29,44 @@ const mediaSnapshot = (overrides: Partial<PlaybackMediaSnapshot> = {}): Playback
   ...overrides,
 })
 
+interface MediaEvent {
+  type: 'play' | 'pause' | 'metadata' | 'seeking' | 'seeked' | 'ended' | 'time-update'
+}
 const createRuntime = () => {
-  const events = new Subject<MediaEvent>()
-  let current = mediaSnapshot()
-  const media: MediaPort = {
-    events$: events,
-    setSource: vi.fn(),
-    play: vi.fn(async () => {}),
-    pause: vi.fn(),
-    seek: vi.fn(),
-    setVolume: vi.fn(),
-    setMuted: vi.fn(),
-    setRate: vi.fn(),
+  const listeners = new Set<() => void>()
+  let current = {
+    ...mediaSnapshot(),
+    engine: 'native',
+    status: 'opening',
+    canPlay: true,
+    playbackRate: 1,
+  } as unknown as PlayerSnapshot
+  const media = {
     getSnapshot: () => current,
-    destroy: vi.fn(),
+    getCurrentTime: () => current.currentTime,
+    getVideoElement: () => null,
+    seek: vi.fn(async (_time: number) => {}),
+    on: () => () => {},
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
   }
-  const runtime = new PlayerRuntime(media)
-  runtime.load({ id: 'video', url: 'marchen:///video.mkv' })
+  const runtime = new PlayerRuntime(media as unknown as Player, 'video', 'test')
   return {
     runtime,
     media,
     emit: (type: MediaEvent['type'], value: PlaybackMediaSnapshot) => {
-      current = value
-      events.next({ type, sessionId: 1, snapshot: value } as MediaEvent)
+      const status =
+        type === 'metadata'
+          ? 'ready'
+          : type === 'seeking' || type === 'ended'
+            ? type
+            : value.paused
+              ? 'paused'
+              : 'playing'
+      current = { ...current, ...value, playbackRate: value.rate, status }
+      listeners.forEach((listener) => listener())
     },
   }
 }
@@ -85,10 +101,8 @@ describe('playbackHistoryAdapter', () => {
       hash: 'hash',
       repository,
       markStarted,
-      markWatched: vi.fn(async () => {}),
     })
     adapter.start()
-    await vi.waitFor(() => expect(repository.get).toHaveBeenCalled())
     expect(markStarted).not.toHaveBeenCalled()
 
     emit('metadata', mediaSnapshot({ duration: 120 }))
@@ -98,7 +112,7 @@ describe('playbackHistoryAdapter', () => {
     adapter.dispose()
   })
 
-  it('恢复未完成进度，并约 2 秒节流保存', async () => {
+  it('约 2 秒节流保存', async () => {
     const { runtime, media, emit } = createRuntime()
     const update = vi.fn(async () => 1)
     let now = 0
@@ -106,12 +120,11 @@ describe('playbackHistoryAdapter', () => {
       runtime,
       hash: 'hash',
       repository: { get: vi.fn(async () => historyRecord({ progress: 40 })), update },
-      markWatched: vi.fn(),
       now: () => now,
     })
 
     adapter.start()
-    await vi.waitFor(() => expect(media.seek).toHaveBeenCalledWith(40))
+    expect(media.seek).not.toHaveBeenCalled()
     emit('seeked', mediaSnapshot({ currentTime: 40, paused: true }))
     emit('time-update', mediaSnapshot({ currentTime: 41 }))
     emit('time-update', mediaSnapshot({ currentTime: 42 }))
@@ -122,24 +135,25 @@ describe('playbackHistoryAdapter', () => {
     adapter.dispose()
   })
 
-  it('完成度达到 90% 时不恢复进度并只标记一次已看', async () => {
-    const { runtime, media, emit } = createRuntime()
-    const markWatched = vi.fn(async () => {})
-    const record = historyRecord({ progress: 90, animeId: 1, episodeId: 2 })
-    const adapter = new PlaybackHistoryAdapter({
-      runtime,
-      hash: 'hash',
-      repository: { get: vi.fn(async () => record), update: vi.fn(async () => 1) },
-      markWatched,
-    })
+  it('只有到达片尾才从头播放', () => {
+    expect(resumeTime(historyRecord({ progress: 90 }))).toBe(90)
+    expect(resumeTime(historyRecord({ progress: 99.98 }))).toBe(99.98)
+    expect(resumeTime(historyRecord({ progress: 100 }))).toBe(0)
+    expect(resumeTime(historyRecord({ progress: 101 }))).toBe(0)
+    expect(resumeTime(undefined)).toBe(0)
+  })
 
+  it('初始零秒快照不能覆盖续播位置', async () => {
+    const { runtime, emit } = createRuntime()
+    const update = vi.fn(async () => 1)
+    const adapter = new PlaybackHistoryAdapter({
+      runtime, hash: 'hash', repository: { get: vi.fn(), update },
+    })
     adapter.start()
-    await Promise.resolve()
-    expect(media.seek).not.toHaveBeenCalled()
-    emit('time-update', mediaSnapshot({ currentTime: 91 }))
-    emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
-    await vi.waitFor(() => expect(markWatched).toHaveBeenCalledTimes(1))
+    emit('metadata', mediaSnapshot({ currentTime: 0 }))
+    await adapter.flush()
     adapter.dispose()
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('ended 将进度收口到 duration', async () => {
@@ -149,7 +163,6 @@ describe('playbackHistoryAdapter', () => {
       runtime,
       hash: 'hash',
       repository: { get: vi.fn(async () => historyRecord()), update },
-      markWatched: vi.fn(),
     })
 
     adapter.start()
@@ -167,7 +180,6 @@ describe('playbackSnapshotAdapter', () => {
     const { runtime, emit } = createRuntime()
     let now = 0
     const video = {} as HTMLVideoElement
-    const compatVideo = { muted: true } as HTMLVideoElement
     const capture = vi.fn<() => Promise<string | undefined>>().mockResolvedValue('frame')
     const update = vi.fn(async () => 1)
     const onError = vi.fn()
@@ -176,7 +188,6 @@ describe('playbackSnapshotAdapter', () => {
       hash: 'hash',
       logicalId: 'video',
       video,
-      compatVideo,
       snapshot: { capture },
       repository: { get: vi.fn(), update },
       onError,
@@ -263,7 +274,10 @@ describe('playbackSnapshotAdapter', () => {
   it('切换来源后不把新画面写进旧记录', async () => {
     const { tick, adapter, runtime, capture } = setup()
     await tick(1, 1)
-    runtime.load({ id: 'next', url: 'new' })
+    vi.spyOn(runtime, 'state', 'get').mockReturnValue({
+      status: 'loading',
+      source: { id: 'next', url: 'new' },
+    })
     adapter.dispose()
     expect(capture).not.toHaveBeenCalled()
   })
@@ -356,9 +370,7 @@ it('协调器接管初始位置后，历史观察者不重复 seek', async () =>
   const adapter = new PlaybackHistoryAdapter({
     runtime,
     hash: 'hash',
-    restoreProgress: false,
     repository: { get: async () => historyRecord({ progress: 40 }), update: vi.fn(async () => 1) },
-    markWatched: vi.fn(),
   })
   adapter.start()
   runtime.commands.seek(70)
@@ -379,10 +391,9 @@ it('更新前 flush 必须传播写入失败，不能把日志降级当作保存
         throw new Error('磁盘写入失败')
       }),
     },
-    markWatched: vi.fn(),
     onError: vi.fn(),
   })
-  emit('metadata', mediaSnapshot({ duration: 100 }))
+  emit('metadata', mediaSnapshot({ duration: 100, currentTime: 21 }))
   await expect(adapter.flush()).rejects.toThrow('磁盘写入失败')
 })
 

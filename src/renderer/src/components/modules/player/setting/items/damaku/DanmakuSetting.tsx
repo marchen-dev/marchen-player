@@ -1,7 +1,6 @@
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { FieldLayout } from '@renderer/components/modules/settings/views/Layout'
 import { SettingSwitch } from '@renderer/components/modules/shared/setting/SettingSwitch'
-import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import {
   DANMAKU_FONT_SCALE,
   danmakuDisplayAreas,
@@ -9,7 +8,8 @@ import {
   danmakuSpeedLevels,
   DEFAULT_DANMAKU_DISPLAY_AREA,
   DEFAULT_DANMAKU_SPEED_INDEX,
-} from '@renderer/services/player-runtime/danmaku/appearance'
+} from '@renderer/features/player/danmaku/appearance'
+import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useTranslation } from 'react-i18next'
 

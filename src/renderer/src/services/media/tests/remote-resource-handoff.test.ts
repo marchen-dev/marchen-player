@@ -36,3 +36,37 @@ it('缩略图独立打开不领取导入租约，主播放随后仍能复用', a
   primary.close()
   expect(imported.close).toHaveBeenCalledOnce()
 })
+
+it('重连跳过失效租约，即使大小相同也要重新核对已有指纹', async () => {
+  const source: RemoteMediaSource = {
+    kind: 'remote-url',
+    hash: 'remote:reconnect',
+    size: 4,
+    name: 'x.mkv',
+    url: 'https://example.com/x',
+    fingerprint: { algorithm: 'md5-prefix-16m', value: 'changed' },
+  }
+  const stale = {
+    size: 4,
+    name: 'x.mkv',
+    nativeUrl: 'marchen://media/stale',
+    internal: true as const,
+    read: vi.fn(),
+    close: vi.fn(),
+  }
+  const fresh = {
+    ...stale,
+    nativeUrl: 'marchen://media/fresh',
+    read: vi.fn(async () => new Uint8Array(4)),
+    close: vi.fn(),
+  }
+  retainRemoteImport(source, stale)
+  mocks.open.mockResolvedValueOnce(fresh)
+  await expect(
+    openPlaybackResource(source, new AbortController().signal, 'renew'),
+  ).rejects.toMatchObject({ code: 'changed' })
+  expect(stale.close).toHaveBeenCalledOnce()
+  expect(stale.read).not.toHaveBeenCalled()
+  expect(fresh.read).toHaveBeenCalledOnce()
+  expect(fresh.close).toHaveBeenCalledOnce()
+})

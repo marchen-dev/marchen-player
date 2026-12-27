@@ -1,7 +1,5 @@
-import type { DanmakuItem } from '@marchen/danmaku-engine'
-import type { PlaybackClock } from '@marchen/playback-core'
-import { DomDanmakuRenderer } from '@renderer/services/player-runtime/danmaku/dom-danmaku-renderer'
-
+import type { DanmakuItem } from '@marchen/player/danmaku'
+import { createRenderer } from '@renderer/features/player/danmaku/renderer'
 const colours = ['#c2d9ff', '#86cafa', '#ffffff', '#ddc7ff', '#ffdc9e']
 
 /** 上下两条独立的弹幕带共用时钟，始终留出中间的阅读区。 */
@@ -14,20 +12,6 @@ export function createShowcase(
   let elapsed = 14
   let since: number | null = null
   const now = () => elapsed + (since === null ? 0 : (performance.now() - since) / 1000)
-  const clock: PlaybackClock = {
-    now,
-    snapshot: () => ({
-      currentTime: now(),
-      duration: 150,
-      muted: true,
-      rate: 1,
-      paused: since === null,
-      seeking: false,
-      ended: false,
-      volume: 0,
-      buffered: [],
-    }),
-  }
   function block(text: string) {
     hidden.add(text)
     for (const { renderer, items } of bands)
@@ -45,9 +29,9 @@ export function createShowcase(
       color: colours[(index * 3 + band) % colours.length],
       fontSize: [19, 16, 22, 17, 20, 15][index % 6],
     }))
-    const renderer = new DomDanmakuRenderer(
+    const { renderer, dispose } = createRenderer(
       container,
-      clock,
+      now,
       {
         enabled: true,
         hoverPause: true,
@@ -56,10 +40,10 @@ export function createShowcase(
         opacity: 0.85,
         fontSize: 18,
       },
-      { onBlock: block },
+      block,
     )
     renderer.replaceItems(items, 0)
-    return { renderer, items }
+    return { renderer, items, dispose }
   })
   const restore = () => bands.forEach(({ renderer }) => renderer.restoreAfterSeek(now()))
   restore()
@@ -86,7 +70,7 @@ export function createShowcase(
     },
     dispose() {
       clearTimeout(timer)
-      bands.forEach(({ renderer }) => renderer.dispose())
+      bands.forEach(({ dispose }) => dispose())
     },
   }
 }

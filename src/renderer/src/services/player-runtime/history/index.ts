@@ -1,4 +1,4 @@
-export { isCompleted, PlaybackHistoryAdapter } from './playback-history-adapter'
+export { PlaybackHistoryAdapter } from './playback-history-adapter'
 export type {
   PlaybackHistoryAdapterOptions,
   PlaybackHistoryRepository,

@@ -1,4 +1,4 @@
-import type { PlaybackClock } from '@marchen/playback-core'
+import type { PlaybackClock } from '@renderer/features/player/session/types'
 import type { EventSink, RemoteTextSession } from './remote-text'
 import SubtitlesOctopus from '@jellyfin/libass-wasm'
 import legacyWorkerUrl from '@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker-legacy.js?url'

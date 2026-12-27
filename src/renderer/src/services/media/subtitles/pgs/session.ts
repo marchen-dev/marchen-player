@@ -1,6 +1,5 @@
-import type { CompatSource } from '../../compat/protocol'
 import type { PgsSessionError } from './client'
-import type { PgsBitmapFrame, PgsSessionStats, PgsTrackRef } from './protocol'
+import type { PgsBitmapFrame, PgsSessionStats, PgsSource, PgsTrackRef } from './protocol'
 import { PgsWorkerClient } from './client'
 
 export interface BitmapSessionListener {
@@ -27,7 +26,7 @@ export class PgsSubtitleSession {
 
   /** 打开 Worker 并读取索引；失败或取消时释放租约并抛出 */
   static async open(
-    source: CompatSource,
+    source: PgsSource,
     track: PgsTrackRef,
     options: { hdrHint?: boolean; release: () => void; signal?: AbortSignal },
   ) {

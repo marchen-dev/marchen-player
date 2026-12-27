@@ -1,4 +1,4 @@
-import type { DanmakuShot } from '../danmaku/danmaku-shot'
+import type { DanmakuShot } from '@renderer/features/player/danmaku/danmaku-shot'
 
 /** 用户在播放器里设置的画面旋转（CSS 旋转，不含片源自带的旋转信息） */
 export type ScreenshotRotation = 0 | 90 | 180 | 270

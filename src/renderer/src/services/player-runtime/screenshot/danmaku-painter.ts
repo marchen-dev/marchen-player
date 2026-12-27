@@ -1,5 +1,8 @@
-import type { DanmakuShot } from '../danmaku/danmaku-shot'
-import { DANMAKU_LINE_HEIGHT, DANMAKU_TEXT_SHADOWS } from '../danmaku/danmaku-shot'
+import type { DanmakuShot } from '@renderer/features/player/danmaku/danmaku-shot'
+import {
+  DANMAKU_LINE_HEIGHT,
+  DANMAKU_TEXT_SHADOWS,
+} from '@renderer/features/player/danmaku/danmaku-shot'
 
 /** 重画弹幕用到的画布能力；Canvas 与 OffscreenCanvas 的 2D 上下文都满足 */
 export type DanmakuPaintContext = Pick<
@@ -25,7 +28,7 @@ export type DanmakuPaintContext = Pick<
  * 所以每条弹幕使用前都要重新设置字体等属性。
  */
 export interface DanmakuScratch {
-  canvas: CanvasImageSource & { width: number, height: number }
+  canvas: CanvasImageSource & { width: number; height: number }
   context: DanmakuPaintContext
 }
 

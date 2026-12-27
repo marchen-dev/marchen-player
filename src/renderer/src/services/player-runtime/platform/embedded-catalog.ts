@@ -88,19 +88,16 @@ async function resolveBitmapTrack(
   if (signal.aborted) forward()
   try {
     const resource = await openPlaybackResource(source, lifetime.signal)
-    let compat: ReturnType<typeof resource.compat> | undefined
     let released = false
     const release = () => {
       if (released) return
       released = true
-      compat?.release()
       resource.close()
     }
     try {
-      compat = resource.compat()
       const hdrHint = await resource.metadata.isHdrVideo()
       signal.throwIfAborted()
-      const session = await PgsSubtitleSession.open(compat.source, track.embedded, {
+      const session = await PgsSubtitleSession.open(resource.pgsSource, track.embedded, {
         hdrHint,
         release,
         signal,

@@ -40,6 +40,8 @@ import { useControllerVisibility } from './useControllerVisibility'
 import { RIGHT_HOLD_RATE, usePlayerShortcuts } from './usePlayerShortcuts'
 
 export interface PlayerControlsProps {
+  showControls?: boolean
+  onScrubbing?: (dragging: boolean) => void
   onClose: () => void
   capabilities: PlayerCapabilities
   playlist?: readonly PlaylistEntry[]
@@ -59,6 +61,8 @@ export interface PlayerControlsProps {
 }
 
 export const PlayerControls = ({
+  showControls = true,
+  onScrubbing,
   onClose,
   capabilities,
   playlist,
@@ -228,11 +232,12 @@ export const PlayerControls = ({
 
   usePlayerShortcuts({
     rootRef: controlsRef,
-    blocked: settingsPanelOpen || screenshotPreviewOpen,
+    blocked: !showControls || settingsPanelOpen || screenshotPreviewOpen,
     sourceId,
     actions: shortcutActions,
   })
 
+  if (!showControls) return <PlayerWindowChrome onClose={onClose} />
   return (
     <TooltipProvider delayDuration={350}>
       <div
@@ -405,7 +410,10 @@ export const PlayerControls = ({
                 duration={duration}
                 beginScrub={runtime.beginNativeScrub}
                 onSeek={commands.seek}
-                onSeekingChange={setSeeking}
+                onSeekingChange={(value) => {
+                  setSeeking(value)
+                  onScrubbing?.(value)
+                }}
               />
               <time className="w-12 shrink-0 text-xs text-[var(--player-fg-muted)] tabular-nums">
                 {formatTime(duration)}

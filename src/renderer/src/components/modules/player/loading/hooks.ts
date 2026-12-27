@@ -5,7 +5,6 @@
  * 其他加载逻辑已迁移到 PlayerLoadingService。
  */
 
-import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 import { RouteName } from '@renderer/router'
@@ -15,7 +14,7 @@ import {
   parseHistoricalImportSource,
 } from '@renderer/services/player-loading/load-history'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 /**
@@ -24,7 +23,18 @@ import { useLocation, useNavigate } from 'react-router'
  */
 export const useLoadingHistoricalAnime = () => {
   const service = usePlayerLoadingService()
-  const { showFailedToast } = usePlayAnimeFailedToast()
+  const [failure, setFailure] = useState<{
+    title: string
+    description: string
+    sessionId: number
+  }>()
+  const sequenceRef = useRef(0)
+  useEffect(
+    () => () => {
+      sequenceRef.current++
+    },
+    [],
+  )
   const location = useLocation()
   const navigate = useNavigate()
   const consumedHashRef = useRef<string | null>(null)
@@ -42,12 +52,15 @@ export const useLoadingHistoricalAnime = () => {
     }
     if (location.pathname !== RouteName.PLAYER || consumedHashRef.current === hash) return
     consumedHashRef.current = hash
+    const token = ++sequenceRef.current
+    const sessionId = service.sessionId
+    setFailure(undefined)
 
     // 先消费 state，避免刷新或后续渲染重复加载同一条记录。
     navigate(location.pathname, { replace: true })
     void loadHistoricalVideo(hash, { service, importSource, startFromBeginning }).then((result) => {
       if (result.status === 'loaded' || result.status === 'cancelled') return
-      // 续播失败只弹提示不够：来源被移除、记录失效都要经遥测边界，便于看续播成功率。
+      // 续播失败在播放页内展示，同时保留失败遥测。
       // 媒体源的环境类错误（已移除、离线）在归一化时会降为 warning，不进 Sentry 异常
       reportOperationalError(
         'player',
@@ -57,7 +70,9 @@ export const useLoadingHistoricalAnime = () => {
           : Object.assign(new Error('播放记录缺少可用路径'), { code: 'missing_path' }),
         result.status !== 'error',
       )
-      showFailedToast({
+      if (token !== sequenceRef.current || sessionId !== service.sessionId) return
+      setFailure({
+        sessionId,
         title: t('player:resume.failedTitle'),
         description:
           result.status === 'error'
@@ -65,13 +80,9 @@ export const useLoadingHistoricalAnime = () => {
             : t('player:resume.expired'),
       })
     })
-  }, [
-    hash,
-    startFromBeginning,
-    importSource,
-    location.pathname,
-    navigate,
-    service,
-    showFailedToast,
-  ])
+  }, [hash, startFromBeginning, importSource, location.pathname, navigate, service])
+  return {
+    failure: failure?.sessionId === service.sessionId ? failure : undefined,
+    dismiss: () => setFailure(undefined),
+  }
 }

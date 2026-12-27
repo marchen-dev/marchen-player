@@ -1,6 +1,6 @@
-import type { PlaybackState } from '@marchen/playback-core'
 import type { DB_History } from '@renderer/database/schemas/history'
-import type { PlayerRuntime } from '../runtime'
+import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
+import type { PlaybackState } from '@renderer/features/player/session/types'
 
 export interface PlaybackHistoryRepository {
   get: (hash: string) => Promise<DB_History | undefined>
@@ -11,11 +11,9 @@ export interface PlaybackHistoryAdapterOptions {
   runtime: PlayerRuntime
   hash: string
   repository: PlaybackHistoryRepository
-  markWatched: (animeId: number, episodeId: number) => Promise<void>
   markStarted?: (animeId: number, episodeId: number, fileHash: string) => Promise<void>
   now?: () => number
   saveIntervalMs?: number
-  restoreProgress?: boolean
   onError?: (error: unknown) => void
 }
 
@@ -29,10 +27,8 @@ export class PlaybackHistoryAdapter {
   private readonly onError: (error: unknown) => void
   private unsubscribe: (() => void) | null = null
   private writes: Promise<unknown> = Promise.resolve()
-  private restored = false
   private disposed = false
   private lastSavedAt = Number.NEGATIVE_INFINITY
-  private watched = false
   private started = false
   private lastStatus: PlaybackState['status'] = 'idle'
 
@@ -47,7 +43,7 @@ export class PlaybackHistoryAdapter {
     this.unsubscribe = this.options.runtime.subscribe(() =>
       this.handleState(this.options.runtime.state),
     )
-    void this.restore()
+    this.markStartedForState(this.options.runtime.state)
   }
 
   dispose(): void {
@@ -55,7 +51,7 @@ export class PlaybackHistoryAdapter {
     this.disposed = true
     this.unsubscribe?.()
     this.unsubscribe = null
-    if (this.restored) void this.persist(this.options.runtime.state, true)
+    void this.persist(this.options.runtime.state, true)
   }
 
   /** 更新退出必须等待真实写入，不能使用吞掉错误的后台保存路径。 */
@@ -63,37 +59,11 @@ export class PlaybackHistoryAdapter {
     await this.persist(this.options.runtime.state, true, true)
   }
 
-  private async restore(): Promise<void> {
-    try {
-      const record = await this.options.repository.get(this.options.hash)
-      if (this.disposed) return
-      const progress = finitePositive(record?.progress)
-      const duration = finitePositive(record?.duration)
-      const completed = isCompleted(progress, duration)
-      if (this.options.restoreProgress !== false && !completed && progress > 0)
-        this.options.runtime.restoreCommands(() => this.options.runtime.commands.seek(progress))
-      this.restored = true
-      if (completed) void this.markAsWatched()
-      this.markStartedForState(this.options.runtime.state)
-    } catch (error) {
-      this.restored = true
-      this.onError(error)
-    }
-  }
-
   private handleState(state: PlaybackState): void {
     this.markStartedForState(state)
-    if (!this.restored || this.disposed || !hasTimeline(state)) return
-    if (state.status === 'ended') {
-      void this.persist(state, true)
-      void this.markAsWatched()
-      this.lastStatus = state.status
-      return
-    }
-
-    const progress = timelineProgress(state)
-    if (isCompleted(progress, state.duration)) void this.markAsWatched()
-    void this.persist(state, state.status === 'paused' && this.lastStatus !== 'paused')
+    if (this.disposed || !hasTimeline(state)) return
+    const force = state.status === 'ended' || (state.status === 'paused' && this.lastStatus !== 'paused')
+    void this.persist(state, force)
     this.lastStatus = state.status
   }
 
@@ -116,7 +86,9 @@ export class PlaybackHistoryAdapter {
   }
 
   private async persist(state: PlaybackState, force: boolean, strict = false): Promise<void> {
-    if (!hasTimeline(state)) return
+    if (!hasTimeline(state) || state.duration <= 0 || !Number.isFinite(state.duration)) return
+    // 打开时的初始快照还没有播放进度，不能覆盖上次的续播位置。
+    if (state.status === 'ready' && state.currentTime === 0) return
     const now = this.now()
     if (!force && now - this.lastSavedAt < this.saveIntervalMs) return
     this.lastSavedAt = now
@@ -140,19 +112,6 @@ export class PlaybackHistoryAdapter {
       if (strict) throw error
     }
   }
-
-  private async markAsWatched(): Promise<void> {
-    if (this.watched) return
-    this.watched = true
-    try {
-      const record = await this.options.repository.get(this.options.hash)
-      if (record?.animeId && record.episodeId) {
-        await this.options.markWatched(record.animeId, record.episodeId)
-      }
-    } catch (error) {
-      this.onError(error)
-    }
-  }
 }
 
 const hasTimeline = (state: PlaybackState): state is Extract<PlaybackState, { duration: number }> =>
@@ -166,6 +125,3 @@ const timelineProgress = (state: Extract<PlaybackState, { duration: number }>) =
 
 const finitePositive = (value: number | undefined) =>
   Number.isFinite(value) ? Math.max(0, value ?? 0) : 0
-
-export const isCompleted = (progress: number, duration: number) =>
-  duration > 0 && progress / duration >= 0.9

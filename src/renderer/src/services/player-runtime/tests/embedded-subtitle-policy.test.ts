@@ -99,9 +99,17 @@ describe('内嵌字幕来源限制', () => {
 
   it.each([
     ['本地文件', { kind: 'electron-file', path: '/sample.mkv' }, true],
-    ['Jellyfin', { kind: 'provider-item', provider: 'jellyfin', sourceId: 's', itemRef: 'i' }, true],
+    [
+      'Jellyfin',
+      { kind: 'provider-item', provider: 'jellyfin', sourceId: 's', itemRef: 'i' },
+      true,
+    ],
     ['Emby', { kind: 'provider-item', provider: 'emby', sourceId: 's', itemRef: 'i' }, true],
-    ['WebDAV', { kind: 'provider-item', provider: 'webdav', sourceId: 's', itemRef: 'a.mkv' }, false],
+    [
+      'WebDAV',
+      { kind: 'provider-item', provider: 'webdav', sourceId: 's', itemRef: 'a.mkv' },
+      false,
+    ],
     ['远程直链', { kind: 'remote-url', url: 'https://example.test/sample.mkv' }, false],
   ] as const)('%s 的内嵌字幕可用性提示判定', (_, partial, expected) => {
     const source = { hash: 'h', name: 'sample.mkv', size: 100, ...partial } as DurableMediaSource
@@ -123,15 +131,14 @@ describe('内嵌字幕来源限制', () => {
     embedded: { number: 6, uid: '9', codec: 'S_HDMV/PGS' },
   }
   const bitmapResource = () => {
-    const leaseRelease = vi.fn()
     const close = vi.fn()
     const compatSource = { kind: 'url' as const, url: 'marchen://media/lease' }
     vi.mocked(openPlaybackResource).mockResolvedValue({
-      compat: () => ({ source: compatSource, assetBase: '', release: leaseRelease }),
+      pgsSource: compatSource,
       metadata: { isHdrVideo: async () => true },
       close,
     } as unknown as Awaited<ReturnType<typeof openPlaybackResource>>)
-    return { leaseRelease, close, compatSource }
+    return { close, compatSource }
   }
 
   it('远程来源的图片字幕不创建资源也不打开会话', async () => {
@@ -141,7 +148,7 @@ describe('内嵌字幕来源限制', () => {
   })
 
   it('图片字幕会话持有读取租约，关闭字幕时才释放', async () => {
-    const { leaseRelease, close, compatSource } = bitmapResource()
+    const { close, compatSource } = bitmapResource()
     const session = { close: vi.fn(async () => undefined) }
     let release: (() => void) | undefined
     vi.mocked(PgsSubtitleSession.open).mockImplementation(async (_source, _track, options) => {
@@ -163,18 +170,16 @@ describe('内嵌字幕来源限制', () => {
     expect(close).not.toHaveBeenCalled()
     resolved.release?.()
     expect(session.close).toHaveBeenCalled()
-    // 会话关闭后由会话调用 release，释放兼容租约与资源，重复调用无副作用
+    // 会话关闭后由会话调用 release，释放平台租约与资源，重复调用无副作用
     release?.()
     release?.()
-    expect(leaseRelease).toHaveBeenCalledTimes(1)
     expect(close).toHaveBeenCalledTimes(1)
   })
 
   it('会话打开失败时立即释放资源', async () => {
-    const { leaseRelease, close } = bitmapResource()
+    const { close } = bitmapResource()
     vi.mocked(PgsSubtitleSession.open).mockRejectedValue(new Error('字幕索引读取超时'))
     await expect(resolveEmbeddedTrack(local, pgs)).rejects.toThrow('超时')
-    expect(leaseRelease).toHaveBeenCalledTimes(1)
     expect(close).toHaveBeenCalledTimes(1)
   })
 
@@ -186,8 +191,24 @@ describe('内嵌字幕来源限制', () => {
     vi.mocked(MatroskaSubtitles.open).mockResolvedValueOnce({
       tracks: [
         { number: 6, uid: '9', codec: 'S_HDMV/PGS', kind: 'bitmap', supported: true, title: 'chs' },
-        { number: 7, uid: '8', codec: 'S_VOBSUB', kind: 'text', supported: false, unsupportedCode: 'bitmap_codec', title: 'dvd' },
-        { number: 8, uid: '7', codec: 'S_HDMV/PGS', kind: 'bitmap', supported: false, unsupportedCode: 'missing_index', title: 'old' },
+        {
+          number: 7,
+          uid: '8',
+          codec: 'S_VOBSUB',
+          kind: 'text',
+          supported: false,
+          unsupportedCode: 'bitmap_codec',
+          title: 'dvd',
+        },
+        {
+          number: 8,
+          uid: '7',
+          codec: 'S_HDMV/PGS',
+          kind: 'bitmap',
+          supported: false,
+          unsupportedCode: 'missing_index',
+          title: 'old',
+        },
       ],
     } as unknown as MatroskaSubtitles)
     const tracks = await listEmbeddedSubtitles(local)

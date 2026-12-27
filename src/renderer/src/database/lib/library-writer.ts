@@ -47,27 +47,6 @@ export async function markEpisodeStarted(
 }
 
 /**
- * 标记某集为已观看
- */
-export async function markEpisodeWatched(animeId: number, episodeId: number): Promise<void> {
-  const existing = await db.library.get(animeId)
-  if (!existing) return
-
-  if (existing.watchedEpisodeIds.includes(episodeId)) {
-    // 已标记，只更新时间
-    await db.library.update(animeId, {
-      lastWatchedAt: new Date().toISOString(),
-    })
-  } else {
-    await db.library.update(animeId, {
-      watchedEpisodeIds: [...existing.watchedEpisodeIds, episodeId],
-      lastWatchedEpisodeId: episodeId,
-      lastWatchedAt: new Date().toISOString(),
-    })
-  }
-}
-
-/**
  * 重新匹配后更新 library 表的关联关系
  * 从旧作品中移除 fileHash，在新作品中添加
  */
@@ -111,12 +90,11 @@ export async function handleRematchLibraryUpdate(
 }
 
 /**
- * 重置作品观看进度：清空已看集与 lastWatched 指针。
+ * 重置作品观看进度：清空 lastWatched 指针。
  * 单集播放进度保存在 history 中，这里不动，重新打开某集仍可续播。
  */
 export async function resetLibraryProgress(animeId: number): Promise<void> {
   await db.library.update(animeId, {
-    watchedEpisodeIds: [],
     lastWatchedEpisodeId: undefined,
   })
 }

@@ -1,8 +1,8 @@
-import type { CompatSource } from '../../compat/protocol'
 import type {
   PgsBitmapFrame,
   PgsSessionErrorCode,
   PgsSessionStats,
+  PgsSource,
   PgsTrackRef,
   PgsWorkerReply,
   PgsWorkerRequest,
@@ -21,7 +21,12 @@ export class PgsSessionError extends Error {
 }
 
 export interface PgsClientEvents {
-  frames: (generation: number, frames: PgsBitmapFrame[], keep: number[], ends: [number, number][]) => void
+  frames: (
+    generation: number,
+    frames: PgsBitmapFrame[],
+    keep: number[],
+    ends: [number, number][],
+  ) => void
   error: (error: PgsSessionError) => void
 }
 
@@ -35,10 +40,15 @@ const CLOSE_TIMEOUT = 500
  * 迟到的位图（代次过期或已关闭）在这里统一释放，消费者只会收到当前代次的帧。
  */
 export class PgsWorkerClient {
-  private readonly worker = new Worker(new URL('./pgs.worker.ts', import.meta.url), { type: 'module' })
+  private readonly worker = new Worker(new URL('./pgs.worker.ts', import.meta.url), {
+    type: 'module',
+  })
   private generation = 0
   private closed = false
-  private ready?: { resolve: (value: { mode: 'index' | 'scan'; hdr: boolean }) => void; reject: (error: Error) => void }
+  private ready?: {
+    resolve: (value: { mode: 'index' | 'scan'; hdr: boolean }) => void
+    reject: (error: Error) => void
+  }
   private statsWaiter?: (stats: PgsSessionStats | undefined) => void
 
   constructor(private readonly events: PgsClientEvents) {
@@ -49,7 +59,7 @@ export class PgsWorkerClient {
     }
   }
 
-  open(source: CompatSource, track: PgsTrackRef, hdrHint?: boolean, signal?: AbortSignal) {
+  open(source: PgsSource, track: PgsTrackRef, hdrHint?: boolean, signal?: AbortSignal) {
     return new Promise<{ mode: 'index' | 'scan'; hdr: boolean }>((resolve, reject) => {
       const timer = setTimeout(
         () => this.fail(new PgsSessionError('read_failed', '字幕索引读取超时', true)),
@@ -115,7 +125,13 @@ export class PgsWorkerClient {
     try {
       this.worker.postMessage(request)
     } catch (error) {
-      this.fail(new PgsSessionError('worker_failed', error instanceof Error ? error.message : String(error), true))
+      this.fail(
+        new PgsSessionError(
+          'worker_failed',
+          error instanceof Error ? error.message : String(error),
+          true,
+        ),
+      )
     }
   }
 

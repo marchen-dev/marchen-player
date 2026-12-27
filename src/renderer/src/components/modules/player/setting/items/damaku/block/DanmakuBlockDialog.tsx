@@ -1,4 +1,4 @@
-import type { DanmakuBlockRule } from '@renderer/services/player-runtime/danmaku/danmaku-block-settings'
+import type { DanmakuBlockRule } from '@renderer/features/player/danmaku/danmaku-block-settings'
 import { SOURCE_LANGUAGE } from '@marchen/i18n'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { FieldLayout } from '@renderer/components/modules/settings/views/Layout'
@@ -8,21 +8,21 @@ import { Checkbox } from '@renderer/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
-import { formatNumber, useLanguage } from '@renderer/lib/i18n'
-import { cn } from '@renderer/lib/utils'
-import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import {
   addBlockRule,
   createDanmakuBlocker,
   formatBlockRule,
   parseBlockRuleInput,
   removeBlockRule,
-} from '@renderer/services/player-runtime/danmaku/danmaku-block'
+} from '@renderer/features/player/danmaku/danmaku-block'
 import {
   DANMAKU_BLOCK_MODES,
   MAX_DANMAKU_BLOCK_RULES,
-} from '@renderer/services/player-runtime/danmaku/danmaku-block-settings'
-import { buildDanmakuList } from '@renderer/services/player-runtime/danmaku/danmaku-list'
+} from '@renderer/features/player/danmaku/danmaku-block-settings'
+import { buildDanmakuList } from '@renderer/features/player/danmaku/danmaku-list'
+import { formatNumber, useLanguage } from '@renderer/lib/i18n'
+import { cn } from '@renderer/lib/utils'
+import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -1,10 +1,10 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
+import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
 import type { PlayerPorts, PlaylistEntry } from '../platform'
-import type { PlayerRuntime } from '../runtime'
 import { isSampleKind } from '@marchen/shared/media'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { db } from '@renderer/database/db'
-import { markEpisodeStarted, markEpisodeWatched } from '@renderer/database/lib/library-writer'
+import { markEpisodeStarted } from '@renderer/database/lib/library-writer'
 import { ipcClient } from '@renderer/lib/client'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -15,7 +15,6 @@ import { resolvePlaylistNeighbors, subscribeAutomaticNext } from './playlist'
 
 export interface PlaybackSessionObserversOptions {
   video: HTMLVideoElement | null
-  compatVideo: HTMLVideoElement | null
   runtime: PlayerRuntime | null
   ports: PlayerPorts
   hash?: string
@@ -26,7 +25,6 @@ export interface PlaybackSessionObserversOptions {
 export const usePlaybackSessionObservers = ({
   runtime,
   video,
-  compatVideo,
   ports,
   hash,
   source,
@@ -73,29 +71,19 @@ export const usePlaybackSessionObservers = ({
   // 在播放内核的被动 effect 释放旧 video 前复制最后画面。
   const kind = source?.kind
   useLayoutEffect(() => {
-    if (
-      !runtime ||
-      !hash ||
-      !kind ||
-      kind === 'sample' ||
-      !video ||
-      !compatVideo ||
-      !ports.snapshot
-    )
-      return
+    if (!runtime || !hash || !kind || kind === 'sample' || !video || !ports.snapshot) return
     const snapshot = new PlaybackSnapshotAdapter({
       runtime,
       hash,
       logicalId: `${hash}:${kind}`,
       video,
-      compatVideo,
       snapshot: ports.snapshot,
       repository: db.history,
       onError: (error) => reportOperationalError('player', 'history.thumbnail', error, true),
     })
     snapshot.start()
     return () => snapshot.dispose()
-  }, [runtime, hash, kind, video, compatVideo, ports])
+  }, [runtime, hash, kind, video, ports])
 
   useEffect(() => {
     // 示例视频不进入 HISTORY：不同步进度，也不截取历史缩略图
@@ -104,10 +92,7 @@ export const usePlaybackSessionObservers = ({
       runtime,
       hash,
       repository: db.history,
-      // 内核协调器已在初始 source 中恢复进度，观察者不能再发一次异步 seek 覆盖用户操作。
-      restoreProgress: false,
       markStarted: markEpisodeStarted,
-      markWatched: markEpisodeWatched,
       onError: (error) => console.error('同步播放历史失败', error),
     })
     const unregisterUpdate = registerUpdatePreparation(async () => {

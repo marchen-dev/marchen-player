@@ -87,12 +87,7 @@ export const LoadingProgress: FC<LoadingProgressProps> = ({ onReselect }) => {
   if (state.step === 'error' && failure) {
     return (
       <div className="flex h-full flex-col items-center justify-center">
-        <LoadFailure
-          state={state}
-          failure={failure}
-          onReselect={onReselect}
-          reducedMotion={reducedMotion}
-        />
+        <LoadFailure state={state} failure={failure} onReselect={onReselect} />
       </div>
     )
   }

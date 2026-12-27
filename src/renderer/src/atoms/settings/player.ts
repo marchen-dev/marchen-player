@@ -1,16 +1,16 @@
 import type { EnginePreference } from '@renderer/services/player-runtime/engine-policy'
-import { setPlayFirstReader } from '@renderer/services/player-loading/play-first-policy'
 import {
   DANMAKU_FONT_SCALE,
   DEFAULT_DANMAKU_DISPLAY_AREA,
   DEFAULT_DANMAKU_DURATION,
   normalizeDanmakuAppearance,
-} from '@renderer/services/player-runtime/danmaku/appearance'
+} from '@renderer/features/player/danmaku/appearance'
 import {
   createDefaultDanmakuBlockSettings,
   normalizeDanmakuBlockSettings,
-} from '@renderer/services/player-runtime/danmaku/danmaku-block-settings'
-import { normalizeDanmakuOpacity } from '@renderer/services/player-runtime/danmaku/opacity'
+} from '@renderer/features/player/danmaku/danmaku-block-settings'
+import { normalizeDanmakuOpacity } from '@renderer/features/player/danmaku/opacity'
+import { setPlayFirstReader } from '@renderer/services/player-loading/play-first-policy'
 import { normalizeEnginePreference } from '@renderer/services/player-runtime/engine-policy'
 import {
   createDefaultScreenshotSettings,

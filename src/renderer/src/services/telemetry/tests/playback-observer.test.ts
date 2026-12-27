@@ -1,4 +1,4 @@
-import type { PlaybackState } from '@marchen/playback-core'
+import type { PlaybackState } from '@renderer/features/player/session/types'
 import type { TelemetryEventMap, TelemetryEventName } from '../contracts'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'

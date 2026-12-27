@@ -27,7 +27,7 @@ const MAPPED_DOMAINS = new Set([
   'mediaSource',
   // 弹幕翻译的资源下载：TranslationAssetError 的 code（services/translation/assets/download.ts）
   'translation',
-  // 播放内核：PlaybackError 的 code（packages/playback-core）
+  // 播放内核：PlaybackError 的 code（features/player/session/types.ts）
   'playback',
   // 图片字幕：PgsSessionError 的 code（services/media/subtitles/pgs）
   'pgs',

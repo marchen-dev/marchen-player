@@ -1,4 +1,4 @@
-import type { MediaPresentation } from '@marchen/playback-core'
+import type { MediaPresentation } from '@renderer/features/player/session/types'
 import { t } from '@renderer/lib/i18n'
 
 /** 解码说明的原因码：多线程运行时不可用，退回单线程。兼容内核的适配层写入，这里负责显示 */

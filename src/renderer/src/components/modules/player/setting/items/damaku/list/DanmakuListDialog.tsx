@@ -1,4 +1,4 @@
-import type { DanmakuListRow } from '@renderer/services/player-runtime/danmaku/danmaku-list'
+import type { DanmakuListRow } from '@renderer/features/player/danmaku/danmaku-list'
 import { formatTime } from '@marchen/player-ui/lib/format-time'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
@@ -11,20 +11,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@renderer/components/ui/select'
-import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
-import { cn } from '@renderer/lib/utils'
-import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
-import { usePlaybackClock } from '@renderer/services/player-runtime/context'
-import { blockDanmakuByText } from '@renderer/services/player-runtime/danmaku/block-danmaku-action'
+import { blockDanmakuByText } from '@renderer/features/player/danmaku/block-danmaku-action'
 import {
   createDanmakuBlocker,
   describeBlockHit,
-} from '@renderer/services/player-runtime/danmaku/danmaku-block'
+} from '@renderer/features/player/danmaku/danmaku-block'
 import {
   buildDanmakuList,
   filterDanmakuList,
   findCurrentRowIndex,
-} from '@renderer/services/player-runtime/danmaku/danmaku-list'
+} from '@renderer/features/player/danmaku/danmaku-list'
+import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
+import { cn } from '@renderer/lib/utils'
+import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { usePlaybackClock } from '@renderer/services/player-runtime/context'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useTranslationLookup } from '@renderer/services/translation/use-translation-lookup'
 import { useVirtualizer } from '@tanstack/react-virtual'

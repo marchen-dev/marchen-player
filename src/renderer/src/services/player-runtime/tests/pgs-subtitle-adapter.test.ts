@@ -1,4 +1,4 @@
-import type { PlaybackClock, PlaybackMediaSnapshot } from '@marchen/playback-core'
+import type { PlaybackClock, PlaybackMediaSnapshot } from '@renderer/features/player/session/types'
 import type { PgsBitmapFrame } from '@renderer/services/media/subtitles/pgs/protocol'
 import type { BitmapSessionListener } from '@renderer/services/media/subtitles/pgs/session'
 import type { BitmapSubtitleSession } from '../platform/ports'
