@@ -32,6 +32,14 @@
 
 关键事件有本地 outbox（见 outbox.ts），并不代表服务端一定已收妥。终端关闭、网络及采集拦截会造成缺失，漏斗应按相同时间窗与操作去重，不混用事件条数和安装数。
 
+### SDK 播放错误分类
+
+桌面媒体读取失败时，SDK 将网络中断和无效分段映射为应用的 `network`，将文件版本变化映射为 `source-unavailable`。原生媒体错误码 1～4 分别归入 `aborted`、`network`、`decode`、`not-supported`。切源等主动取消不作为异常上报。排查时结合错误上下文里的 `nativeCode`、`httpStatus`、`stage` 和 `retryable`，后者表示读取器允许重试，不代表重试成功或剩余次数。自动切换内核成功不计为最终播放失败。
+
+桌面远程播放分段请求遇到网络异常、408、429 或 5xx 时，主进程最多追加两次尝试（退避 250 / 500 ms）。已处理的响应带 `X-Marchen-Retry-Exhausted`，渲染进程不再对这次响应追加请求。流式响应已经开始后发生的中断仍由读取端处理。主进程不会把远程请求异常统一改写为 404。
+
+同一播放会话遇到租约失效、媒体源 401 / 403 或浏览器原生网络错误时最多重新打开一次。恢复成功仅记录 recovered 的操作日志。最终失败才展示错误并报告 `engine_start`，错误上下文 `playback` 提供可用的 HTTP 状态、SDK 错误码、原生错误码和失败阶段。文件变化或分段校验失败不自动续租。
+
 ## Sentry
 
 MediaBunny 无法识别封装时，自动和原生模式会尝试原生播放。成功出画记为 `media_prepare_completed.reason = native-format-fallback`。强制兼容模式或原生尝试失败时，`player.prepare_source` 保留原始格式异常，Sentry 的 `diagnostics.media` 包含文件扩展名 `extension`、大小 `size_bytes`、前至多 32 字节的十六进制 `header_hex`（读取失败为 null）以及尝试原生播放时的 `native_error`。这些明细不进入产品事件。
@@ -223,7 +231,7 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 弹幕翻译在本机用 WASM 引擎完成，不产生任何翻译接口请求；唯一的网络行为是从翻译资源存储桶下载引擎与模型：首次开启时下载，或者界面语言有对应的翻译模型（目前是 English）时在用户开启之前预下载。
 
 - `feature_used(danmaku_translation, action, value)`：`enable`（在下拉框选择某个目标语言，含首次确认通过）、`enable_cancelled`（首次下载确认时取消），这两个的 `value` 为目标语言（如 `en`）；`disable`（选择「不翻译」）、`retry`（下载失败或引擎出错后手动重试）不带 value。清除翻译模型为 `feature_used(settings, clear_translation_assets)`。
-- 翻译询问（界面语言不是中文、用户还没对弹幕翻译做过选择时，「弹幕加载完成」的提示里问一次）：`prompt_shown`（询问出现）、`prompt_accept`（点了「翻译」，随后还会有一次 `enable`）、`prompt_decline`（点了「不用」），`value` 均为目标语言。提示自行消失、用户没有选择时只有 `prompt_shown`。接受率用 `prompt_accept / prompt_shown`；同一次应用运行最多问一次，所以 `prompt_shown` 可以近似看作「被问到的会话数」。
+- 翻译询问（界面语言不是中文、用户还没对弹幕翻译做过选择时，弹幕加载后单独询问一次）：`prompt_shown`（询问出现）、`prompt_accept`（点了「翻译」，随后还会有一次 `enable`）、`prompt_decline`（点了「不用」），`value` 均为目标语言。提示自行消失、用户没有选择时只有 `prompt_shown`。接受率用 `prompt_accept / prompt_shown`；同一次应用运行最多问一次，所以 `prompt_shown` 可以近似看作「被问到的会话数」。
 - `danmaku_translation_assets_downloaded`（关键事件）：一次资源下载的结果。
   - `result`：`success` / `failed` / `cancelled`（首次确认时取消，或下载途中关闭翻译、清除资源）。
   - `trigger`：`first_enable`（首次开启并确认）、`auto_recover`（开关已开但本机资源缺失，例如被浏览器回收）、`retry`、`preload`（预下载：界面语言有对应模型，在用户开启翻译之前后台下载）。预下载途中用户开启了翻译时沿用同一个下载，仍记为 `preload`。

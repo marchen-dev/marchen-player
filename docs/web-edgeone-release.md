@@ -7,7 +7,7 @@
 1. 在控制台确认生产环境的关联分支和自动部署开关。不要把含未验证代码的分支直接关联生产；先建立或使用预览环境。当前截图没有展示这些值，因此不在文档中猜测分支名。
 2. Node 配置为 24.5.0（腾讯云构建文档列出的 24.x 预装版本），pnpm 固定 11.24.0。实际构建日志必须确认版本成功；若该项目运行环境不提供此版本，先在控制台选择可用的 Node 24，再同步 edgeone.json。不要退回 Node 22 忽略 engines。
 3. 安装命令为 `npx --yes pnpm@11.24.0 install --frozen-lockfile`；输出 `out/web`；构建命令为 `npx --yes pnpm@11.24.0 run build:web:release`。不要将命令退回普通 build:web 绕过检查。
-4. 仅提交源码、锁文件、运行资源准备脚本与配置。不要上传整个工作目录。`.tmp`、out、dist、test-results 是本地输出；public/wasm/libav 与 audio/soundtouch 由 media:prepare 生成，许可证及随包源码保留。
+4. 仅提交源码、锁文件、运行资源准备脚本与配置。不要上传整个工作目录。`.tmp`、out、dist、test-results 是本地输出；public/marchen 与 audio/soundtouch 由 media:prepare 生成，许可证及随包源码保留。
 
 ## 环境变量
 
