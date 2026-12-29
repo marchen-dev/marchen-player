@@ -135,6 +135,35 @@ describe('playbackHistoryAdapter', () => {
     adapter.dispose()
   })
 
+  it('连续跳转期间退出只保存最近确认的位置，暂停定位成功后立即写入', async () => {
+    const { runtime, emit } = createRuntime()
+    const update = vi.fn(async () => 1)
+    const adapter = new PlaybackHistoryAdapter({
+      runtime,
+      hash: 'hash',
+      repository: { get: vi.fn(), update },
+      now: () => 0,
+    })
+    adapter.start()
+    emit('seeking', mediaSnapshot({ currentTime: 60 }))
+    await adapter.flush()
+    expect(update).not.toHaveBeenCalled()
+    emit('time-update', mediaSnapshot({ currentTime: 12 }))
+    emit('time-update', mediaSnapshot({ currentTime: 13 }))
+    emit('seeking', mediaSnapshot({ currentTime: 82 }))
+    emit('seeking', mediaSnapshot({ currentTime: 91 }))
+    await adapter.flush()
+    expect(update).toHaveBeenLastCalledWith('hash', expect.objectContaining({ progress: 13 }))
+    emit('seeked', mediaSnapshot({ currentTime: 90.96, paused: true }))
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith('hash', expect.objectContaining({ progress: 90.96 })),
+    )
+    emit('seeking', mediaSnapshot({ currentTime: 66 }))
+    adapter.dispose()
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(4))
+    expect(update).toHaveBeenLastCalledWith('hash', expect.objectContaining({ progress: 90.96 }))
+  })
+
   it('只有到达片尾才从头播放', () => {
     expect(resumeTime(historyRecord({ progress: 90 }))).toBe(90)
     expect(resumeTime(historyRecord({ progress: 99.98 }))).toBe(99.98)
@@ -147,7 +176,9 @@ describe('playbackHistoryAdapter', () => {
     const { runtime, emit } = createRuntime()
     const update = vi.fn(async () => 1)
     const adapter = new PlaybackHistoryAdapter({
-      runtime, hash: 'hash', repository: { get: vi.fn(), update },
+      runtime,
+      hash: 'hash',
+      repository: { get: vi.fn(), update },
     })
     adapter.start()
     emit('metadata', mediaSnapshot({ currentTime: 0 }))

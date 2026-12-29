@@ -30,6 +30,7 @@ export class PlaybackHistoryAdapter {
   private disposed = false
   private lastSavedAt = Number.NEGATIVE_INFINITY
   private started = false
+  private confirmed?: PlaybackState
   private lastStatus: PlaybackState['status'] = 'idle'
 
   constructor(private readonly options: PlaybackHistoryAdapterOptions) {
@@ -62,7 +63,8 @@ export class PlaybackHistoryAdapter {
   private handleState(state: PlaybackState): void {
     this.markStartedForState(state)
     if (this.disposed || !hasTimeline(state)) return
-    const force = state.status === 'ended' || (state.status === 'paused' && this.lastStatus !== 'paused')
+    const force =
+      state.status === 'ended' || (state.status === 'paused' && this.lastStatus !== 'paused')
     void this.persist(state, force)
     this.lastStatus = state.status
   }
@@ -86,14 +88,26 @@ export class PlaybackHistoryAdapter {
   }
 
   private async persist(state: PlaybackState, force: boolean, strict = false): Promise<void> {
-    if (!hasTimeline(state) || state.duration <= 0 || !Number.isFinite(state.duration)) return
+    // 跳转请求只用于界面和故障恢复。退出时仅保存最近一次确认的位置。
+    if (state.status === 'seeking') {
+      if (!force || !this.confirmed) return
+      state = this.confirmed
+    }
+    if (
+      !hasTimeline(state) ||
+      state.status === 'seeking' ||
+      state.duration <= 0 ||
+      !Number.isFinite(state.duration)
+    )
+      return
     // 打开时的初始快照还没有播放进度，不能覆盖上次的续播位置。
     if (state.status === 'ready' && state.currentTime === 0) return
+    this.confirmed = state
     const now = this.now()
     if (!force && now - this.lastSavedAt < this.saveIntervalMs) return
     this.lastSavedAt = now
     const duration = finitePositive(state.duration)
-    const progress = state.status === 'ended' ? duration : timelineProgress(state)
+    const progress = state.status === 'ended' ? duration : finitePositive(state.currentTime)
     try {
       const write = this.writes
         .catch(() => {})
@@ -116,12 +130,6 @@ export class PlaybackHistoryAdapter {
 
 const hasTimeline = (state: PlaybackState): state is Extract<PlaybackState, { duration: number }> =>
   'duration' in state
-
-const timelineProgress = (state: Extract<PlaybackState, { duration: number }>) => {
-  if (state.status === 'ended') return finitePositive(state.duration)
-  if (state.status === 'seeking') return finitePositive(state.targetTime)
-  return finitePositive(state.currentTime)
-}
 
 const finitePositive = (value: number | undefined) =>
   Number.isFinite(value) ? Math.max(0, value ?? 0) : 0
