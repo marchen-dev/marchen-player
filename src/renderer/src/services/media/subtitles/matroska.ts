@@ -1,4 +1,5 @@
 import type { SubtitleErrorOptions, SubtitleFailureReason } from '@marchen/shared/media'
+import { decodeSubtitleText, decompressSubtitle, assTime as formatAssTime, readEbmlInteger } from '@marchen/player/subtitles'
 import { SubtitleError } from '@marchen/shared/media'
 
 /** 字幕消费者借用来源，不拥有关闭来源的权限。end 为排他边界。 */
@@ -79,12 +80,9 @@ interface ContentCompression {
   scope: number
 }
 
-const textDecoder = new TextDecoder('utf-8', { fatal: true })
 /** 逃出到调用方的错误统一带稳定原因码；只在内部消化的索引与附件预检路径保持普通 Error */
 const fail = (reason: SubtitleFailureReason, message: string, options?: SubtitleErrorOptions) =>
   new SubtitleError(reason, message, options)
-/** 单块解压上限，与单字段读取预算一致，防止压缩炸弹撑爆内存 */
-const INFLATE_BUDGET = 4 * 1024 * 1024
 const segmentIds = new Set([
   0x114D9B74, 0x1549A966, 0x1654AE6B, 0x1F43B675, 0x1C53BB6B, 0x1941A469, 0x1043A770, 0x1254C367,
 ])
@@ -95,14 +93,11 @@ const bitmapCodecs = new Set(['S_HDMV/PGS'])
 const unsupportedImageCodecs = new Set(['S_VOBSUB', 'S_DVBSUB', 'S_IMAGE/BMP'])
 
 function vint(bytes: Uint8Array, offset: number, keepMarker = false) {
-  const first = bytes[offset]
-  if (!first) throw fail('container_invalid', '无效的 EBML 变长整数')
-  let width = 1
-  while (!(first & (0x80 >> (width - 1)))) width++
-  if (offset + width > bytes.length) throw fail('container_invalid', 'EBML 头部被截断')
-  let value = BigInt(keepMarker ? first : first & (0xFF >> width))
-  for (let i = 1; i < width; i++) value = value * 256n + BigInt(bytes[offset + i])
-  return { width, value, unknown: !keepMarker && value === (1n << BigInt(width * 7)) - 1n }
+  try {
+    return readEbmlInteger(bytes, offset, keepMarker)
+  } catch (cause) {
+    throw fail('container_invalid', '无效或截断的 EBML 变长整数', { cause })
+  }
 }
 
 class Reader {
@@ -209,7 +204,7 @@ class Reader {
 
 function decodeText(bytes: Uint8Array) {
   try {
-    return textDecoder.decode(bytes).replace(/\0+$/, '')
+    return decodeSubtitleText(bytes)
   } catch (error) {
     throw fail('text_encoding', '字幕文本不是有效的 UTF-8', { cause: error })
   }
@@ -220,46 +215,14 @@ async function decompress(
   compression: ContentCompression,
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
-  if (compression.algo === 3) {
-    const restored = new Uint8Array(compression.settings.length + bytes.length)
-    restored.set(compression.settings)
-    restored.set(bytes, compression.settings.length)
-    return restored
-  }
-  // DecompressionStream('deflate') 即带 zlib 头的 RFC 1950 格式，与 Matroska zlib 一致。
-  const stream = new DecompressionStream('deflate')
-  const writer = stream.writable.getWriter()
-  // 写入错误会在读取端以同样的异常出现，这里吞掉避免未处理的 Promise 拒绝。
-  writer.write(bytes.slice()).catch(() => {})
-  writer.close().catch(() => {})
-  const reader = stream.readable.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
   try {
-    for (;;) {
-      signal?.throwIfAborted()
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > INFLATE_BUDGET) break
-      chunks.push(value)
-    }
-  } catch (error) {
-    reader.cancel().catch(() => {})
+    return await decompressSubtitle(bytes, compression.algo === 3 ? compression.settings : undefined, signal)
+  } catch (cause) {
     signal?.throwIfAborted()
-    throw fail('decompress_failed', '字幕块解压失败', { cause: error })
+    if (cause instanceof Error && 'code' in cause && cause.code === 'unsupported')
+      throw fail('too_large', '字幕块解压后超过 4 MiB 预算', { cause })
+    throw fail('decompress_failed', '字幕块解压失败', { cause })
   }
-  if (total > INFLATE_BUDGET) {
-    reader.cancel().catch(() => {})
-    throw fail('too_large', '字幕块解压后超过 4 MiB 预算')
-  }
-  const output = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) {
-    output.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return output
 }
 
 /** 只补充字幕输入；音视频和附件仍交给 MediaBunny。 */
@@ -909,8 +872,7 @@ export function assDialogue(cue: SubtitleCue, codec: string) {
 
 function assTime(seconds: number) {
   if (!Number.isFinite(seconds)) throw fail('event_invalid', '字幕时间无效')
-  const cs = Math.max(0, Math.round(seconds * 100))
-  return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, '0')}:${String(Math.floor(cs / 100) % 60).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`
+  return formatAssTime(seconds)
 }
 
 export const FONT_ATTACHMENT_BUDGET = 32 * 1024 * 1024

@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
 import {
   composeDisplaySet,
   decodeRle,
   paletteToRgba,
   parseDisplaySet,
   PgsError,
-} from '../subtitles/pgs'
+} from '@marchen/player/subtitles'
+import { describe, expect, it } from 'vitest'
 import {
   clearDisplaySet,
   concat,

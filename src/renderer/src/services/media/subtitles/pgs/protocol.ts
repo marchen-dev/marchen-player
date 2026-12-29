@@ -1,20 +1,7 @@
+import type { PgsSessionErrorCode, PgsSessionStats } from '@marchen/player/subtitles'
+export type { PgsSessionErrorCode, PgsSessionStats } from '@marchen/player/subtitles'
 export type PgsSource =
   { kind: 'file'; file: File } | { kind: 'url'; url: string; remote?: boolean }
-
-/** PGS 会话失败或降级的稳定原因码，供遥测聚合（design 第 8 节） */
-export type PgsSessionErrorCode =
-  /** 字幕轨没有索引，也无法借视频索引定位 */
-  | 'index_missing'
-  /** 回溯超过上限，当前位置暂不显示 */
-  | 'backtrack_exceeded'
-  /** 字幕块结构损坏 */
-  | 'block_invalid'
-  /** 显示集解析或合成失败 */
-  | 'decode_failed'
-  /** 读取来源失败 */
-  | 'read_failed'
-  /** Worker 启动或运行失败 */
-  | 'worker_failed'
 
 export interface PgsTrackRef {
   number: number
@@ -52,17 +39,6 @@ export interface PgsBitmapFrame {
   width: number
   height: number
   rects: PgsBitmapRect[]
-}
-
-export interface PgsSessionStats {
-  /** 从打开到第一次送出有内容的位图的耗时；没有显示过字幕时为 undefined */
-  firstBitmapMs?: number
-  readBytes: number
-  maxBacktrack: number
-  scanUsed: boolean
-  blockFailures: number
-  decodeFailures: number
-  hdr: boolean
 }
 
 export type PgsWorkerReply =

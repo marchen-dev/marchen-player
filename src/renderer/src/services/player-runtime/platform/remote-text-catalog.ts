@@ -1,5 +1,6 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
 import type { ResolvedTextSubtitleTrack, SubtitleTrackDescriptor } from './ports'
+import { ByteSourceError } from '@marchen/player'
 import { SubtitleError } from '@marchen/shared/media'
 import { t } from '@renderer/lib/i18n'
 import { telemetry } from '@renderer/services/telemetry/client'
@@ -33,6 +34,11 @@ export async function readRemoteSubtitleRange(
     } catch (cause) {
       signal.throwIfAborted()
       if (cause instanceof SubtitleError) throw cause
+      if (
+        cause instanceof ByteSourceError &&
+        (cause.code !== 'network' || cause.details.retryable === false)
+      )
+        throw new SubtitleError('read_failed', '远程字幕读取失败', { cause })
       const delay = retryDelays[attempt]
       if (delay === undefined) throw new SubtitleError('read_failed', '远程字幕读取失败', { cause })
       await new Promise<void>((resolve) => {

@@ -33,7 +33,7 @@ try {
     reads++
     if (inject && !failedRange && Number(b) - Number(a) + 1 === 1024) {
       failedRange = a
-      return r.fulfill({ status: 403, body: '' })
+      return r.fulfill({ status: 503, body: '' })
     }
     if (failedRange === a) recovered = true
     return r.fulfill({

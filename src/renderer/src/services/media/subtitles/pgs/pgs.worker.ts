@@ -1,11 +1,11 @@
 /// <reference lib="webworker" />
+import type { PgsLoaderFrame } from '@marchen/player/subtitles'
 import type { SubtitleSource } from '../matroska'
-import type { PgsLoaderFrame } from './loader'
 import type { PgsBitmapFrame, PgsSessionErrorCode, PgsWorkerReply, PgsWorkerRequest } from './protocol'
+import { PgsWindowLoader } from '@marchen/player/subtitles'
 import { SubtitleError } from '@marchen/shared/media'
 import { openRangeSource } from '../../range-source'
 import { MatroskaSubtitles } from '../matroska'
-import { PgsWindowLoader } from './loader'
 
 /**
  * PGS Worker：读取、解压、解析、合成都在这里完成，主线程只绘制 ImageBitmap。

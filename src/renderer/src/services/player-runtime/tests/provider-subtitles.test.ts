@@ -1,6 +1,7 @@
 import type { DurableMediaSource } from '@marchen/shared/media'
 import { providerHistoryKey, SubtitleError } from '@marchen/shared/media'
 import { describe, expect, it, vi } from 'vitest'
+import { openRangeSource } from '../../media/range-source'
 import { createElectronSubtitleCatalogPort } from '../platform/electron'
 import { listEmbeddedSubtitles } from '../platform/embedded-catalog'
 import { readRemoteSubtitleRange } from '../platform/remote-text-catalog'
@@ -98,6 +99,36 @@ it('桌面端只对 WebDAV 和直链的 Matroska 文件启用按窗口读取', (
 })
 
 describe('远程字幕分段重试', () => {
+  it.each([403, 412, 416, 503])('不重复请求不可恢复或重试已耗尽的分段 %i', async (status) => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { headers: { 'Content-Length': '4', ETag: '"v1"' } }),
+      )
+      .mockImplementation(
+        async () =>
+          new Response(null, {
+            status,
+            headers: status === 503 ? { 'X-Marchen-Retry-Exhausted': '1' } : {},
+          }),
+      )
+    vi.stubGlobal('fetch', fetcher)
+    try {
+      const source = await openRangeSource('marchen://media/test')
+      await expect(
+        readRemoteSubtitleRange(
+          (signal) => source.read(0, 4, signal),
+          new AbortController().signal,
+        ),
+      ).rejects.toMatchObject({
+        reason: 'read_failed',
+        cause: { details: { httpStatus: status, retryable: false } },
+      })
+      expect(fetcher).toHaveBeenCalledTimes(2) // HEAD + 一次 GET
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it('短暂断网后只重试失败的读取', async () => {
     vi.useFakeTimers()
     try {

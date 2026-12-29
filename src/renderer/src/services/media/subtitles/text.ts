@@ -1,4 +1,5 @@
 import type { SubtitleCue } from './matroska'
+import { assHeader, assTime, inlineText } from '@marchen/player/subtitles'
 import { SubtitleError } from '@marchen/shared/media'
 import { t } from '@renderer/lib/i18n'
 
@@ -72,18 +73,6 @@ function timestamp(value: string, format: 'srt' | 'vtt'): number | undefined {
   return Number.isFinite(seconds) ? seconds : undefined
 }
 
-const assHeader = `[Script Info]
-ScriptType: v4.00+
-PlayResX: 1920
-PlayResY: 1080
-WrapStyle: 0
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial,80,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,40,40,40,1
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-`
-
 /** 转换时写入的 Arial 是占位值，不应据此加载用户系统字体。 */
 export const isConvertedTextSubtitle = (content: string) => content.startsWith(assHeader)
 
@@ -97,38 +86,4 @@ export function textSubtitlesToAss(cues: readonly SubtitleCue[]) {
     return `Dialogue: 0,${assTime(cue.start)},${assTime(cue.end)},Default,,0,0,0,,${inlineText(cue.text)}`
   })
   return assHeader + lines.join('\n')
-}
-
-function assTime(seconds: number) {
-  const cs = Math.max(0, Math.round(seconds * 100))
-  return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, '0')}:${String(Math.floor(cs / 100) % 60).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`
-}
-
-function inlineText(text: string) {
-  // 只允许基础文字装饰；用户文本里的 ASS 控制符不得直接变成排版指令。
-  return text
-    .split(/(<[^>]*>)/g)
-    .map((part) => {
-      const tag = part.match(/^<(\/)?([biu])>$/i)
-      if (tag) return `{\\${tag[2].toLowerCase()}${tag[1] ? 0 : 1}}`
-      if (/^<[^>]*>$/.test(part)) return ''
-      return part
-        .replace(
-          /&(?:amp|lt|gt|quot|apos|nbsp);/g,
-          (entity) =>
-            ({
-              '&amp;': '&',
-              '&lt;': '<',
-              '&gt;': '>',
-              '&quot;': '"',
-              '&apos;': "'",
-              '&nbsp;': '\u00A0',
-            })[entity]!,
-        )
-        .replace(/\\/g, '\\\uFEFF')
-        .replace(/\{/g, '\\{')
-        .replace(/\}/g, '\\}')
-        .replace(/\n/g, '\\N')
-    })
-    .join('')
 }

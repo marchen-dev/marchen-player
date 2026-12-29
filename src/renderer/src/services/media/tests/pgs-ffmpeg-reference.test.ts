@@ -9,13 +9,13 @@
  *   PGS_SAMPLE_STREAM=0 \             # 可选，第几条字幕流
  *   pnpm vitest run --config vitest.player-runtime.config.ts pgs-ffmpeg-reference
  */
-import type { DisplaySet } from '../subtitles/pgs'
+import type { DisplaySet } from '@marchen/player/subtitles'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { composeDisplaySet, isIndependent, parseDisplaySet } from '@marchen/player/subtitles'
 import { afterAll, describe, expect, it } from 'vitest'
-import { composeDisplaySet, isIndependent, parseDisplaySet } from '../subtitles/pgs'
 
 const sample = process.env.PGS_SAMPLE
 const times = (process.env.PGS_SAMPLE_TIMES ?? '322.3,4200.5').split(',').map(Number)

@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import {
   activeIndex,
   backtrack,
@@ -7,7 +6,8 @@ import {
   PGS_WINDOW,
   readAheadEnd,
   uncovered,
-} from '../subtitles/pgs/window'
+} from '@marchen/player/subtitles'
+import { describe, expect, it } from 'vitest'
 
 const times = [1, 2, 3, 4, 5, 6, 7]
 

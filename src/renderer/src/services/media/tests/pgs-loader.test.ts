@@ -1,16 +1,14 @@
 /**
  * 窗口加载器：用 mkvmerge 生成的 fixtures/pgs 素材（显示集 1–7 秒，见 scripts/generate-pgs-fixtures.mts）。
  */
+import type { PgsBlockSource, PgsLoaderFrame, PgsWindowParams } from '@marchen/player/subtitles'
 import type { CuePosition } from '../subtitles/matroska'
-import type { PgsBlockSource, PgsLoaderFrame } from '../subtitles/pgs/loader'
 import type { PgsSessionErrorCode } from '../subtitles/pgs/protocol'
-import type { PgsWindowParams } from '../subtitles/pgs/window'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { PGS_WINDOW, PgsWindowLoader } from '@marchen/player/subtitles'
 import { describe, expect, it } from 'vitest'
 import { MatroskaSubtitles } from '../subtitles/matroska'
-import { PgsWindowLoader } from '../subtitles/pgs/loader'
-import { PGS_WINDOW } from '../subtitles/pgs/window'
 
 const openFixture = async (name: string) => {
   const bytes = new Uint8Array(readFileSync(join(__dirname, 'fixtures/pgs', name)))
