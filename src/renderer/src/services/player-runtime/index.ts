@@ -5,8 +5,6 @@ export {
   usePlaybackViewModel,
   usePlayerRuntime,
 } from './context'
-export { PlaybackVisualStateBridge } from './fallback-state'
-export type { PlaybackFallbackStatePort } from './fallback-state'
 export {
   PlaybackHistoryAdapter,
   PlaybackSnapshotAdapter,

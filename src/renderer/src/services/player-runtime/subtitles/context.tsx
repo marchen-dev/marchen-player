@@ -1,6 +1,6 @@
+import type { Rotation } from '@marchen/player'
 import type { DurableMediaSource } from '@marchen/shared/media'
 import type {
-  PlaybackVisualStateBridge,
   PlayerRuntime,
   ResolvedSubtitleTrack,
   SubtitleCatalogPort,
@@ -74,20 +74,20 @@ const NativeSubtitleContext = createContext<NativeSubtitleContextValue | null>(n
 
 interface NativeSubtitleProviderProps extends PropsWithChildren {
   video: HTMLVideoElement | null
+  rotation: Rotation
   runtime: PlayerRuntime
   catalog: SubtitleCatalogPort
   source: DurableMediaSource
   hash: string
-  fallbackState?: PlaybackVisualStateBridge
 }
 
 export const NativeSubtitleProvider = ({
   video,
+  rotation,
   runtime,
   catalog,
   source,
   hash,
-  fallbackState,
   children,
 }: NativeSubtitleProviderProps) => {
   const { subtitleScale } = usePlayerSettingsValue()
@@ -299,7 +299,8 @@ export const NativeSubtitleProvider = ({
         videoHeight: runtime.presentation?.height || video.videoHeight,
         containerWidth: root.clientWidth,
         containerHeight: root.clientHeight,
-        rotation: Number(video.dataset.rotation || 0),
+        // 切核时新 video 的 data-rotation 尚未写入，按 0° 重设画布会清空字幕。
+        rotation,
         pixelRatio: window.devicePixelRatio || 1,
       })
       if (!layout) return
@@ -308,8 +309,6 @@ export const NativeSubtitleProvider = ({
     }
     const observer = new ResizeObserver(resize)
     observer.observe(root)
-    const rotationObserver = new MutationObserver(resize)
-    rotationObserver.observe(video, { attributes: true, attributeFilter: ['data-rotation'] })
     video.addEventListener('loadedmetadata', resize)
     let dimensions = ''
     let frame = 0
@@ -327,9 +326,8 @@ export const NativeSubtitleProvider = ({
       cancelAnimationFrame(frame)
       video.removeEventListener('loadedmetadata', resize)
       observer.disconnect()
-      rotationObserver.disconnect()
     }
-  }, [runtime, video])
+  }, [runtime, video, rotation])
 
   useEffect(() => {
     let cancelled = false
@@ -585,12 +583,6 @@ export const NativeSubtitleProvider = ({
     ],
   )
 
-  fallbackState?.bindSubtitle({
-    selectedId,
-    timeOffset,
-    selectSubtitle: selectTrack,
-    setSubtitleTimeOffset: updateTimeOffset,
-  })
 
   return <NativeSubtitleContext value={value}>{children}</NativeSubtitleContext>
 }

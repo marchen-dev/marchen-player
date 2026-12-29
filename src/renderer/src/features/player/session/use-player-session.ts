@@ -1,6 +1,7 @@
-import type { Engine, OpenOptions, PlayerError } from '@marchen/player'
-import { ByteSourceError } from '@marchen/player'
+import type { ActualEngine, Engine, OpenOptions, PlayerErrorCode } from '@marchen/player'
+import { ByteSourceError, PlayerError as SDKPlayerError } from '@marchen/player'
 import { usePlayer } from '@marchen/player-react'
+import { UserError } from '@marchen/shared/errors'
 import { isSampleKind } from '@marchen/shared/media'
 import { RemoteMediaError } from '@marchen/shared/media/remote'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
@@ -22,11 +23,12 @@ import { sampleHost } from '@renderer/services/sample/embed'
 import { SAMPLE_PREVIEW_SECONDS } from '@renderer/services/sample/manifest'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { PlaybackTelemetryObserver } from '@renderer/services/telemetry/playback-observer'
+import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { getPlayerOperationId } from '@renderer/services/telemetry/player-loading-observer'
 import { useEffect, useRef, useState } from 'react'
 import { toMediaInput } from '../platform/sdk-source'
 import { canRenewSource } from '../status/recovery-policy'
-import { appTrack, commandError, PlayerRuntime } from './runtime'
+import { appTrack, commandError, PlayerRuntime, wantsPlayback } from './runtime'
 
 /** 同一个逻辑文件只拥有一个 SDK 会话。重新匹配弹幕不改变文件的所有权。 */
 export function usePlayerSession() {
@@ -51,7 +53,7 @@ export function usePlayerSession() {
     const embeddedSample = Boolean(sampleHost) && isSampleKind(media.source)
     const supports = getCompatSupport().supported
     let preference: Engine = jotaiStore.get(playerSettingAtom).enginePreference ?? 'auto'
-    let actual: Exclude<Engine, 'auto'> | undefined
+    let actual: ActualEngine | undefined
     let generation = 0
     let selection = 0
     let pending: Engine | undefined
@@ -59,7 +61,6 @@ export function usePlayerSession() {
     let opening = false
     let formatUnsupported = false
 
-    let waiting = false
     let attempt = ''
     let audioChange = false
     let switchError: string | undefined
@@ -86,7 +87,7 @@ export function usePlayerSession() {
         error,
       })
     }
-    function fail(error: unknown, code?: PlayerError['code'], nativeCode?: number) {
+    function fail(error: unknown, code?: PlayerErrorCode, nativeCode?: number) {
       if (signal.aborted || failed || (error instanceof Error && error.name === 'AbortError'))
         return
       if (error instanceof ByteSourceError) code = error.code
@@ -134,18 +135,7 @@ export function usePlayerSession() {
         publish()
       }
       observer.observePresentation(info)
-      observer.observe(
-        session.state,
-        media.source.kind === 'provider-item' ? media.source.provider : media.source.kind,
-        session.state.status === 'seeking' && info?.engine === 'native'
-          ? session.clock.snapshot().buffered
-          : undefined,
-      )
-      if (!!info?.buffering !== waiting) {
-        waiting = !waiting
-        if (waiting) observer.onWaiting()
-        else observer.onPlaying()
-      }
+      observer.observe(session.state)
     })
     function present(reason: string) {
       const info = session.presentation
@@ -187,6 +177,21 @@ export function usePlayerSession() {
           })
     }
     const detach = [
+      player.on('bufferingchange', ({ buffering }) => {
+        if (buffering) observer.onWaiting()
+        else observer.onPlaying()
+      }),
+      player.on('seeking', (event) => {
+        if (event.reason !== 'seek') return
+        recordPlayerAction('seek', event.targetTime)
+        const snapshot = player.getSnapshot()
+        observer.onSeeking(
+          event,
+          media.source.kind === 'provider-item' ? media.source.provider : media.source.kind,
+          snapshot.engine === 'native' ? snapshot.buffered : undefined,
+        )
+      }),
+      player.on('seekend', (event) => observer.onSeekEnd(event)),
       player.on('opening', () => {
         actual = player.getSnapshot().engine ?? undefined
         setVideo(player.getVideoElement())
@@ -207,8 +212,7 @@ export function usePlayerSession() {
         }
         fail(cause, e.code, e.nativeCode)
       }),
-      player.on('ready', () => {
-        const fallback = player.getStats().engineFallback
+      player.on('ready', ({ engineFallback: fallback }) => {
         present(
           fallback ??
             (preference === 'auto'
@@ -227,19 +231,23 @@ export function usePlayerSession() {
           })
       }),
       player.on('enginechange', (e) => {
-        const from = actual
-        if (!pending) {
+        if (e.reason !== 'manual') {
           attempt = observer.beginPrepare(++generation, e.engine)
-          if (!audioChange)
-            observer.engineChanged({
-              from,
-              to: e.engine,
-              trigger: 'automatic',
-              result: 'success',
-              committed_preference: preference,
-            })
+          observer.engineChanged({
+            from: e.previousEngine,
+            to: e.engine,
+            trigger: e.reason === 'audio-switch' ? 'audio-track' : 'automatic',
+            result: 'success',
+            committed_preference: preference,
+          })
         }
-        present(pending ? 'preference' : audioChange ? 'audio-track' : 'native-decode-failed')
+        present(
+          e.reason === 'manual'
+            ? 'preference'
+            : e.reason === 'audio-switch'
+              ? 'audio-track'
+              : 'native-decode-failed',
+        )
       }),
     ]
     async function selectPreference(next: Engine) {
@@ -295,24 +303,21 @@ export function usePlayerSession() {
       const track = session.audioTracks.tracks.find((t) => t.id === trackId)
       if (!track || signal.aborted || pending) return
       const token = ++selection
-      const from = actual
       audioChange = true
       publish()
       try {
         await player.audio.select(`audio-${trackId}`)
         if (signal.aborted || token !== selection || session.audioTracks.selectedId !== trackId)
           return
-        if (from !== actual && actual)
-          observer.engineChanged({
-            from,
-            to: actual,
-            trigger: 'audio-track',
-            result: 'success',
-            committed_preference: preference,
-          })
         if (!isSampleKind(media.source)) await db.history.update(media.hash, { audioTrack: track })
       } catch (error) {
         if (!signal.aborted && token === selection) commandError(error)
+        if (error instanceof SDKPlayerError) {
+          if (error.code === 'empty_audio')
+            throw new UserError('playback.empty_audio', '该音轨没有音频数据')
+          if (error.code === 'unverified_audio')
+            throw new UserError('playback.unverified_audio', '暂时无法确认该音轨有音频数据，请重试')
+        }
         throw error
       } finally {
         if (token === selection) {
@@ -375,23 +380,25 @@ export function usePlayerSession() {
         signal.throwIfAborted()
         const initialTime = embeddedSample
           ? SAMPLE_PREVIEW_SECONDS
-          : media.startFromBeginning ? 0 : resumeTime(history)
+          : media.startFromBeginning
+            ? 0
+            : resumeTime(history)
         const startTime =
           (retry || renewing) && prev.canPlay ? (prev.seekTarget ?? prev.currentTime) : initialTime
         const input = toMediaInput(media.source, resource)
 
         await player.open(input, {
           signal,
-          engine,
-          ...(resolveAudio && { resolveAudio }),
+          ...(audio && engine !== 'native'
+            ? { engine, audio: { id: audio } }
+            : { engine, ...(resolveAudio && { resolveAudio }) }),
           startTime,
           probe: 'always',
           discoverEmbeddedSubtitles: false,
-          ...(audio && { audio: { id: audio } }),
         })
         transferred = true
         signal.throwIfAborted()
-        if ((!retry && !renewing) || !prev.canPlay || !prev.paused)
+        if ((!retry && !renewing) || !prev.canPlay || wantsPlayback(prev))
           await session.start(embeddedSample)
       } catch (error) {
         if (renewalPending) return

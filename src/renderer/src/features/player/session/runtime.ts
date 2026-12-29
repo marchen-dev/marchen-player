@@ -4,7 +4,6 @@ import type {
   MediaPresentation,
   PlaybackClock,
   PlaybackError,
-  PlaybackMediaRestoreState,
   PlaybackSource,
   PlaybackState,
 } from '@renderer/features/player/session/types'
@@ -18,6 +17,7 @@ export type PlayerRuntimeCommands = PlayerRuntime['commands']
 
 export function appTrack(track: AudioTrack, index: number): MediaAudioTrack {
   return {
+    ...(track.empty && { empty: true }),
     id: Number(track.id.replace(/^audio-/, '')),
     label: track.name || defaultAudioTrackLabel(track.number ?? index + 1),
     language: track.language,
@@ -26,6 +26,10 @@ export function appTrack(track: AudioTrack, index: number): MediaAudioTrack {
     channels: track.channels ?? 0,
   }
 }
+export function wantsPlayback(snapshot: PlayerSnapshot) {
+  return snapshot.playbackIntent ? snapshot.playbackIntent === 'play' : !snapshot.paused
+}
+
 export function commandError(error: unknown) {
   if (
     error instanceof Error &&
@@ -45,8 +49,8 @@ export class PlayerRuntime {
     observer: new Set(),
   }
   private destroyed = false
-  private internal = false
   private pendingAutoplay = false
+  private playbackRequest = 0
   private unsubscribe: () => void
   private current: PlaybackState = { status: 'idle' }
   private last: PlayerSnapshot
@@ -91,7 +95,7 @@ export class PlayerRuntime {
     }
   }
   async selectAudioTrack(id: number) {
-    if (this.onSelect) await this.onSelect(id)
+    if (!this.destroyed && this.onSelect) await this.onSelect(id)
   }
   private sync() {
     if (this.destroyed) return
@@ -102,6 +106,15 @@ export class PlayerRuntime {
       this.pendingAutoplay = false
     }
     if (s.canPlay) this.last = s
+    else if (s.lastError && s.lastError.sessionId === this.last.sessionId && this.last.canPlay) {
+      // Retry may resume the interrupted target. History only sees confirmed playback state.
+      this.last = {
+        ...this.last,
+        ...(s.lastError.playbackIntent && { playbackIntent: s.lastError.playbackIntent }),
+        currentTime: s.lastError.currentTime,
+        seekTarget: s.lastError.targetTime,
+      }
+    }
     const { id, title } = this.source
     if (s.engine && s.engine !== this.source.engine)
       this.source =
@@ -118,7 +131,7 @@ export class PlayerRuntime {
         ...base,
         status: 'seeking',
         targetTime: s.seekTarget ?? s.currentTime,
-        resumeAfterSeek: !s.paused,
+        resumeAfterSeek: wantsPlayback(s),
       }
     else if (s.status === 'ended') this.current = { ...base, status: 'ended' }
     else this.current = { ...base, status: s.status, currentTime: s.currentTime }
@@ -190,15 +203,24 @@ export class PlayerRuntime {
       this.listeners.delete(listener)
     }
   }
-  async start(muteIfBlocked = false) {
-    if (!this.player.getSnapshot().canPlay || this.destroyed) return
+  start(muteIfBlocked = false) {
+    return this.requestPlayback(() => this.player.play(), muteIfBlocked)
+  }
+  private async requestPlayback(command: () => Promise<void>, muteIfBlocked = false) {
+    const { canPlay, sessionId } = this.player.getSnapshot()
+    if (!canPlay || this.destroyed) return
+    const request = ++this.playbackRequest
     this.pendingAutoplay = false
     try {
-      await this.player.play()
+      await command()
     } catch (error) {
       if (this.destroyed || (error instanceof Error && error.name === 'AbortError')) return
       if (!(error instanceof Error && error.name === 'NotAllowedError')) throw error
-      if (muteIfBlocked && !this.player.getSnapshot().muted) {
+      // A late autoplay rejection must not mute a replacement or undo a later pause.
+      const current = this.player.getSnapshot()
+      if (request !== this.playbackRequest || current.sessionId !== sessionId || !current.canPlay)
+        return
+      if (muteIfBlocked && !current.muted) {
         this.player.setMuted(true)
         return this.start(false)
       }
@@ -208,58 +230,60 @@ export class PlayerRuntime {
   retryBlockedAutoplay() {
     if (this.pendingAutoplay) void this.start().catch(commandError)
   }
-  restoreCommands<T>(run: () => T): T {
-    const before = this.internal
-    this.internal = true
-    try {
-      return run()
-    } finally {
-      this.internal = before
-    }
-  }
   readonly commands = {
+    togglePlayback: () => {
+      const state = this.player.getSnapshot()
+      if (this.destroyed || !state.canPlay) return
+      recordPlayerAction(wantsPlayback(state) ? 'pause' : 'play')
+      return this.requestPlayback(() => this.player.togglePlayback()).catch(commandError)
+    },
+    seekBy: (seconds: number) => {
+      if (!this.destroyed && this.player.getSnapshot().canPlay)
+        void this.player.seekBy(seconds).catch(commandError)
+    },
     play: async () => {
-      if (!this.internal) recordPlayerAction('play')
+      if (this.destroyed) return
+      recordPlayerAction('play')
       await this.start().catch(commandError)
     },
     pause: () => {
+      if (this.destroyed) return
+      this.playbackRequest++
       this.pendingAutoplay = false
-      if (!this.internal) recordPlayerAction('pause')
+      recordPlayerAction('pause')
       if (this.player.getSnapshot().canPlay) this.player.pause()
     },
     seek: (time: number) => {
-      if (!this.internal) recordPlayerAction('seek', time)
-      if (this.player.getSnapshot().canPlay)
+      if (!this.destroyed && this.player.getSnapshot().canPlay)
         void this.player.seek(Math.max(0, time)).catch(commandError)
     },
     setRate: (rate: number) => {
-      if (!this.internal) recordPlayerAction('rate', rate)
+      if (this.destroyed) return
+      recordPlayerAction('rate', rate)
       this.player.setPlaybackRate(rate)
     },
-    setMuted: (muted: boolean) => this.player.setMuted(muted),
-    setVolume: (volume: number) => this.player.setVolume(volume),
-    restore: (state: PlaybackMediaRestoreState) =>
-      this.restoreCommands(() => {
-        this.commands.setVolume(state.volume)
-        this.commands.setMuted(state.muted)
-        this.commands.setRate(state.rate)
-        this.commands.seek(state.currentTime)
-        if (state.paused) this.commands.pause()
-        else void this.commands.play()
-      }),
+    setMuted: (muted: boolean) => {
+      if (!this.destroyed) this.player.setMuted(muted)
+    },
+    setVolume: (volume: number) => {
+      if (!this.destroyed) this.player.setVolume(volume)
+    },
     cancel: () => {
+      if (this.destroyed) return
+      this.playbackRequest++
+      this.pendingAutoplay = false
       void this.player.close().catch(commandError)
     },
   }
-  beginNativeScrub = () => {
-    if (!this.player.getSnapshot().canPlay) return
-    const gesture = this.player.beginNativeScrub()
+  beginScrub = () => {
+    if (this.destroyed || !this.player.getSnapshot().canPlay) return
+    const gesture = this.player.beginScrub()
     if (!gesture) return
     return {
       move: gesture.move,
       finish: (time?: number) => {
-        if (time !== undefined) recordPlayerAction('seek', time)
-        void gesture.finish(time).catch(commandError)
+        const operation = time === undefined ? gesture.cancel() : gesture.commit(time)
+        void operation.catch(commandError)
       },
     }
   }

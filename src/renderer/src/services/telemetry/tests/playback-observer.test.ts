@@ -10,6 +10,12 @@ import {
   getPlaybackHeartbeat,
 } from '../playback-session'
 
+const seeking = (targetTime: number, requestId = 1) => ({
+  sessionId: 1,
+  requestId,
+  targetTime,
+  reason: 'seek' as const,
+})
 const source = { id: 'source', url: 'private', autoplay: true }
 const playing = (time = 0): PlaybackState => ({
   status: 'playing',
@@ -63,7 +69,9 @@ describe('playback telemetry observer', () => {
       targetTime: 40,
       resumeAfterSeek: true,
     })
+    next.onSeeking(seeking(40))
     next.observe(playing(41))
+    next.onSeekEnd({ ...seeking(40), outcome: 'completed', currentTime: 41, durationMs: 11 })
     expect(getPlaybackHeartbeat()).toMatchObject({
       operation_id: 'next',
       playback_session_id: next.playbackSessionId,
@@ -155,12 +163,22 @@ describe('seek 回执与首帧去重', () => {
     observer.beginPrepare(1, 'native')
     observer.observe(playing(40))
     for (const targetTime of [10, 20]) {
-      observer.observe(
-        { status: 'seeking', source, duration: 120, targetTime, resumeAfterSeek: true, rate: 1 },
-        'webdav',
-        [[10, 20]],
-      )
+      observer.observe({
+        status: 'seeking',
+        source,
+        duration: 120,
+        targetTime,
+        resumeAfterSeek: true,
+        rate: 1,
+      })
+      observer.onSeeking(seeking(targetTime), 'webdav', [[10, 20]])
       observer.observe(playing(targetTime))
+      observer.onSeekEnd({
+        ...seeking(targetTime),
+        outcome: 'completed',
+        currentTime: targetTime,
+        durationMs: 100,
+      })
     }
     expect(
       events.filter((e) => e.name === 'playback_seek_completed').map((e) => e.properties),
@@ -181,16 +199,45 @@ describe('seek 回执与首帧去重', () => {
       rate: 1,
     })
     observer.observe(seek(50))
+    observer.onSeeking(seeking(50))
     tick(20)
     observer.observe(seek(10))
+    observer.onSeekEnd({ ...seeking(50), outcome: 'cancelled', durationMs: 20 })
+    observer.onSeeking(seeking(10, 2))
     tick(70)
     observer.observe(playing(10))
+    observer.onSeekEnd({ ...seeking(10, 2), outcome: 'completed', durationMs: 70, currentTime: 10 })
     observer.observe(playing(10.1))
     const results = events.filter((event) => event.name === 'playback_seek_completed')
     expect(results.map((event) => event.properties)).toEqual([
       expect.objectContaining({ target_time: 50, duration_ms: 20, result: 'cancelled' }),
       expect.objectContaining({ target_time: 10, duration_ms: 70, result: 'success' }),
     ])
+  })
+  it('忽略音轨重定位和旧回执，回退换核后使用 SDK 的终态和耗时', () => {
+    const { observer, events } = harness()
+    observer.beginPrepare(1, 'native')
+    observer.onSeeking({ ...seeking(5), reason: 'audio-switch' })
+    observer.onSeekEnd({
+      ...seeking(5),
+      reason: 'audio-switch',
+      outcome: 'completed',
+      durationMs: 10,
+      currentTime: 5,
+    })
+    observer.onSeeking(seeking(20, 2))
+    observer.beginPrepare(2, 'compat')
+    observer.onSeekEnd({ ...seeking(20, 2), sessionId: 0, outcome: 'cancelled', durationMs: 10 })
+    observer.onSeekEnd({ ...seeking(20), outcome: 'cancelled', durationMs: 20 })
+    observer.onSeekEnd({
+      ...seeking(20, 2),
+      outcome: 'completed',
+      durationMs: 123,
+      currentTime: 20,
+    })
+    expect(
+      events.filter((e) => e.name === 'playback_seek_completed').map((e) => e.properties),
+    ).toMatchObject([{ target_time: 20, result: 'success', duration_ms: 123 }])
   })
   it('同一 attempt 的重复首帧与换内核取消都只记录一次', () => {
     const { observer, events } = harness()
@@ -205,9 +252,21 @@ describe('seek 回执与首帧去重', () => {
       resumeAfterSeek: false,
       rate: 1,
     })
+    observer.onSeeking(seeking(20))
     observer.beginPrepare(2, 'compat')
+    observer.onSeekEnd({ ...seeking(20), outcome: 'cancelled', durationMs: 22 })
     observer.finish('source_changed')
     expect(events.filter((event) => event.name === 'media_prepare_completed')).toHaveLength(1)
     expect(events.filter((event) => event.name === 'playback_seek_completed')).toHaveLength(1)
   })
+})
+
+it('取消本地拖动的恢复定位不计入用户跳转', () => {
+  const { observer, events } = harness()
+  observer.beginPrepare(1, 'native')
+  const restore = { ...seeking(32), reason: 'scrub-cancel' as const }
+  observer.onSeeking(restore)
+  observer.onSeekEnd({ ...restore, outcome: 'completed', durationMs: 38, currentTime: 32 })
+  observer.finish('source_changed')
+  expect(events.filter((e) => e.name === 'playback_seek_completed')).toHaveLength(0)
 })

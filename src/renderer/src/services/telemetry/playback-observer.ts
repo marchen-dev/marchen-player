@@ -1,3 +1,4 @@
+import type { PlayerEvents } from '@marchen/player'
 import type { MediaPresentation, PlaybackState } from '@renderer/features/player/session/types'
 import type { TelemetryEventMap, TelemetryEventName, TelemetrySpan } from './contracts'
 
@@ -41,6 +42,8 @@ export class PlaybackTelemetryObserver {
 
   #attempt?: Attempt
   #seek?: {
+    sessionId: number
+    requestId: number
     target: number
     startedAt: number
     distance?: number
@@ -94,7 +97,6 @@ export class PlaybackTelemetryObserver {
   }
 
   beginPrepare(generation: number, engine?: 'native' | 'compat'): string {
-    this.#finishSeek('cancelled')
     this.#attempt?.finishSpan()
     this.#backend = undefined
     this.#lastFrames = 0
@@ -194,11 +196,44 @@ export class PlaybackTelemetryObserver {
       )
   }
 
-  observe(
-    state: PlaybackState,
+  onSeeking(
+    event: PlayerEvents['seeking'],
     source?: TelemetryEventMap['playback_seek_completed']['source_type'],
     buffered?: ReadonlyArray<readonly [number, number]>,
   ) {
+    if (this.#ended || event.reason !== 'seek') return
+    this.#finishSeek('cancelled')
+    const { sessionId, requestId, targetTime } = event
+    this.#lastSeekTarget = targetTime
+    this.#seek = {
+      sessionId,
+      requestId,
+      target: targetTime,
+      startedAt: this.now(),
+      source,
+      distance:
+        this.#currentTime === undefined ? undefined : Math.abs(targetTime - this.#currentTime),
+      buffered: buffered?.some(([start, end]) => start <= targetTime && targetTime < end),
+    }
+    this.sink.breadcrumb('seek', {
+      operation_id: this.operationId,
+      target_time: targetTime,
+      attempt_id: this.#attempt?.id,
+    })
+    this.#finishStall(false)
+  }
+
+  onSeekEnd(event: PlayerEvents['seekend']) {
+    if (
+      event.reason !== 'seek' ||
+      event.sessionId !== this.#seek?.sessionId ||
+      event.requestId !== this.#seek.requestId
+    )
+      return
+    this.#finishSeek(event.outcome === 'completed' ? 'success' : event.outcome, event.durationMs)
+  }
+
+  observe(state: PlaybackState) {
     if (this.#ended) return
     const at = this.now()
     if ('currentTime' in state) this.#currentTime = state.currentTime
@@ -206,38 +241,6 @@ export class PlaybackTelemetryObserver {
       this.#watchedMs += Math.max(0, at - this.#lastObservedAt)
     this.#lastObservedAt = at
 
-    if (state.status === 'seeking' && (!this.#seek || state.targetTime !== this.#seek.target)) {
-      this.#finishSeek('cancelled')
-      this.#lastSeekTarget = state.targetTime
-      this.#seek = {
-        target: state.targetTime,
-        startedAt: at,
-        source,
-        distance:
-          this.#currentTime === undefined
-            ? undefined
-            : Math.abs(state.targetTime - this.#currentTime),
-        buffered: buffered?.some(
-          ([start, end]) => start <= state.targetTime && state.targetTime < end,
-        ),
-      }
-      this.sink.breadcrumb('seek', {
-        operation_id: this.operationId,
-        target_time: state.targetTime,
-        attempt_id: this.#attempt?.id,
-      })
-      this.#finishStall(false)
-    }
-
-    if (this.#seek && state.status !== 'seeking') {
-      this.#finishSeek(
-        state.status === 'error'
-          ? 'failed'
-          : state.status === 'playing' || state.status === 'paused' || state.status === 'ended'
-            ? 'success'
-            : 'cancelled',
-      )
-    }
     if (state.status === 'playing' && this.#lastStatus !== 'playing') this.onPlaying()
 
     this.#lastStatus = state.status
@@ -292,7 +295,7 @@ export class PlaybackTelemetryObserver {
     this.#end()
   }
 
-  #finishSeek(result: TelemetryEventMap['playback_seek_completed']['result']) {
+  #finishSeek(result: TelemetryEventMap['playback_seek_completed']['result'], durationMs?: number) {
     const seek = this.#seek
     if (!seek) return
     this.#seek = undefined
@@ -304,7 +307,7 @@ export class PlaybackTelemetryObserver {
       source_type: seek.source,
       seek_distance_s: seek.distance,
       target_buffered: seek.buffered,
-      duration_ms: Math.max(0, this.now() - seek.startedAt),
+      duration_ms: durationMs ?? Math.max(0, this.now() - seek.startedAt),
       result,
     })
   }

@@ -17,7 +17,6 @@ import {
   NativeDanmakuProvider,
   NativeDanmakuSurface,
   NativeSubtitleProvider,
-  PlaybackVisualStateBridge,
   PlayerPortalRoot,
   PlayerRuntimeProvider,
   usePlaybackSessionObservers,
@@ -63,8 +62,6 @@ function PlayerContent({ dropRef }: PlayerProps) {
   const ports = useMemo(() => createPlayerPorts(), [])
   const [rotation, setRotation] = useState<PlayerRotation>(0)
   const [fullscreen, setFullscreen] = useState(ports.fullscreen.getSnapshot().active)
-  const fallbackState = useMemo(() => new PlaybackVisualStateBridge(), [])
-  fallbackState.bindRotation(rotation, setRotation)
   const engine = useAtomValue(playerEngineStateAtom)
   useEffect(() => {
     if (!video) return
@@ -111,15 +108,10 @@ function PlayerContent({ dropRef }: PlayerProps) {
 
   const { enableClickToTogglePlay, autoResizeWindow } = usePlayerSettingsValue()
   usePlaybackWindowRatio(video, rotation, autoResizeWindow)
-  const togglePlayback = () => {
-    if (!runtime) return
-    if (runtime.state.status === 'playing') runtime.commands.pause()
-    else void runtime.commands.play()
-  }
   const surfaceGestures = useSurfaceClickGestures({
     // 会话未就绪时画面上是加载 / 匹配界面，单击不应触发播放
     clickEnabled: enableClickToTogglePlay && sessionReady && playable,
-    onClick: togglePlayback,
+    onClick: () => void runtime?.commands.togglePlayback(),
     onDoubleClick: toggleFullscreen,
   })
 
@@ -140,14 +132,14 @@ function PlayerContent({ dropRef }: PlayerProps) {
         <InteractionSurface {...surfaceGestures} />
         {sessionReady && runtime && preparedVideo && ports.subtitles ? (
           <PlayerRuntimeProvider runtime={runtime}>
-            <NativeDanmakuProvider fallbackState={fallbackState}>
+            <NativeDanmakuProvider>
               <NativeSubtitleProvider
                 video={video}
+                rotation={rotation}
                 runtime={runtime}
                 catalog={ports.subtitles}
                 source={preparedVideo.source}
                 hash={preparedVideo.hash}
-                fallbackState={fallbackState}
               >
                 <NativeDanmakuSurface />
                 <PlayerFileDrop ref={dropRef} />

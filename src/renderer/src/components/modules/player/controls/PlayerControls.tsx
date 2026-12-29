@@ -1,6 +1,7 @@
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PlayerRotation } from '../setting/PlayerSettingsPanel'
 import type { PictureInPictureControl } from '../usePictureInPicture'
+import { usePlayerState } from '@marchen/player-react'
 import {
   FloatingController,
   formatTime,
@@ -16,7 +17,6 @@ import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hook
 import {
   resolvePlayerControlAvailability,
   useNativeDanmaku,
-  usePlaybackClock,
   usePlaybackCommands,
   usePlaybackViewModel,
   usePlayerPortalContainer,
@@ -31,7 +31,7 @@ import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { useAtomValue } from 'jotai'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScreenshotCard } from '../screenshot/ScreenshotCard'
 import { PlayerSettingsPanel } from '../setting/PlayerSettingsPanel'
@@ -84,21 +84,11 @@ export const PlayerControls = ({
   const { setExclusionRect } = useNativeDanmaku()
   const state = usePlaybackViewModel()
   const commands = usePlaybackCommands()
-  const clock = usePlaybackClock()
   const runtime = usePlayerRuntime()
   const readPlaybackInfo = useCallback(() => runtime.playbackInfo, [runtime])
-  const initialSnapshot = clock.snapshot()
   const availability = resolvePlayerControlAvailability(capabilities)
-  const [volume, setVolume] = useState(initialSnapshot.volume)
-  const [muted, setMuted] = useState(initialSnapshot.muted)
-  // 嵌入示例被浏览器限制时，静音回退可能发生在控制栏挂载后。
-  useEffect(() => {
-    if (!sampleHost || !video) return
-    const syncMuted = () => setMuted(clock.snapshot().muted)
-    video.addEventListener('volumechange', syncMuted)
-    syncMuted()
-    return () => video.removeEventListener('volumechange', syncMuted)
-  }, [clock, video])
+  const volume = usePlayerState((s) => s.volume)
+  const muted = usePlayerState((s) => s.muted)
   const [dragging, setDragging] = useState(false)
   const controllerDraggingRef = useRef(false)
   const onControllerDrag = useCallback((active: boolean) => {
@@ -132,8 +122,9 @@ export const PlayerControls = ({
   const playing = state.status === 'playing'
   const sourceId = 'source' in state ? state.source?.id : undefined
   const currentTime = getCurrentTime(state)
-  const duration = 'duration' in state ? state.duration : initialSnapshot.duration
-  const rate = 'rate' in state ? state.rate : initialSnapshot.rate
+  const duration =
+    'duration' in state ? state.duration : (runtime.player.getSnapshot().duration ?? 0)
+  const rate = 'rate' in state ? state.rate : runtime.player.getSnapshot().playbackRate
   const controllerLocked =
     dragging || seeking || focused || hovered || chromeHovered || settingsPanelOpen
   // seek 期间状态会短暂变为 seeking：若会恢复播放，仍按播放中计算自动隐藏，
@@ -159,10 +150,6 @@ export const PlayerControls = ({
   // 截图预览弹窗打开时与设置面板一样屏蔽播放器快捷键：空格、S 不能穿透到播放器
   const screenshotPreviewOpen = useScreenshotCard()?.previewOpen ?? false
 
-  const seekBy = useCallback(
-    (offset: number) => commands.seek(clock.now() + offset),
-    [clock, commands],
-  )
   const startRightHold = useCallback(() => {
     const current = runtime.state
     if (current.status !== 'playing') return
@@ -184,30 +171,22 @@ export const PlayerControls = ({
     }
   }, [commands, runtime])
   const toggleMuted = useCallback(() => {
-    setMuted((currentMuted) => {
-      const next = !currentMuted
-      commands.setMuted(next)
-      return next
-    })
-  }, [commands])
+    commands.setMuted(!runtime.player.getSnapshot().muted)
+  }, [commands, runtime])
 
   const changeVolume = useCallback(
     (offset: number) => {
-      setVolume((currentVolume) => {
-        const next = Math.min(1, Math.max(0, currentVolume + offset))
-        commands.setMuted(false)
-        commands.setVolume(next)
-        return next
-      })
-      setMuted(false)
+      const next = Math.min(1, Math.max(0, runtime.player.getSnapshot().volume + offset))
+      commands.setMuted(false)
+      commands.setVolume(next)
     },
-    [commands],
+    [commands, runtime],
   )
 
   const shortcutActions = useMemo(
     () => ({
-      togglePlayback: () => (playing ? commands.pause() : void commands.play()),
-      seekBy,
+      togglePlayback: commands.togglePlayback,
+      seekBy: commands.seekBy,
       startRightHold,
       changeVolume,
       toggleMuted,
@@ -221,9 +200,7 @@ export const PlayerControls = ({
       commands,
       onExitFullscreen,
       onFullscreen,
-      playing,
       screenshot,
-      seekBy,
       startRightHold,
       toggleMuted,
       toggleDanmaku,
@@ -297,8 +274,6 @@ export const PlayerControls = ({
                 value={muted ? 0 : volume}
                 onDraggingChange={setDragging}
                 onValueChange={(next) => {
-                  setVolume(next)
-                  setMuted(false)
                   commands.setMuted(false)
                   commands.setVolume(next)
                 }}
@@ -323,14 +298,14 @@ export const PlayerControls = ({
                 label={t('controls.back')}
                 icon="icon-[mingcute--rewind-backward-5-line]"
                 compact
-                onClick={() => seekBy(-5)}
+                onClick={() => commands.seekBy(-5)}
               />
               <PlayerIconButton
                 portalContainer={portalContainer}
                 label={playing ? t('controls.pause') : t('controls.play')}
                 icon={playing ? 'icon-[mingcute--pause-fill]' : 'icon-[mingcute--play-fill]'}
                 className="size-9 bg-transparent text-white hover:bg-white/10 [&>i]:text-[1.9rem]"
-                onClick={() => (playing ? commands.pause() : void commands.play())}
+                onClick={commands.togglePlayback}
               />
               <PlayerIconButton
                 portalContainer={portalContainer}
@@ -338,7 +313,7 @@ export const PlayerControls = ({
                 label={t('controls.forward')}
                 icon="icon-[mingcute--rewind-forward-5-line]"
                 compact
-                onClick={() => seekBy(5)}
+                onClick={() => commands.seekBy(5)}
               />
               {availability.transport === 'playlist' && (
                 <PlayerIconButton
@@ -408,7 +383,7 @@ export const PlayerControls = ({
                 onPreview={state.status === 'seeking' ? undefined : onPreview}
                 currentTime={currentTime}
                 duration={duration}
-                beginScrub={runtime.beginNativeScrub}
+                beginScrub={runtime.beginScrub}
                 onSeek={commands.seek}
                 onSeekingChange={(value) => {
                   setSeeking(value)

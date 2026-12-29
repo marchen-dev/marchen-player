@@ -32,32 +32,3 @@ export function restoreAudioPreference(
     tracks[0]?.id
   )
 }
-
-/** null 表示确实没有数据包，undefined 表示未知。时间戳为零、负数或延迟开声都有效。 */
-export async function findAudioFallback(
-  tracks: readonly MediaAudioTrack[],
-  selectedId: number | undefined,
-  firstTimestamp: (id: number) => Promise<number | null | undefined>,
-) {
-  const selected = tracks.find((track) => track.id === selectedId)
-  if (!selected || tracks.length < 2 || (await firstTimestamp(selected.id)) !== null) return
-  return findAlternateAudio(tracks, selected, firstTimestamp)
-}
-
-/** 仅返回确实读到数据的备选轨道，不据此判定原轨道为空。 */
-export async function findAlternateAudio(
-  tracks: readonly MediaAudioTrack[],
-  selected: MediaAudioTrack,
-  firstTimestamp: (id: number) => Promise<number | null | undefined>,
-) {
-  const rank = (track: MediaAudioTrack) =>
-    (selected.language !== 'und' && track.language === selected.language ? 2 : 0) +
-    Number(track.default)
-  const candidates = tracks
-    .filter((track) => track.id !== selected.id && track.codec)
-    .sort((a, b) => rank(b) - rank(a))
-  for (const candidate of candidates) {
-    if (Number.isFinite(await firstTimestamp(candidate.id))) return candidate.id
-  }
-  return undefined
-}

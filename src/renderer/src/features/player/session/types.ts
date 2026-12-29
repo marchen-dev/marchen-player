@@ -83,11 +83,6 @@ export interface PlaybackMediaSnapshot {
   buffered: ReadonlyArray<readonly [start: number, end: number]>
 }
 
-export type PlaybackMediaRestoreState = Pick<
-  PlaybackMediaSnapshot,
-  'currentTime' | 'volume' | 'muted' | 'rate' | 'paused'
->
-
 /** 高频消费者按需读取的媒体时钟，不产生 RxJS/React 更新。 */
 export interface PlaybackClock {
   now: () => number

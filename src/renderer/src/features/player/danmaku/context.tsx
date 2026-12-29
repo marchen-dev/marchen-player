@@ -1,9 +1,8 @@
 import type { DanmakuItem } from '@marchen/player/danmaku'
-import type { PlaybackVisualStateBridge } from '@renderer/services/player-runtime/fallback-state'
 import type { DanmakuCapture } from '@renderer/services/player-runtime/screenshot/capture'
 import type { PropsWithChildren } from 'react'
 import type { Renderer } from './renderer'
-import { usePlayerSettings } from '@renderer/atoms/settings/player'
+import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { usePlaybackClock, usePlayerRuntime } from '@renderer/services/player-runtime/context'
 import { createDisplayTextResolver } from '@renderer/services/translation/display-text'
@@ -29,13 +28,10 @@ const NativeDanmakuContext = createContext<NativeDanmakuContextValue | null>(nul
 const NO_ITEMS: readonly DanmakuItem[] = []
 const NO_BLOCKED_IDS: ReadonlySet<string> = new Set()
 
-export const NativeDanmakuProvider = ({
-  children,
-  fallbackState,
-}: PropsWithChildren<{ fallbackState?: PlaybackVisualStateBridge }>) => {
+export const NativeDanmakuProvider = ({ children }: PropsWithChildren) => {
   const runtime = usePlayerRuntime()
   const clock = usePlaybackClock()
-  const [settings, setSettings] = usePlayerSettings()
+  const settings = usePlayerSettingsValue()
   const {
     danmakuDuration,
     danmakuEndArea,
@@ -46,9 +42,6 @@ export const NativeDanmakuProvider = ({
     enableTraditionalToSimplified,
     danmakuTranslation: { enabled: translationEnabled },
   } = settings
-  fallbackState?.bindDanmaku(enableDanmaku, (enabled) =>
-    setSettings((current) => ({ ...current, enableDanmaku: enabled })),
-  )
   const rendererConfig = useMemo(
     () => ({
       enabled: enableDanmaku,
