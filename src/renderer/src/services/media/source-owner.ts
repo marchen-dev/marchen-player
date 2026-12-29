@@ -17,9 +17,9 @@ export interface MediaSourceLease {
 /** Input 和平台资源只有一个 owner；消费者释放只取消自己，最后一个租约才关闭来源。 */
 export class MediaSourceOwner {
   private readonly controller = new AbortController()
-  private readonly input: Input
+  private input?: Input
   private readonly source: SubtitleSource
-  private readonly metadata: MediaMetadata
+  private metadata?: MediaMetadata
   private references = 0
   private closed = false
 
@@ -36,7 +36,12 @@ export class MediaSourceOwner {
             },
           }
         : descriptor.source
-    this.input = new Input({
+  }
+
+  private getInput() {
+    if (this.closed) throw new Error('媒体来源已关闭')
+    const descriptor = this.descriptor
+    return (this.input ??= new Input({
       formats: ALL_FORMATS,
       source:
         descriptor.kind === 'web'
@@ -48,8 +53,7 @@ export class MediaSourceOwner {
               maxCacheSize: 32 * 1024 * 1024,
               read: (start, end) => this.read(start, end, this.controller.signal),
             }),
-    })
-    this.metadata = new MediaMetadata(this.input)
+    }))
   }
 
   acquire(): MediaSourceLease {
@@ -57,10 +61,22 @@ export class MediaSourceOwner {
     this.references++
     const local = new AbortController()
     const signal = AbortSignal.any([this.controller.signal, local.signal])
+    const input = () => {
+      signal.throwIfAborted()
+      return this.getInput()
+    }
+    const metadata = () => {
+      signal.throwIfAborted()
+      return (this.metadata ??= new MediaMetadata(this.getInput()))
+    }
     let released = false
     return {
-      input: this.input,
-      metadata: this.metadata,
+      get input() {
+        return input()
+      },
+      get metadata() {
+        return metadata()
+      },
       source: {
         size: this.source.size,
         read: (start, end, requestSignal) =>
@@ -83,7 +99,7 @@ export class MediaSourceOwner {
     this.closed = true
     this.controller.abort()
     try {
-      this.input.dispose()
+      this.input?.dispose()
     } finally {
       if (this.descriptor.kind === 'electron') this.descriptor.release()
     }

@@ -14,6 +14,8 @@ it('共享 Input，释放字幕租约不关闭播放来源，最后释放只关�
   subtitle.release()
   subtitle.release()
   expect(subtitle.signal.aborted).toBe(true)
+  expect(()=>subtitle.input).toThrow()
+  expect(()=>subtitle.metadata).toThrow()
   expect(video.signal.aborted).toBe(false)
   expect(release).not.toHaveBeenCalled()
   expect((await video.source.read(0, 4)).length).toBe(4)

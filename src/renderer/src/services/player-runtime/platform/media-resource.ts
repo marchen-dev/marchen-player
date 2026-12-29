@@ -109,8 +109,12 @@ export async function openPlaybackResource(
   return {
     id: crypto.randomUUID(),
     url,
-    metadata: primary.metadata,
-    input: primary.input,
+    get metadata() {
+      return primary.metadata
+    },
+    get input() {
+      return primary.input
+    },
     acquire: () => owner.acquire(),
     pgsSource,
     close,
