@@ -1,6 +1,7 @@
 import type { SiteLanguage } from '../i18n'
 import type { SiteEventMap, SiteSection } from './contracts'
 import { nanoid } from 'nanoid'
+import { detectOS } from '../lib/release'
 
 type Client = typeof import('posthog-js').default
 type Send = (client: Client) => void
@@ -77,6 +78,7 @@ export async function initializeSiteTelemetry(language: SiteLanguage) {
       entry_source: 'direct',
       ui_language: language,
       environment: __SITE_PRODUCTION__ ? 'production' : 'preview',
+      site_device: detectOS() === 'mobile' ? 'mobile' : 'desktop',
       platform: navigator.platform || 'web',
       version: __SITE_VERSION__,
     }

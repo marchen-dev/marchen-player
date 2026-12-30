@@ -53,6 +53,7 @@ export default {
     join: 'Join our QQ group',
   },
   hero: {
+    desktopDownload: 'Download for desktop',
     downloadFor: 'Download for {os}',
   },
   demo: {

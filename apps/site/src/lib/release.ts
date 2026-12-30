@@ -88,13 +88,23 @@ export async function resolveDownload(
   }
 }
 
-/** 按 UA 猜访问者的系统；猜不出时按 macOS 处理（预渲染的默认值也是它） */
-export function detectOS(): DesktopOS {
-  if (typeof navigator === 'undefined') return 'mac'
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const platform = `${nav.userAgentData?.platform ?? ''} ${navigator.userAgent}`.toLowerCase()
-  if (platform.includes('win')) return 'windows'
-  if (platform.includes('linux') || platform.includes('x11')) return 'linux'
+type DeviceInfo = Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'> & {
+  userAgentData?: { mobile?: boolean; platform?: string }
+}
+
+/** 手机、平板都优先使用网页版。Android UA 常含 Linux，QQ 内置浏览器还可能带 InMagicWin。 */
+export function detectOS(nav: DeviceInfo = navigator): DesktopOS | 'mobile' {
+  const hints = nav.userAgentData
+  const platform = `${hints?.platform ?? ''} ${nav.userAgent}`
+  // iPadOS 请求桌面网站时可能同时报告 Macintosh 和 MacIntel。
+  if (
+    hints?.mobile ||
+    /Android|iPhone|iPad|iPod|Windows Phone|HarmonyOS|\bMobile\b/i.test(platform) ||
+    (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)
+  )
+    return 'mobile'
+  if (/\bWindows\b|\bWin(?:32|64)\b/i.test(platform)) return 'windows'
+  if (/linux|x11/i.test(platform)) return 'linux'
   return 'mac'
 }
 

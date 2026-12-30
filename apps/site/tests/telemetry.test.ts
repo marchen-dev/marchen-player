@@ -103,3 +103,49 @@ describe('官网安装包探测', () => {
     expect(result.href.includes('github.com')).toBe(channel === 'github')
   })
 })
+
+describe('官网首页平台推荐', () => {
+  it.each([
+    ['Linux; Android 16; Mobile', 'Linux aarch64', 5, 'mobile'],
+    ['Linux; Android 10; QQ/9 InMagicWin/0', 'Linux armv7l', 5, 'mobile'],
+    ['Linux; Android 14; Tablet', 'Linux armv8l', 5, 'mobile'],
+    ['iPhone; CPU iPhone OS', 'iPhone', 5, 'mobile'],
+    ['iPad; CPU OS', 'iPad', 5, 'mobile'],
+    ['Macintosh; Intel Mac OS X', 'MacIntel', 5, 'mobile'],
+    ['Macintosh; Intel Mac OS X', 'MacIntel', 0, 'mac'],
+    ['Windows NT 10.0; Win64; x64', 'Win32', 10, 'windows'],
+    ['X11; Linux x86_64', 'Linux x86_64', 10, 'linux'],
+  ])('%s %s (%i)', async (userAgent, platform, maxTouchPoints, expected) => {
+    const { detectOS } = await import('../src/lib/release')
+    expect(detectOS({ userAgent, platform, maxTouchPoints })).toBe(expected)
+  })
+
+  it.each([{ mobile: true }, { mobile: false, platform: 'Android' }])(
+    '优先采用移动端提示 %o',
+    async (userAgentData) => {
+      const { detectOS } = await import('../src/lib/release')
+      expect(
+        detectOS({
+          userAgent: 'X11; Linux x86_64',
+          platform: 'Linux x86_64',
+          maxTouchPoints: 0,
+          userAgentData,
+        }),
+      ).toBe('mobile')
+    },
+  )
+
+  it('移动端 Android 的官网公共属性与下载目标分开记录', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Linux; Android 10; InMagicWin/0',
+      platform: 'Linux armv7l',
+    })
+    const site = await import('../src/telemetry')
+    await site.initializeSiteTelemetry('zh-CN')
+    const config = sdk.init.mock.calls[0][1]
+    expect(config.before_send({ event: 'site_view', properties: {} }).properties).toMatchObject({
+      site_device: 'mobile',
+      platform: 'Linux armv7l',
+    })
+  })
+})

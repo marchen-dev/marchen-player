@@ -1,4 +1,4 @@
-import type { DesktopOS } from '../lib/release'
+import type { DesktopOS, DownloadLink } from '../lib/release'
 import { useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { format, useI18n } from '../i18n'
@@ -23,31 +23,30 @@ const OS_ICONS: Record<DesktopOS, string> = {
 
 export function Hero() {
   const { messages } = useI18n()
-  // 预渲染时不知道访问者的系统，先按 macOS 输出，水合后再换成实际系统
-  const [download, setDownload] = useState(() => ({
-    os: 'mac' as DesktopOS,
-    version: BUILD_VERSION,
-    ...githubDownload('mac', BUILD_VERSION),
-  }))
-  const { os, version, href, channel } = download
+  // 预渲染时提供通用入口，识别到桌面系统后再给出对应安装包。
+  const [version, setVersion] = useState(BUILD_VERSION)
+  const [download, setDownload] = useState<(DownloadLink & { os: DesktopOS }) | null>(null)
   useEffect(() => {
     // 预渲染输出与首次水合必须一致，系统只能在挂载后再读；下一帧更新避免水合期间同步改状态
     const platform = detectOS()
     const controller = new AbortController()
     const { signal } = controller
     const frame = requestAnimationFrame(() => {
-      setDownload({
-        os: platform,
-        version: BUILD_VERSION,
-        ...githubDownload(platform, BUILD_VERSION),
-      })
+      if (platform !== 'mobile') {
+        setDownload({ os: platform, ...githubDownload(platform, BUILD_VERSION) })
+      }
       const started = performance.now()
       void fetchLatestVersion(signal).then(async (latest) => {
         if (signal.aborted) return
         const version = latest ?? BUILD_VERSION
+        if (platform === 'mobile') {
+          setVersion(version)
+          return
+        }
         const { href, channel, reason } = await resolveDownload(platform, version, signal)
         if (signal.aborted) return
-        setDownload({ os: platform, version, href, channel })
+        setVersion(version)
+        setDownload({ os: platform, href, channel })
         track('site_download_resolved', {
           os: platform,
           download_version: version,
@@ -70,6 +69,17 @@ export function Hero() {
   const nearY = useTransform(y, (v) => v * 2.4)
   const reduced = useReducedMotion()
   const text = messages.site
+  const releaseLink = (
+    <a
+      className={download ? undefined : 'out'}
+      target="_blank"
+      rel="noopener noreferrer"
+      href={LATEST_RELEASE_URL}
+      onClick={() => track('site_github_clicked', { position: 'hero', target: 'release' })}
+    >
+      {download ? text.more : messages.hero.desktopDownload}
+    </a>
+  )
   return (
     <section className="hero" data-section="hero" id="download">
       <div className="intro">
@@ -78,40 +88,37 @@ export function Hero() {
         <p>{text.slogan}</p>
         <p>{text.intro}</p>
         <div className="actions">
+          {download && (
+            <a
+              className="download"
+              href={download.href}
+              onClick={() =>
+                trackDownload({
+                  os: download.os,
+                  download_version: version,
+                  channel: download.channel,
+                })
+              }
+            >
+              <i className={OS_ICONS[download.os]} />
+              {format(messages.hero.downloadFor, { os: OS_NAMES[download.os] })}
+            </a>
+          )}
           <a
-            className="download"
-            href={href}
-            onClick={() =>
-              trackDownload({
-                os,
-                download_version: version,
-                channel,
-              })
-            }
-          >
-            <i className={OS_ICONS[os]} />
-            {format(messages.hero.downloadFor, { os: OS_NAMES[os] })}
-          </a>
-          <a
-            className="out"
+            className={download ? 'out' : 'download'}
             target="_blank"
             rel="noopener noreferrer"
             href={PLAYER_URL}
             onClick={() => trackWeb('hero')}
           >
             {text.webLink}
+            {!download && <span aria-hidden="true">↗</span>}
           </a>
+          {!download && releaseLink}
         </div>
         <small>
-          v{version} · macOS / Windows / Linux ·{' '}
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href={LATEST_RELEASE_URL}
-            onClick={() => track('site_github_clicked', { position: 'hero', target: 'release' })}
-          >
-            {text.more}
-          </a>
+          v{version} · macOS / Windows / Linux
+          {download && <> · {releaseLink}</>}
         </small>
       </div>
       <div

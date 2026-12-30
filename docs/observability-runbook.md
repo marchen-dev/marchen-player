@@ -321,23 +321,23 @@ Web 端不持久化日志，只在内存保留最近 2000 条，刷新即清空�
 官网复用播放器的 PostHog 项目，独立初始化 SDK，不加载 Sentry。筛选 `environment=production`。官网是 `app_target=site`，`entry_source=direct` 表示顶层官网，站外来源看 referrer 和 UTM。播放器的 `app_target` 保持 web / electron，渲染端事件增加以下来源，`platform` 仍表示系统平台。
 
 - `direct` 为默认入口，`site` 为带 `?entry_source=site` 的独立网页版链接，`site_embed` 为内嵌示例。来源参数只用于归因，不用于授权。复制带参数的链接或刷新页面会保留该来源。
-- 官网按 `$pageview` 统计 PV，按 `site_view` 分析业务漏斗，不能相加。自动采集点击也不要与业务点击相加。自动事件和业务事件都带 `ui_language`、`version` 和来源信息。官网开启自动异常捕获、Web Vitals、Session Replay，回放采样由项目配置决定。仅为性能排除上下两条高频弹幕运动层。
+- 官网按 `$pageview` 统计 PV，按 `site_view` 分析业务漏斗，不能相加。自动采集点击也不要与业务点击相加。官网按首页推荐策略标记 `site_device`，手机和平板为 `mobile`，其余为 `desktop`，与 SDK 的 `$os` 可交叉核对。旧数据缺少此字段，勿默认归为桌面。自动事件和业务事件都带 `ui_language`、`version` 和来源信息。官网开启自动异常捕获、Web Vitals、Session Replay，回放采样由项目配置决定。仅为性能排除上下两条高频弹幕运动层。
 - 官网分包异步加载 SDK，初始化期间暂存最多 100 个动作，不等待统计再导航。加载被拦截、初始化前离开或断网可能漏报。官网不持久化业务队列。播放器关键事件仍使用原有队列，在入队时固定来源，同一实例串行发送。
 
 | 事件 | 统计口径 |
 | --- | --- |
 | site_view | 每次页面初始化一次，带 referrer_host，系统和 UTM 由 SDK 采集 |
 | site_section_viewed | hero、demo、library、formats、web、community 各区块首次可见面积达到 25% |
-| site_download_resolved | 主按钮探测完成，os、download_version、version_source、channel、reason、duration_ms。耗时包括版本请求和镜像探测，版本源为 build 表示回退 |
-| site_download_clicked | 主按钮点击当时的版本、系统和渠道 r2 / github / release_page，demo_opened 表示本页打开过试玩。不是下载成功或安装完成 |
-| site_web_player_clicked | 独立网页版入口 hero / web / demo / footer |
+| site_download_resolved | 仅桌面端安装包探测完成，os、download_version、version_source、channel、reason、duration_ms。耗时包括版本请求和镜像探测，版本源为 build 表示回退 |
+| site_download_clicked | 仅桌面端下载主按钮点击当时的版本、系统和渠道 r2 / github / release_page，demo_opened 表示本页打开过试玩。不是下载成功或安装完成 |
+| site_web_player_clicked | 独立网页版入口 hero / web / demo / footer。hero 在移动端为主按钮，桌面端为次按钮 |
 | site_demo_opened | 点击试玩，每次新建 demo_id，attempt 从 1 开始 |
 | site_demo_retried | 复用 demo_id，记录递增后的 attempt |
 | site_demo_ready | 当前尝试首次收到 ready，duration_ms 为握手耗时，不表示出画 |
 | site_demo_failed | 当前尝试 15 秒超时 timeout 或收到 unavailable，含耗时。用户提前退出不计失败 |
 | site_demo_closed | 弹窗主动退出一次，reason 为 button / escape / backdrop / player。duration_ms 含等待、重试和暂停，关页不保证有此事件 |
 | site_feature_switched | 实际切换到 library / media_sources / downloads，重复点击当前项不记 |
-| site_github_clicked | position 区分位置，target 为 repository / release / issues，包含其他下载入口 |
+| site_github_clicked | position 区分位置，target 为 repository / release / issues，hero + release 包含移动端「下载桌面版」与桌面端「其他下载」，都只打开发布页 |
 | site_community_clicked | 打开 QQ 群二维码，不代表入群 |
 | site_language_changed | 点击切换语言，带 from 和 to |
 

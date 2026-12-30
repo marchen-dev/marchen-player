@@ -46,6 +46,7 @@ export default {
     join: '加入 QQ 交流群',
   },
   hero: {
+    desktopDownload: '下载桌面版',
     downloadFor: '下载 {os} 版',
   },
   demo: {
