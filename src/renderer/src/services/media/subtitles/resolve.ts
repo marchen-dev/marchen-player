@@ -1,5 +1,5 @@
 import type { SubtitleCue, SubtitleSource } from './matroska'
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { measureSubtitleRead } from './diagnostics'
 import { loadSubtitleFonts } from './fonts'
 import { assDialogue, MatroskaSubtitles } from './matroska'

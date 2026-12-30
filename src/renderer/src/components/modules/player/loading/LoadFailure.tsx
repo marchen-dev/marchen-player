@@ -1,4 +1,4 @@
-import type { ErrorState } from '@marchen/player-loading'
+import type { ErrorState } from '@marchen-dev/player-loading'
 import type {
   LoadFailureAction,
   LoadFailureView,

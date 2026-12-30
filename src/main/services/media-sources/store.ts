@@ -1,8 +1,8 @@
-import type { MediaSourceKind, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { MediaSourceKind, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
 import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { MEDIA_SOURCE_KINDS } from '@marchen/shared/media-sources'
+import { MEDIA_SOURCE_KINDS } from '@marchen-dev/shared/media-sources'
 import { z } from 'zod'
 
 /**

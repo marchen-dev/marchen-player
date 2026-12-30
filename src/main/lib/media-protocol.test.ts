@@ -32,7 +32,7 @@ it.each(['mkv', 'MOV', 'webm', 'm4v', 'm2ts', 'ts', 'ass'])(
 )
 
 it('远程失败保留状态，已经重试过的请求通知 SDK 不再重试', async () => {
-  const { RemoteMediaError } = await import('@marchen/shared/media/remote')
+  const { RemoteMediaError } = await import('@marchen-dev/shared/media/remote')
   const { remoteFailureResponse } = await import('./media-protocol')
   for (const [code, status] of [
     ['access', 403],

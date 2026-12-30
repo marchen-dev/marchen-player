@@ -1,4 +1,4 @@
-import type { DanmakuItem } from '@marchen/player/danmaku'
+import type { DanmakuItem } from '@marchen-dev/player/danmaku'
 import type { DanmakuBlockSettings } from '../danmaku/danmaku-block-settings'
 import { describe, expect, it } from 'vitest'
 

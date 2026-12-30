@@ -1,6 +1,6 @@
-import type { MediaSourceErrorCode } from '@marchen/shared/media-sources'
-import { MediaSourceError } from '@marchen/shared/media-sources'
-import { RemoteMediaError } from '@marchen/shared/media/remote'
+import type { MediaSourceErrorCode } from '@marchen-dev/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
+import { RemoteMediaError } from '@marchen-dev/shared/media/remote'
 
 const CERTIFICATE_CODES = new Set([
   'SELF_SIGNED_CERT_IN_CHAIN',

@@ -1,4 +1,4 @@
-import type { DanmakuItem } from '@marchen/player/danmaku'
+import type { DanmakuItem } from '@marchen-dev/player/danmaku'
 import { createRenderer } from '@renderer/features/player/danmaku/renderer'
 const colours = ['#c2d9ff', '#86cafa', '#ffffff', '#ddc7ff', '#ffdc9e']
 

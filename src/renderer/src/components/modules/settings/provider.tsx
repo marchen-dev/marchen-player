@@ -1,5 +1,5 @@
-import type { AppSettingsSection } from '@marchen/shared/types/renderer-handlers'
-import { DEFAULT_APP_SETTINGS_SECTION } from '@marchen/shared/types/renderer-handlers'
+import type { AppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
+import { DEFAULT_APP_SETTINGS_SECTION } from '@marchen-dev/shared/types/renderer-handlers'
 import { jotaiStore } from '@renderer/atoms/store'
 
 import { atom, useAtomValue } from 'jotai'

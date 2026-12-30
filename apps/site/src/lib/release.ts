@@ -12,7 +12,7 @@ import {
   RELEASE_REPOSITORY,
   UPDATE_MIRROR_ROOT,
   windowsSetupName,
-} from '@marchen/shared/update-policy'
+} from '@marchen-dev/shared/update-policy'
 
 export type DesktopOS = 'mac' | 'windows' | 'linux'
 

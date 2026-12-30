@@ -1,4 +1,4 @@
-import type { DownloadPeer } from '@marchen/shared/downloads'
+import type { DownloadPeer } from '@marchen-dev/shared/downloads'
 import {
   Dialog,
   DialogContent,

@@ -1,4 +1,4 @@
-import { registerIpc } from '@marchen/electron-ipc/main'
+import { registerIpc } from '@marchen-dev/electron-ipc/main'
 
 import { router } from '../ipc'
 import { registerLog } from './log'

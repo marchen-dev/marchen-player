@@ -1,5 +1,5 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
-import { providerHistoryKey, SubtitleError } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
+import { providerHistoryKey, SubtitleError } from '@marchen-dev/shared/media'
 import { describe, expect, it, vi } from 'vitest'
 import { openRangeSource } from '../../media/range-source'
 import { createElectronSubtitleCatalogPort } from '../platform/electron'

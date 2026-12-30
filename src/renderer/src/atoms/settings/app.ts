@@ -1,6 +1,6 @@
-import type { LanguagePreference } from '@marchen/i18n'
+import type { LanguagePreference } from '@marchen-dev/i18n'
 import type { NewFeatureId } from '@renderer/lib/new-features'
-import { normalizeLanguagePreference, SYSTEM_PREFERENCE } from '@marchen/i18n'
+import { normalizeLanguagePreference, SYSTEM_PREFERENCE } from '@marchen-dev/i18n'
 import { normalizeApiRouteMode } from '@renderer/request/api-route-client'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { useAtom, useAtomValue } from 'jotai'

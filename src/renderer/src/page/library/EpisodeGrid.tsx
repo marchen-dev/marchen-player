@@ -1,7 +1,7 @@
 import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import type { EpisodeInfo } from './DetailPage'
 import type { LibraryEntry } from './selectors'
-import { formatTime } from '@marchen/player-ui/lib/format-time'
+import { formatTime } from '@marchen-dev/player-ui/lib/format-time'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { imageUrl } from '@renderer/services/library/artwork'

@@ -3,11 +3,11 @@ import type {
   BrowseVideoNode,
   ProviderSubtitle,
   ProviderSubtitleFormat,
-} from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
 import type { MediaSourceProvider, ProviderFactory } from './provider'
 import { createAuthorizedFetcher } from '@main/lib/remote-media'
-import { isVideoFile } from '@marchen/shared/media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { isVideoFile } from '@marchen-dev/shared/media'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { XMLParser } from 'fast-xml-parser'
 import {
   naturalCompare,

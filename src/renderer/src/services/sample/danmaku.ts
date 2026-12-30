@@ -1,4 +1,4 @@
-import type { CommentsData } from '@marchen/player-loading'
+import type { CommentsData } from '@marchen-dev/player-loading'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { SAMPLE } from './manifest'
 

@@ -220,4 +220,4 @@ export function reduce(state: LoadingState, event: PipelineEvent): LoadingState 
 /**
  * 合并弹幕：将所有 selected 的弹幕源合并为一个 CommentModel 数组
  */
-export { mergeSources as mergeDanmakuEntries } from '@marchen/shared/danmaku'
+export { mergeSources as mergeDanmakuEntries } from '@marchen-dev/shared/danmaku'

@@ -1,6 +1,6 @@
 import type { LocalizedAnnouncement } from '@renderer/services/announcement/policy'
 import type { AnnouncementTarget } from '@renderer/services/announcement/schema'
-import { toLanguageTag } from '@marchen/i18n'
+import { toLanguageTag } from '@marchen-dev/i18n'
 import { bottomRightBusyAtom } from '@renderer/atoms/player-toast'
 import { jotaiStore } from '@renderer/atoms/store'
 import { useOpenAppSettings } from '@renderer/components/modules/settings/hooks'

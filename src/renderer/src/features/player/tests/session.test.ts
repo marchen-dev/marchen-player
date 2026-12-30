@@ -1,4 +1,4 @@
-import type { Player, PlayerSnapshot } from '@marchen/player'
+import type { Player, PlayerSnapshot } from '@marchen-dev/player'
 import { expect, it, vi } from 'vitest'
 import { appTrack, PlayerRuntime, wantsPlayback } from '../session/runtime'
 vi.mock('@renderer/services/telemetry/operational-errors', () => ({

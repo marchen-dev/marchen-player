@@ -5,7 +5,7 @@
  * 加载流程的状态已迁移到 PlayerLoadingService。
  */
 
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { PlayerSettingsPanelState, PlayerSettingsSection } from './player-settings-state'
 
 import { atomWithReset, useResetAtom } from 'jotai/utils'

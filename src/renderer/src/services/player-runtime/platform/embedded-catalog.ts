@@ -1,4 +1,4 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { EmbeddedSubtitleTrack } from '../../media/subtitles/matroska'
 import type { ResolvedSubtitleTrack, SubtitleTrackDescriptor } from './ports'
 import { t } from '@renderer/lib/i18n'

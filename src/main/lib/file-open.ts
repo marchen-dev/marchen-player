@@ -1,1 +1,1 @@
-export { isVideoFile } from '@marchen/shared/media'
+export { isVideoFile } from '@marchen-dev/shared/media'

@@ -17,7 +17,7 @@ async function main() {
     platform: 'node',
     format: 'esm',
     external: ['electron'],
-    alias: { '@marchen/shared/downloads': './packages/shared/src/downloads.ts' },
+    alias: { '@marchen-dev/shared/downloads': './packages/shared/src/downloads.ts' },
     outfile: '.tmp/http-download-check/engine.mjs',
   })
   const { HttpDownloadEngine } = await import(

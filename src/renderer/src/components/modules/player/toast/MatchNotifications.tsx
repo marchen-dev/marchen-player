@@ -1,6 +1,6 @@
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 import type { TranslationTarget } from '@renderer/services/translation/assets/manifest'
-import { LANGUAGE_NATIVE_NAMES } from '@marchen/i18n'
+import { LANGUAGE_NATIVE_NAMES } from '@marchen-dev/i18n'
 import { showPlayerSettingsPanel } from '@renderer/atoms/player'
 import { playerToast } from '@renderer/atoms/player-toast'
 import {

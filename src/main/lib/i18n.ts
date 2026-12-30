@@ -1,4 +1,4 @@
-import type { AppLanguage, Translate } from '@marchen/i18n'
+import type { AppLanguage, Translate } from '@marchen-dev/i18n'
 import type { i18n as I18n } from 'i18next'
 import type { LanguageStore } from './language-store'
 import { join } from 'node:path'
@@ -10,14 +10,14 @@ import {
   SOURCE_LANGUAGE,
   SYSTEM_PREFERENCE,
   toLanguageTag,
-} from '@marchen/i18n'
+} from '@marchen-dev/i18n'
 /**
  * 主进程的界面多语言入口：应用菜单等由主进程显示的文字从这里取。
  *
  * 语言由页面上报（见 renderer 的 initialize/i18n.ts）；页面加载之前用上次保存的镜像，
  * 没有镜像时按系统首选语言解析。主进程只注册自己用到的命名空间。
  */
-import { isUserError } from '@marchen/shared/errors'
+import { isUserError } from '@marchen-dev/shared/errors'
 import { app } from 'electron'
 import { writeLog } from './diagnostic-log'
 import { isDev } from './env'

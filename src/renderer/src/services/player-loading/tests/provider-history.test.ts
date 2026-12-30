@@ -1,5 +1,5 @@
 import type { DB_History } from '@renderer/database/schemas/history'
-import { providerHistoryKey } from '@marchen/shared/media'
+import { providerHistoryKey } from '@marchen-dev/shared/media'
 import { describe, expect, it, vi } from 'vitest'
 import { loadHistoricalVideo } from '../load-history'
 

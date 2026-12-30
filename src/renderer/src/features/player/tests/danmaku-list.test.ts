@@ -1,4 +1,4 @@
-import type { DanmakuEntry } from '@marchen/shared/danmaku'
+import type { DanmakuEntry } from '@marchen-dev/shared/danmaku'
 import { describe, expect, it } from 'vitest'
 
 import { createDanmakuBlocker } from '../danmaku/danmaku-block'

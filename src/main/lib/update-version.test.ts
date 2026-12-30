@@ -10,7 +10,7 @@ import {
   sparkleBuildVersion,
   updateFeedURL,
   windowsSetupName,
-} from '@marchen/shared/update-policy'
+} from '@marchen-dev/shared/update-policy'
 import { expect, it } from 'vitest'
 import { isVersionUpgrade } from './update-version'
 

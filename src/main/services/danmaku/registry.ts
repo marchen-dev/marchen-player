@@ -1,4 +1,4 @@
-import { UserError } from '@marchen/shared/errors'
+import { UserError } from '@marchen-dev/shared/errors'
 import { fetchBilibili, recognizeBilibili } from './bilibili'
 import { fetchYouku, recognizeYouku } from './youku'
 

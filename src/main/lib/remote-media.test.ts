@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { EventEmitter } from 'node:events'
-import { openRemoteRangeSource, validateRemoteUrl } from '@marchen/shared/media/remote'
+import { openRemoteRangeSource, validateRemoteUrl } from '@marchen-dev/shared/media/remote'
 import { describe, expect, it, vi } from 'vitest'
 import {
   createApplicationProtocol,

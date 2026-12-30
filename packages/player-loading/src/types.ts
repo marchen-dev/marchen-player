@@ -1,7 +1,7 @@
-import type { CommentModel, CommentsData, DanmakuEntry } from '@marchen/shared/danmaku'
+import type { CommentModel, CommentsData, DanmakuEntry } from '@marchen-dev/shared/danmaku'
 
 /**
- * @marchen/player-loading 类型定义
+ * @marchen-dev/player-loading 类型定义
  *
  * 定义了加载流程的状态机、命令和 Port 接口。
  * Port 接口实现依赖反转：核心逻辑不依赖具体实现（API、数据库、IPC 等）。
@@ -11,8 +11,8 @@ import type { CommentModel, CommentsData, DanmakuEntry } from '@marchen/shared/d
 // 基础数据类型
 // ============================================================
 
-import type { DurableMediaSource, PersistentMediaSource } from '@marchen/shared/media'
-export type { CommentModel, CommentsData, DanmakuEntry } from '@marchen/shared/danmaku'
+import type { DurableMediaSource, PersistentMediaSource } from '@marchen-dev/shared/media'
+export type { CommentModel, CommentsData, DanmakuEntry } from '@marchen-dev/shared/danmaku'
 
 /** 视频信息（导入后获得） */
 export interface VideoInfo {

@@ -1,7 +1,7 @@
-import type { AppSettingsSection, RendererHandlers } from '@marchen/shared/types/renderer-handlers'
+import type { AppSettingsSection, RendererHandlers } from '@marchen-dev/shared/types/renderer-handlers'
 import { clearAllData } from '@main/lib/cleaner'
 import { t } from '@main/lib/i18n'
-import { createEmitter } from '@marchen/electron-ipc/main'
+import { createEmitter } from '@marchen-dev/electron-ipc/main'
 
 import { dialog } from 'electron'
 import { getMainWindow } from './main'

@@ -1,5 +1,5 @@
-import type { DownloadResult, DownloadSnapshot } from '@marchen/shared/downloads'
-import { errorFromFailure, UserError } from '@marchen/shared/errors'
+import type { DownloadResult, DownloadSnapshot } from '@marchen-dev/shared/downloads'
+import { errorFromFailure, UserError } from '@marchen-dev/shared/errors'
 import { toast } from '@renderer/components/ui/toast/use-toast'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'

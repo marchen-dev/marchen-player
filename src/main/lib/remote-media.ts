@@ -1,4 +1,4 @@
-import { REMOTE_LIMITS, validateRemoteUrl } from '@marchen/shared/media/remote'
+import { REMOTE_LIMITS, validateRemoteUrl } from '@marchen-dev/shared/media/remote'
 
 /**
  * 逐跳跟随重定向；`headersFor` 决定每一跳额外附加的请求头。

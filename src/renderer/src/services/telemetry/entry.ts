@@ -1,4 +1,4 @@
-import { siteForPlayer } from '@marchen/shared/sample-embed'
+import { siteForPlayer } from '@marchen-dev/shared/sample-embed'
 
 export interface PlayerEntry {
   entry_source: 'direct' | 'site' | 'site_embed'

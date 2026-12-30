@@ -1,5 +1,5 @@
-import type { DanmakuEntry } from '@marchen/shared/danmaku'
-import type { ProviderMediaSource, RemoteMediaSource } from '@marchen/shared/media'
+import type { DanmakuEntry } from '@marchen-dev/shared/danmaku'
+import type { ProviderMediaSource, RemoteMediaSource } from '@marchen-dev/shared/media'
 import type { MediaAudioTrack } from '@renderer/features/player/session/types'
 
 export interface DB_History {

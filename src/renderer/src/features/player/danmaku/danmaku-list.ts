@@ -5,10 +5,10 @@
  * mergeSources，再交给与渲染器相同的转换函数，保证列表中的时间（含链接弹幕偏移、
  * 零秒之前隐藏）、文本和颜色与屏幕上实际出现的弹幕一致，同时不改动共享合并逻辑。
  */
-import type { DanmakuItem } from '@marchen/player/danmaku'
-import type { DanmakuEntry } from '@marchen/shared/danmaku'
+import type { DanmakuItem } from '@marchen-dev/player/danmaku'
+import type { DanmakuEntry } from '@marchen-dev/shared/danmaku'
 import type { DanmakuBlocker, DanmakuBlockHit } from './danmaku-block'
-import { mergeSources } from '@marchen/shared/danmaku'
+import { mergeSources } from '@marchen-dev/shared/danmaku'
 import { danmakuSourceName } from '@renderer/lib/danmaku'
 import { convertDandanplayComments } from './adapter'
 

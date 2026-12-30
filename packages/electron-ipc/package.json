@@ -1,5 +1,5 @@
 {
-  "name": "@marchen/electron-ipc",
+  "name": "@marchen-dev/electron-ipc",
   "version": "0.0.1",
   "private": true,
   "exports": {

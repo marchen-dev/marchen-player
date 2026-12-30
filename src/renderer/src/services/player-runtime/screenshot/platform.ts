@@ -1,4 +1,4 @@
-import { isUserError, UserError } from '@marchen/shared/errors'
+import { isUserError, UserError } from '@marchen-dev/shared/errors'
 import { ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
 import { getStorageNS } from '@renderer/lib/ns'

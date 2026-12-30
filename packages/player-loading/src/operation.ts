@@ -1,5 +1,5 @@
 import type { ServiceDeps } from './types'
-import { isSampleHash } from '@marchen/shared/media'
+import { isSampleHash } from '@marchen-dev/shared/media'
 
 /** 同一 hash 的写入按提交顺序完成，避免旧 Promise 较晚落盘覆盖新操作。 */
 export class LoadingOperations {

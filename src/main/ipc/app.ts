@@ -23,8 +23,8 @@ import { getOrCreateTelemetryInstallId, telemetryAppSessionId } from '@main/tele
 import { getMainWindow } from '@main/windows/main'
 import { createPlaybackSize } from '@main/windows/playback-size'
 import { performClearData } from '@main/windows/setting'
-import { tipc } from '@marchen/electron-ipc/main'
-import { isVideoFile } from '@marchen/shared/media'
+import { tipc } from '@marchen-dev/electron-ipc/main'
+import { isVideoFile } from '@marchen-dev/shared/media'
 import { app, BrowserWindow, dialog, screen, shell } from 'electron'
 import { t as translate } from '../lib/i18n'
 

@@ -1,4 +1,4 @@
-import type { GpuAcceleration } from '@marchen/shared/constants/telemetry'
+import type { GpuAcceleration } from '@marchen-dev/shared/constants/telemetry'
 import { nanoid } from 'nanoid'
 
 const WEB_INSTALL_ID_KEY = 'marchen:telemetry-install-id'

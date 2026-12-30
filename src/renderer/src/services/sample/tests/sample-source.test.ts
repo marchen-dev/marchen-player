@@ -1,4 +1,4 @@
-import { isRemoteKind, isSampleHash, isStreamedKind } from '@marchen/shared/media'
+import { isRemoteKind, isSampleHash, isStreamedKind } from '@marchen-dev/shared/media'
 import { describe, expect, it } from 'vitest'
 import { supportsEmbeddedSubtitles } from '../../player-runtime/subtitles/source-policy'
 import { readSampleAssetsBase } from '../config'

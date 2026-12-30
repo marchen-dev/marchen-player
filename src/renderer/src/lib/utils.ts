@@ -1,6 +1,6 @@
 import { memoize } from 'lodash-es'
 import { t } from './i18n'
-export { cn } from '@marchen/player-ui/lib/cn'
+export { cn } from '@marchen-dev/player-ui/lib/cn'
 
 export type OS = 'macOS' | 'iOS' | 'Windows' | 'Android' | 'Linux' | ''
 export const getOS = memoize((): OS => {
@@ -82,7 +82,7 @@ export const getRevealInFileManagerLabel = (os: OS = getOS()) => {
   }
 }
 
-export { isVideoFile as checkIsVideoType } from '@marchen/shared/media'
+export { isVideoFile as checkIsVideoType } from '@marchen-dev/shared/media'
 
 export const isChromiumBased = (): boolean => {
   const userAgent = navigator.userAgent.toLowerCase()

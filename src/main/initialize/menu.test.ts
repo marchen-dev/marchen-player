@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron'
-import { createI18n } from '@marchen/i18n'
+import { createI18n } from '@marchen-dev/i18n'
 import { describe, expect, it, vi } from 'vitest'
 import { createAppMenuTemplate } from './menu'
 

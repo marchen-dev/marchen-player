@@ -5,7 +5,7 @@
  * 导出 service 实例供 React hook 和组件使用。
  */
 
-import { PlayerLoadingService } from '@marchen/player-loading'
+import { PlayerLoadingService } from '@marchen-dev/player-loading'
 import { videoAtom } from '@renderer/atoms/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { isWeb } from '@renderer/lib/utils'
@@ -55,7 +55,7 @@ export function getPlayerLoadingService(): PlayerLoadingService {
 }
 
 // 导出类型供外部使用
-export type { PlayerLoadingService } from '@marchen/player-loading'
+export type { PlayerLoadingService } from '@marchen-dev/player-loading'
 export {
   type CommentModel,
   type DanmakuEntry,
@@ -64,4 +64,4 @@ export {
   type StepName,
   type VideoInfo,
   VISIBLE_STEPS,
-} from '@marchen/player-loading'
+} from '@marchen-dev/player-loading'

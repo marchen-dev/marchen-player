@@ -1,4 +1,4 @@
-import { providerHistoryKey } from '@marchen/shared/media'
+import { providerHistoryKey } from '@marchen-dev/shared/media'
 import {
   assertPersistentMediaPath,
   isForbiddenPersistentMediaPath,

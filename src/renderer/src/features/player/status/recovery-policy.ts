@@ -1,5 +1,5 @@
-import type { PlayerEvents } from '@marchen/player'
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { PlayerEvents } from '@marchen-dev/player'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 
 /** Only renew a stale lease or re-resolve a provider URL. The transport owns transient retries. */
 export function canRenewSource(

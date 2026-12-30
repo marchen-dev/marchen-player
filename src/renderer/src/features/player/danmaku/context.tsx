@@ -1,4 +1,4 @@
-import type { DanmakuItem } from '@marchen/player/danmaku'
+import type { DanmakuItem } from '@marchen-dev/player/danmaku'
 import type { DanmakuCapture } from '@renderer/services/player-runtime/screenshot/capture'
 import type { PropsWithChildren } from 'react'
 import type { Renderer } from './renderer'

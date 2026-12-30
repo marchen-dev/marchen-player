@@ -1,4 +1,4 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MatroskaSubtitles } from '../../media/subtitles/matroska'
 import { PgsSubtitleSession } from '../../media/subtitles/pgs/session'

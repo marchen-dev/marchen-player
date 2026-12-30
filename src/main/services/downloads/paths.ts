@@ -1,7 +1,7 @@
 import { lstat, mkdir, open, realpath, rmdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
-import { UserError } from '@marchen/shared/errors'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
+import { UserError } from '@marchen-dev/shared/errors'
 
 export function validateTorrentPath(value: string) {
   const parts = value.split('/')

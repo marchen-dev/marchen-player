@@ -1,4 +1,4 @@
-import { Player } from '@marchen/player'
+import { Player } from '@marchen-dev/player'
 const $ = (id: string) => document.getElementById(id)!
 let adapter: Player | undefined
 let dragging = false

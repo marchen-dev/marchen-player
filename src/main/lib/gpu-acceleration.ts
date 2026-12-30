@@ -1,4 +1,4 @@
-import type { GpuAcceleration } from '@marchen/shared/constants/telemetry'
+import type { GpuAcceleration } from '@marchen-dev/shared/constants/telemetry'
 import { app } from 'electron'
 
 /** Chromium 特性状态以 enabled 开头表示可用，其余（disabled_* / unavailable_*）都视为不可用 */

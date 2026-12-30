@@ -1,4 +1,4 @@
-import { SAMPLE_EMBED } from '@marchen/shared/sample-embed'
+import { SAMPLE_EMBED } from '@marchen-dev/shared/sample-embed'
 import {
   usePlayerLoadingSelector,
   usePlayerLoadingService,

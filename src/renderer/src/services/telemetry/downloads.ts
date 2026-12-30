@@ -1,4 +1,4 @@
-import type { DownloadSnapshot, DownloadTask } from '@marchen/shared/downloads'
+import type { DownloadSnapshot, DownloadTask } from '@marchen-dev/shared/downloads'
 import type { TelemetryEventMap } from './contracts'
 import { telemetry } from './client'
 

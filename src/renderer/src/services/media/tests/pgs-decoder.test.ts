@@ -4,7 +4,7 @@ import {
   paletteToRgba,
   parseDisplaySet,
   PgsError,
-} from '@marchen/player/subtitles'
+} from '@marchen-dev/player/subtitles'
 import { describe, expect, it } from 'vitest'
 import {
   clearDisplaySet,

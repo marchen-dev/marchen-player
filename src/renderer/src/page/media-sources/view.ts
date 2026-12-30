@@ -1,4 +1,4 @@
-import type { BrowseNode } from '@marchen/shared/media-sources'
+import type { BrowseNode } from '@marchen-dev/shared/media-sources'
 
 export type BrowseView = 'grid' | 'list'
 

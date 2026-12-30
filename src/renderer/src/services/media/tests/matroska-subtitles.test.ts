@@ -1,6 +1,6 @@
 import type { SubtitleCue } from '../subtitles/matroska'
 import { deflateSync } from 'node:zlib'
-import { getSubtitleFailureReason } from '@marchen/shared/media'
+import { getSubtitleFailureReason } from '@marchen-dev/shared/media'
 import { expect, it } from 'vitest'
 import { assDialogue, MatroskaSubtitles } from '../subtitles/matroska'
 

@@ -1,6 +1,6 @@
 import type { SubtitleCue } from './matroska'
-import { assHeader, assTime, inlineText } from '@marchen/player/subtitles'
-import { SubtitleError } from '@marchen/shared/media'
+import { assHeader, assTime, inlineText } from '@marchen-dev/player/subtitles'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { t } from '@renderer/lib/i18n'
 
 export interface TextSubtitleDocument {

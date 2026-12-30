@@ -1,4 +1,4 @@
-import { tipc } from '@marchen/electron-ipc/main'
+import { tipc } from '@marchen-dev/electron-ipc/main'
 import { BrowserWindow, nativeTheme } from 'electron'
 import { getSystemLanguages, setMainLanguage } from '../lib/i18n'
 

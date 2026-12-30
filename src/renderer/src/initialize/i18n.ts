@@ -5,8 +5,8 @@
  * 用于页面加载之前的应用菜单。语言的应用挂在对设置的订阅上，而不是只写在切换按钮里：
  * 重置应用、Web 另一个标签页改了设置，都走同一条路径。
  */
-import type { LanguagePreference, RuntimeLanguage } from '@marchen/i18n'
-import { resolveLanguage, toLanguageTag } from '@marchen/i18n'
+import type { LanguagePreference, RuntimeLanguage } from '@marchen-dev/i18n'
+import { resolveLanguage, toLanguageTag } from '@marchen-dev/i18n'
 import { appSettingAtom } from '@renderer/atoms/settings/app'
 import { jotaiStore } from '@renderer/atoms/store'
 import { ipcClient } from '@renderer/lib/client'

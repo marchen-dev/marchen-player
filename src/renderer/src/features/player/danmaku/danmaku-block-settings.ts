@@ -5,7 +5,7 @@
  * 简繁字典只应在真正需要匹配弹幕时才初始化。文本层面的归一化（转简体、转小写）
  * 在规则入库时由 danmaku-block.ts 完成，本文件只负责结构校验、去重与数量上限。
  */
-import type { DanmakuMode } from '@marchen/player/danmaku'
+import type { DanmakuMode } from '@marchen-dev/player/danmaku'
 
 /** 规则以「类型 + 内容」为身份，不另设 id */
 export interface DanmakuBlockRule {

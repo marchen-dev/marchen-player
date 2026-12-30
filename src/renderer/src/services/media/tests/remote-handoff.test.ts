@@ -1,4 +1,4 @@
-import type { RemoteMediaSource } from '@marchen/shared/media'
+import type { RemoteMediaSource } from '@marchen-dev/shared/media'
 import type { openRemoteSource } from '../remote-source'
 import { describe, expect, it, vi } from 'vitest'
 import { releaseRemoteImport, retainRemoteImport, takeRemoteImport } from '../remote-handoff'

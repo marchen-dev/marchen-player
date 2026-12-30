@@ -1,6 +1,6 @@
-import type { PersistentMediaSource } from '@marchen/shared/media'
-import { providerHistoryKey } from '@marchen/shared/media'
-import { validateRemoteUrl } from '@marchen/shared/media/remote'
+import type { PersistentMediaSource } from '@marchen-dev/shared/media'
+import { providerHistoryKey } from '@marchen-dev/shared/media'
+import { validateRemoteUrl } from '@marchen-dev/shared/media/remote'
 
 const WINDOWS_DRIVE_PATH = /^[a-z]:[\\/]/i
 const INTERNAL_MEDIA_ROUTE = /\/v1\/media\//i

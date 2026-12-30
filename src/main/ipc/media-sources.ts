@@ -2,9 +2,9 @@ import type {
   MediaSourceInput,
   MediaSourceResult,
   ProviderMediaLease,
-} from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
 import { createProviderMediaLease } from '@main/lib/media-protocol'
-import { tipc } from '@marchen/electron-ipc/main'
+import { tipc } from '@marchen-dev/electron-ipc/main'
 import { getMediaSources } from '../services/media-sources'
 import { toMediaSourceError } from '../services/media-sources/errors'
 import { getMainWindow } from '../windows/main'

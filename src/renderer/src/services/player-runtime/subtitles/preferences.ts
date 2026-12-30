@@ -1,4 +1,4 @@
-import type { RuntimeLanguage } from '@marchen/i18n'
+import type { RuntimeLanguage } from '@marchen-dev/i18n'
 import type { SubtitleTrackDescriptor } from '../platform/ports'
 import type { SubtitleTrackOption } from './context'
 

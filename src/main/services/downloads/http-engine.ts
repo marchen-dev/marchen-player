@@ -1,7 +1,7 @@
-import type { DownloadTask } from '@marchen/shared/downloads'
+import type { DownloadTask } from '@marchen-dev/shared/downloads'
 import type { DownloadItem, Session } from 'electron'
 import { rename, stat } from 'node:fs/promises'
-import { encodeUserError, UserError } from '@marchen/shared/errors'
+import { encodeUserError, UserError } from '@marchen-dev/shared/errors'
 import { session } from 'electron'
 import { safeTaskPath } from './paths'
 

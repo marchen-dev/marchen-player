@@ -1,4 +1,4 @@
-import type { DownloadSettings } from '@marchen/shared/downloads'
+import type { DownloadSettings } from '@marchen-dev/shared/downloads'
 import {
   SettingsGroup,
   SettingsPage,

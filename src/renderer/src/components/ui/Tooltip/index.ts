@@ -3,4 +3,4 @@ export {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@marchen/player-ui/Tooltip'
+} from '@marchen-dev/player-ui/Tooltip'

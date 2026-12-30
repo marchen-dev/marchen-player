@@ -1,4 +1,4 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { PgsSubtitleSession } from '@renderer/services/media/subtitles/pgs/session'
 import type { RemoteTextSession } from '../subtitles/remote-text'
 import type { PlayerCapabilities } from './types'

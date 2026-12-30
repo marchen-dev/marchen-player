@@ -1,4 +1,4 @@
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LocalDanmakuValidationError, readLocalDanmaku } from '../../../lib/local-danmaku'
 import { importLocalDanmaku } from '../../danmaku/local-import'

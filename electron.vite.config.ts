@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
-import { loadEnv } from 'vite'
+import { defaultClientConditions, loadEnv } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { mediaIsolationPlugin } from './src/main/build/media-isolation'
 import { createSentryBuildPlugin } from './src/main/build/sentry-vite'
@@ -59,12 +59,12 @@ export default defineConfig(({ mode }) => {
       resolve: {
         alias: {
           '@main': resolve('src/main'),
-          '@marchen/sparkle-updater': resolve('packages/sparkle-updater/src/index.ts'),
+          '@marchen-dev/sparkle-updater': resolve('packages/sparkle-updater/src/index.ts'),
           '@pkg': resolve('./package.json'),
-          '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
-          '@marchen/player-ui': resolve('packages/player-ui/src'),
-          '@marchen/shared': resolve('packages/shared/src'),
-          '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
+          '@marchen-dev/electron-ipc': resolve('packages/electron-ipc/src'),
+          '@marchen-dev/player-ui': resolve('packages/player-ui/src'),
+          '@marchen-dev/shared': resolve('packages/shared/src'),
+          '@marchen-dev/i18n': resolve('packages/i18n/src/index.ts'),
         },
       },
     },
@@ -87,14 +87,16 @@ export default defineConfig(({ mode }) => {
         ],
       },
       resolve: {
-        dedupe: ['react', 'react-dom', '@marchen/player'],
+        // SDK 资源已由 media:prepare 部署到 marchen/，避免再打包自动资源。
+        conditions: ['marchen-static', ...defaultClientConditions],
+        dedupe: ['react', 'react-dom', '@marchen-dev/player'],
         alias: {
           '@renderer': resolve('src/renderer/src'),
           '@pkg': resolve('./package.json'),
-          '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
-          '@marchen/player-ui': resolve('packages/player-ui/src'),
-          '@marchen/shared': resolve('packages/shared/src'),
-          '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
+          '@marchen-dev/electron-ipc': resolve('packages/electron-ipc/src'),
+          '@marchen-dev/player-ui': resolve('packages/player-ui/src'),
+          '@marchen-dev/shared': resolve('packages/shared/src'),
+          '@marchen-dev/i18n': resolve('packages/i18n/src/index.ts'),
         },
       },
       plugins: [

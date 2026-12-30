@@ -1,5 +1,5 @@
-import type { PreloadErrorReport } from '@marchen/shared/constants/telemetry'
-import { PRELOAD_ERROR_CHANNEL } from '@marchen/shared/constants/telemetry'
+import type { PreloadErrorReport } from '@marchen-dev/shared/constants/telemetry'
+import { PRELOAD_ERROR_CHANNEL } from '@marchen-dev/shared/constants/telemetry'
 import { ipcRenderer } from 'electron'
 
 const bounded = (value: unknown, maxLength: number): string =>

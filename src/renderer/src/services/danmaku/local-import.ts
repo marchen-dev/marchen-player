@@ -1,6 +1,6 @@
-import type { PlayerLoadingService } from '@marchen/player-loading'
-import { LocalDanmakuImportError } from '@marchen/player-loading'
-import { UserError } from '@marchen/shared/errors'
+import type { PlayerLoadingService } from '@marchen-dev/player-loading'
+import { LocalDanmakuImportError } from '@marchen-dev/player-loading'
+import { UserError } from '@marchen-dev/shared/errors'
 import { LocalDanmakuValidationError, readLocalDanmaku } from '@renderer/lib/local-danmaku'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 

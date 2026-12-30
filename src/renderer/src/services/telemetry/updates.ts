@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from '@marchen/shared/types/update'
+import type { DesktopUpdateState } from '@marchen-dev/shared/types/update'
 import { telemetry } from './client'
 
 /**

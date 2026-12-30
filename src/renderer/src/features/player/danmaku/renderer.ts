@@ -1,5 +1,5 @@
-import type { DanmakuOptions } from '@marchen/player/danmaku'
-import { createDanmakuRenderer } from '@marchen/player/danmaku'
+import type { DanmakuOptions } from '@marchen-dev/player/danmaku'
+import { createDanmakuRenderer } from '@marchen-dev/player/danmaku'
 import { playerToast } from '@renderer/atoms/player-toast'
 import { t } from '@renderer/lib/i18n'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'

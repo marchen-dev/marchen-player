@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from '@marchen/shared/types/update'
+import type { DesktopUpdateState } from '@marchen-dev/shared/types/update'
 import type { TFunction } from 'i18next'
 import { version } from '@pkg'
 import { openFeedbackDialog } from '@renderer/atoms/feedback'

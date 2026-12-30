@@ -1,4 +1,4 @@
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 import type { ProgressStep } from '@renderer/services/player-loading/loading-progress'
 /**
  * 加载进度界面

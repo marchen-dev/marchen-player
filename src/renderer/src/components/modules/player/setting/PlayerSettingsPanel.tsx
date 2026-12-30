@@ -2,7 +2,7 @@ import type { PlayerSettingsSection } from '@renderer/atoms/player-settings-stat
 import type { MediaPresentation } from '@renderer/features/player/session/types'
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PictureInPictureControl } from '../usePictureInPicture'
-import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen/player-ui'
+import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
 import {
   getAvailablePlayerSettingsSections,

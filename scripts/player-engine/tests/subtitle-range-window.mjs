@@ -78,7 +78,7 @@ const vite = await createVite({
   server: { middlewareMode: true, hmr: false, watch: null },
   appType: 'custom',
   optimizeDeps: { noDiscovery: true },
-  resolve: { alias: { '@marchen/shared': resolve('packages/shared/src') } },
+  resolve: { alias: { '@marchen-dev/shared': resolve('packages/shared/src') } },
 })
 try {
   const media = '/src/renderer/src/services/media/'

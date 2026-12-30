@@ -165,7 +165,7 @@ describe('主进程显示的对话框与失败说明', () => {
 
   it('简体中文显示错误原来的说明', async () => {
     const { describeMainError } = await load()
-    const { UserError } = await import('@marchen/shared/errors')
+    const { UserError } = await import('@marchen-dev/shared/errors')
     expect(
       describeMainError(new UserError('update.save_timeout', '保存播放进度超时，请重试')),
     ).toBe('保存播放进度超时，请重试')
@@ -174,7 +174,7 @@ describe('主进程显示的对话框与失败说明', () => {
 
   it('其他语言下带错误码的失败按错误码取文案，其余原样显示', async () => {
     const { describeMainError, setMainLanguage } = await load()
-    const { UserError } = await import('@marchen/shared/errors')
+    const { UserError } = await import('@marchen-dev/shared/errors')
     setMainLanguage('en')
     const described = describeMainError(
       new UserError('update.save_timeout', '保存播放进度超时，请重试'),

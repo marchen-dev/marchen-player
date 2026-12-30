@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { SOURCE_LANGUAGE } from '@marchen/i18n'
+import { SOURCE_LANGUAGE } from '@marchen-dev/i18n'
 import qqGroupQr from '@renderer/assets/qq-group-qr.jpg'
 import { markNewFeatureSeen } from '@renderer/atoms/settings/app'
 import { NewBadge } from '@renderer/components/common/NewBadge'

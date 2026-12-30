@@ -1,5 +1,5 @@
 import type { DanmakuListRow } from '@renderer/features/player/danmaku/danmaku-list'
-import { formatTime } from '@marchen/player-ui/lib/format-time'
+import { formatTime } from '@marchen-dev/player-ui/lib/format-time'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'

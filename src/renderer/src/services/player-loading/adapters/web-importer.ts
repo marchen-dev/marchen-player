@@ -1,4 +1,4 @@
-import type { VideoImporter, VideoInfo } from '@marchen/player-loading'
+import type { VideoImporter, VideoInfo } from '@marchen-dev/player-loading'
 /**
  * VideoImporter adapter (Web)：浏览器环境的视频导入
  *

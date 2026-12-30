@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import {
   PLAYER_ACTION_CHANNEL,
   RENDERER_HEARTBEAT_CHANNEL,
-} from '@marchen/shared/constants/telemetry'
+} from '@marchen-dev/shared/constants/telemetry'
 import * as Sentry from '@sentry/electron/main'
 import { app, powerMonitor } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'

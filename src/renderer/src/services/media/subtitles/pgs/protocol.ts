@@ -1,5 +1,5 @@
-import type { PgsSessionErrorCode, PgsSessionStats } from '@marchen/player/subtitles'
-export type { PgsSessionErrorCode, PgsSessionStats } from '@marchen/player/subtitles'
+import type { PgsSessionErrorCode, PgsSessionStats } from '@marchen-dev/player/subtitles'
+export type { PgsSessionErrorCode, PgsSessionStats } from '@marchen-dev/player/subtitles'
 export type PgsSource =
   { kind: 'file'; file: File } | { kind: 'url'; url: string; remote?: boolean }
 

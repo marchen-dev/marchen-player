@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defaultClientConditions, defineConfig, loadEnv } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { mediaIsolationPlugin } from './src/main/build/media-isolation'
 import { createSentryBuildPlugin } from './src/main/build/sentry-vite'
@@ -59,14 +59,16 @@ const vite = ({ mode }: { mode: string }) => {
       ],
     },
     resolve: {
-      dedupe: ['react', 'react-dom', '@marchen/player'],
+      // SDK 资源已由 media:prepare 部署到 marchen/，避免再打包自动资源。
+      conditions: ['marchen-static', ...defaultClientConditions],
+      dedupe: ['react', 'react-dom', '@marchen-dev/player'],
       alias: {
         '@pkg': resolve('./package.json'),
         '@renderer': resolve('src/renderer/src'),
-        '@marchen/electron-ipc': resolve('packages/electron-ipc/src'),
-        '@marchen/player-ui': resolve('packages/player-ui/src'),
-        '@marchen/shared': resolve('packages/shared/src'),
-        '@marchen/i18n': resolve('packages/i18n/src/index.ts'),
+        '@marchen-dev/electron-ipc': resolve('packages/electron-ipc/src'),
+        '@marchen-dev/player-ui': resolve('packages/player-ui/src'),
+        '@marchen-dev/shared': resolve('packages/shared/src'),
+        '@marchen-dev/i18n': resolve('packages/i18n/src/index.ts'),
       },
     },
     base: '/',

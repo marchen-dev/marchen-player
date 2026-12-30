@@ -1,4 +1,4 @@
-import type { PlaybackHeartbeat } from '@marchen/shared/constants/telemetry'
+import type { PlaybackHeartbeat } from '@marchen-dev/shared/constants/telemetry'
 import { nanoid } from 'nanoid'
 
 let updateContext: (sessionId: string | undefined) => void = () => {}

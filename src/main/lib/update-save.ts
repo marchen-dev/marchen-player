@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { UserError } from '@marchen/shared/errors'
+import { UserError } from '@marchen-dev/shared/errors'
 
 /** 单次保存屏障。迟到/重复回执不允许解除下一次退出保护。 */
 export class UpdateSaveBarrier {

@@ -1,4 +1,4 @@
-import type { RemoteRangeSource } from '@marchen/shared/media/remote'
+import type { RemoteRangeSource } from '@marchen-dev/shared/media/remote'
 
 export const REMOTE_PREFIX_SIZE = 16 * 1024 * 1024
 

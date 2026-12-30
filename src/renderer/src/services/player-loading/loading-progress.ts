@@ -1,4 +1,4 @@
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 
 /**
  * 加载进度条模型（纯函数）

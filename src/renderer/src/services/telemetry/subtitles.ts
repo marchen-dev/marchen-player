@@ -1,8 +1,8 @@
-import type { SubtitleFailureReason } from '@marchen/shared/media'
+import type { SubtitleFailureReason } from '@marchen-dev/shared/media'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
 import type { PgsSessionErrorCode, PgsSessionStats } from '@renderer/services/media/subtitles/pgs/protocol'
-import { getSubtitleFailureReason, SubtitleError } from '@marchen/shared/media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { getSubtitleFailureReason, SubtitleError } from '@marchen-dev/shared/media'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { PgsSessionError } from '@renderer/services/media/subtitles/pgs/client'
 import { telemetry } from './client'
 

@@ -1,12 +1,12 @@
 /**
  * 窗口加载器：用 mkvmerge 生成的 fixtures/pgs 素材（显示集 1–7 秒，见 scripts/generate-pgs-fixtures.mts）。
  */
-import type { PgsBlockSource, PgsLoaderFrame, PgsWindowParams } from '@marchen/player/subtitles'
+import type { PgsBlockSource, PgsLoaderFrame, PgsWindowParams } from '@marchen-dev/player/subtitles'
 import type { CuePosition } from '../subtitles/matroska'
 import type { PgsSessionErrorCode } from '../subtitles/pgs/protocol'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PGS_WINDOW, PgsWindowLoader } from '@marchen/player/subtitles'
+import { PGS_WINDOW, PgsWindowLoader } from '@marchen-dev/player/subtitles'
 import { describe, expect, it } from 'vitest'
 import { MatroskaSubtitles } from '../subtitles/matroska'
 

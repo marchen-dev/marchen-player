@@ -1,7 +1,7 @@
 import type { SelectOption } from '@renderer/components/modules/shared/setting/SettingSelect'
 import type { TranslationTarget } from '@renderer/services/translation/assets/manifest'
 import type { FC } from 'react'
-import { LANGUAGE_NATIVE_NAMES } from '@marchen/i18n'
+import { LANGUAGE_NATIVE_NAMES } from '@marchen-dev/i18n'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { NewBadge } from '@renderer/components/common/NewBadge'
 import { FieldLayout } from '@renderer/components/modules/settings/views/Layout'

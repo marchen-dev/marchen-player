@@ -1,6 +1,6 @@
 import type { SubtitleCue } from '../../media/subtitles/matroska'
 import type { IndexedTextWindow } from '../../media/subtitles/text-window'
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { assDialogue } from '../../media/subtitles/matroska'
 import { textSubtitlesToAss } from '../../media/subtitles/text'
 import { scaleAssFontSize } from './font-scale'

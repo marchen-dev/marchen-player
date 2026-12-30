@@ -1,10 +1,10 @@
-import type { PlaybackHeartbeat, PlayerAction } from '@marchen/shared/constants/telemetry'
+import type { PlaybackHeartbeat, PlayerAction } from '@marchen-dev/shared/constants/telemetry'
 import type { BrowserWindow, WebContents } from 'electron'
 import { writeLog } from '@main/lib/diagnostic-log'
 import {
   PLAYER_ACTION_CHANNEL,
   RENDERER_HEARTBEAT_CHANNEL,
-} from '@marchen/shared/constants/telemetry'
+} from '@marchen-dev/shared/constants/telemetry'
 import * as Sentry from '@sentry/electron/main'
 import { app, powerMonitor } from 'electron'
 

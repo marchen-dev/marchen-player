@@ -9,7 +9,7 @@
  * 所以任何代码在任何时刻调用 `t` 都有结果，测试里直接 import 得到的也固定是简体中文。
  * 实际语言由 initialize/i18n.ts 在挂载前切换。
  */
-import type { MessageNamespace, RuntimeLanguage, Translate } from '@marchen/i18n'
+import type { MessageNamespace, RuntimeLanguage, Translate } from '@marchen-dev/i18n'
 import type { ParseKeys } from 'i18next'
 import {
   createI18n,
@@ -18,7 +18,7 @@ import {
   isRuntimeLanguage,
   registerPseudoLanguage,
   SOURCE_LANGUAGE,
-} from '@marchen/i18n'
+} from '@marchen-dev/i18n'
 import { initReactI18next, useTranslation } from 'react-i18next'
 
 /** 当前构建是否允许切换界面语言；为假时界面固定为简体中文，设置里不显示语言选项 */

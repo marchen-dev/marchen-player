@@ -1,4 +1,4 @@
-import type { MediaView } from '@marchen/player'
+import type { MediaView } from '@marchen-dev/player'
 import type { FrameRequest } from './frame-tools'
 import { mediaFrameQueue } from './frame-queue'
 import { openFrameSource, thumbnail } from './frame-tools'

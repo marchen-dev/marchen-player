@@ -1,8 +1,8 @@
-import type { MediaSourceInput, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { MediaSourceInput, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
 import type { MediaSourceProvider, ProviderFactories } from './provider'
 import type { MediaSourceRecord, MediaSourceStore } from './store'
 import { randomUUID } from 'node:crypto'
-import { MEDIA_SOURCE_KINDS, MediaSourceError } from '@marchen/shared/media-sources'
+import { MEDIA_SOURCE_KINDS, MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { toMediaSourceError } from './errors'
 import { toSummary } from './store'
 

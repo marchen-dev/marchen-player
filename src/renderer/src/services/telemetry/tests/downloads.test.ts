@@ -1,4 +1,4 @@
-import type { DownloadSnapshot, DownloadTask } from '@marchen/shared/downloads'
+import type { DownloadSnapshot, DownloadTask } from '@marchen-dev/shared/downloads'
 import { describe, expect, it, vi } from 'vitest'
 import { DownloadTelemetryObserver } from '../downloads'
 

@@ -2,7 +2,7 @@ import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/l
 import type { Scene } from '@renderer/services/library/scenes'
 import type { LibraryCardActions } from './LibraryCardContextMenu'
 import type { EpisodeProgress, LibraryEntry, LibrarySource, Section } from './selectors'
-import { isRemoteKind } from '@marchen/shared/media'
+import { isRemoteKind } from '@marchen-dev/shared/media'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { useToast } from '@renderer/components/ui/toast'

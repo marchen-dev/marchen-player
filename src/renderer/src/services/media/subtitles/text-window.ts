@@ -1,5 +1,5 @@
 import type { CuePosition, MatroskaSubtitles, SubtitleCue } from './matroska'
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 
 /** 仅走字幕索引，不调用缺索引时会扫描全片的 cues()。每个实例对应一次选轨。 */
 export class IndexedTextWindow {

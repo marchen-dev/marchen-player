@@ -1,6 +1,6 @@
-import type { ErrorState } from '@marchen/player-loading'
-import type { MediaSourceErrorCode } from '@marchen/shared/media-sources'
-import { isMediaSourceErrorCode } from '@marchen/shared/media-sources'
+import type { ErrorState } from '@marchen-dev/player-loading'
+import type { MediaSourceErrorCode } from '@marchen-dev/shared/media-sources'
+import { isMediaSourceErrorCode } from '@marchen-dev/shared/media-sources'
 import { t } from '@renderer/lib/i18n'
 
 /**

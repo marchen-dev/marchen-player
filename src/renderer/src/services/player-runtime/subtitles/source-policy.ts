@@ -1,5 +1,5 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
-import { isStreamedKind } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
+import { isStreamedKind } from '@marchen-dev/shared/media'
 
 /**
  * 只控制本地整轨提取，桌面端远程文本按索引分段读取。

@@ -1,6 +1,6 @@
 import type { Router } from '@main/ipc'
-import type { RendererHandlers } from '@marchen/shared/types/renderer-handlers'
-import { createClient, createListener } from '@marchen/electron-ipc/renderer'
+import type { RendererHandlers } from '@marchen-dev/shared/types/renderer-handlers'
+import { createClient, createListener } from '@marchen-dev/electron-ipc/renderer'
 
 export const ipcClient = window.electron
   ? createClient<Router>({

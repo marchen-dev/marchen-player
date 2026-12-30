@@ -1,4 +1,4 @@
-import type { DanmakuEntry } from '@marchen/shared/danmaku'
+import type { DanmakuEntry } from '@marchen-dev/shared/danmaku'
 import type { DB_History } from '@renderer/database/schemas/history'
 
 /**

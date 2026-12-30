@@ -1,4 +1,4 @@
-import type { AudioTrack, MediaInfo, Player, PlayerSnapshot } from '@marchen/player'
+import type { AudioTrack, MediaInfo, Player, PlayerSnapshot } from '@marchen-dev/player'
 import type {
   MediaAudioTrack,
   MediaPresentation,

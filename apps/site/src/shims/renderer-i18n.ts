@@ -4,7 +4,7 @@
  * 只收录 danmaku 命名空间（工具条上的「复制 / 屏蔽 / 原文」等），不引入整份应用文案；
  * 语言由官网在渲染时通过 setRendererLanguage 设置，与页面语言一致。
  */
-import type { Translate } from '@marchen/i18n'
+import type { Translate } from '@marchen-dev/i18n'
 import type { SiteLanguage } from '../i18n'
 import en from '../../../../packages/i18n/src/locales/en/danmaku'
 import zhCN from '../../../../packages/i18n/src/locales/zh-CN/danmaku'

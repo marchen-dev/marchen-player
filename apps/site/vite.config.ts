@@ -29,7 +29,7 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: '@marchen/player-ui', replacement: resolve(REPO_ROOT, 'packages/player-ui/src') },
+      { find: '@marchen-dev/player-ui', replacement: resolve(REPO_ROOT, 'packages/player-ui/src') },
       { find: '@renderer/components/ui/toast/use-toast', replacement: shim('toast.ts') },
       { find: '@renderer/services/telemetry/features', replacement: shim('telemetry.ts') },
       {
@@ -38,8 +38,8 @@ export default defineConfig({
       },
       { find: '@renderer/lib/i18n', replacement: shim('renderer-i18n.ts') },
       { find: '@renderer', replacement: resolve(REPO_ROOT, 'src/renderer/src') },
-      { find: '@marchen/shared', replacement: resolve(REPO_ROOT, 'packages/shared/src') },
-      { find: '@marchen/i18n', replacement: resolve(REPO_ROOT, 'packages/i18n/src/index.ts') },
+      { find: '@marchen-dev/shared', replacement: resolve(REPO_ROOT, 'packages/shared/src') },
+      { find: '@marchen-dev/i18n', replacement: resolve(REPO_ROOT, 'packages/i18n/src/index.ts') },
       { find: '@pkg', replacement: resolve(REPO_ROOT, 'package.json') },
     ],
   },

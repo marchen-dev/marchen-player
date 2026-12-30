@@ -1,4 +1,4 @@
-import { usePlayerState } from '@marchen/player-react'
+import { usePlayerState } from '@marchen-dev/player-react'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { playbackStatus } from '@renderer/features/player/status/playback-status'
 import { useAtomValue } from 'jotai'

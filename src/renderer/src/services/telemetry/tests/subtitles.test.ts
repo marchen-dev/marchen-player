@@ -1,5 +1,5 @@
-import { SubtitleError } from '@marchen/shared/media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { SubtitleError } from '@marchen-dev/shared/media'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { PgsSessionError } from '@renderer/services/media/subtitles/pgs/client'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { telemetry } from '../client'

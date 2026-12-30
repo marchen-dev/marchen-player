@@ -1,4 +1,4 @@
-import { calculateFileHash } from '@marchen/shared/lib/calc-file-hash'
+import { calculateFileHash } from '@marchen-dev/shared/lib/calc-file-hash'
 import { expect, it, vi } from 'vitest'
 import { loadHistoricalVideo } from '../../player-loading/load-history'
 vi.mock('@renderer/database/db', () => ({ db: { history: {} } }))

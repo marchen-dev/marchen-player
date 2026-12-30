@@ -1,4 +1,4 @@
-import type { PlayerAction } from '@marchen/shared/constants/telemetry'
+import type { PlayerAction } from '@marchen-dev/shared/constants/telemetry'
 
 // 在桌面端遥测初始化后才连接。关键操作立即发送，避免卡死前最后一次操作等不到心跳。
 let send: ((action: PlayerAction, value?: string | number) => void) | undefined

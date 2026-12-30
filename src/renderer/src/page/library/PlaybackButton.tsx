@@ -1,5 +1,5 @@
 import type { EpisodeProgress } from './selectors'
-import { formatTime } from '@marchen/player-ui/lib/format-time'
+import { formatTime } from '@marchen-dev/player-ui/lib/format-time'
 import { useTranslation } from 'react-i18next'
 
 interface Props {

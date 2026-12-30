@@ -5,8 +5,8 @@
  * isStale 通过 newBangumi 字段判断是否需要强制刷新。
  */
 
-import type { DanmakuCache, DanmakuEntry } from '@marchen/player-loading'
-import { isSampleHash } from '@marchen/shared/media'
+import type { DanmakuCache, DanmakuEntry } from '@marchen-dev/player-loading'
+import { isSampleHash } from '@marchen-dev/shared/media'
 import { db } from '@renderer/database/db'
 
 export class IndexedDBCache implements DanmakuCache {

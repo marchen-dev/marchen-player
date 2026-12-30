@@ -4,8 +4,8 @@ import type {
   MediaSourceKind,
   MediaSourceResult,
   MediaSourceSummary,
-} from '@marchen/shared/media-sources'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { ipcClient } from '@renderer/lib/client'
 import { telemetry } from '@renderer/services/telemetry/client'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'

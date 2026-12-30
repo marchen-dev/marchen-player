@@ -1,7 +1,7 @@
 import type { ErrorContext } from '../contracts'
 
 import type { OutboxItem, OutboxStorage } from '../outbox'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundTelemetryString, boundTelemetryValue } from '../bound'
 import {

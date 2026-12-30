@@ -1,4 +1,4 @@
-import type { PlayerSnapshot } from '@marchen/player'
+import type { PlayerSnapshot } from '@marchen-dev/player'
 import type { PlayerEngineState } from '@renderer/atoms/player-engine'
 
 export function playbackStatus(

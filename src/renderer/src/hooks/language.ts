@@ -1,4 +1,4 @@
-import { normalizeLanguagePreference } from '@marchen/i18n'
+import { normalizeLanguagePreference } from '@marchen-dev/i18n'
 import { useAppSettings } from '@renderer/atoms/settings/app'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useCallback } from 'react'

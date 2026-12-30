@@ -1,6 +1,6 @@
-import type { AppLanguage } from '@marchen/i18n'
-import type { AppSettingsSection } from '@marchen/shared/types/renderer-handlers'
-import { APP_SETTINGS_SECTIONS } from '@marchen/shared/types/renderer-handlers'
+import type { AppLanguage } from '@marchen-dev/i18n'
+import type { AppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
+import { APP_SETTINGS_SECTIONS } from '@marchen-dev/shared/types/renderer-handlers'
 
 /**
  * 远程通知的下发格式（PostHog Feature Flag `announcement` 的 payload）。

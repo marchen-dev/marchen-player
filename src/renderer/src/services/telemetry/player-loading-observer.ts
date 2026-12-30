@@ -1,4 +1,4 @@
-import type { LoadingState, PlayerLoadingService } from '@marchen/player-loading'
+import type { LoadingState, PlayerLoadingService } from '@marchen-dev/player-loading'
 import type { Subscription } from 'rxjs'
 
 import type {

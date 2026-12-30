@@ -1,4 +1,4 @@
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 import type { TelemetryEventMap, TelemetryEventName } from '../contracts'
 
 import { describe, expect, it, vi } from 'vitest'

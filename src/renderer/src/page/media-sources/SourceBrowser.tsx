@@ -1,10 +1,10 @@
-import type { BrowseNode, BrowseVideoNode, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { BrowseNode, BrowseVideoNode, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
 import type { CSSProperties } from 'react'
 import type { WatchState } from './BrowseMenu'
 import type { Column } from './columns'
 import type { BrowseCrumb } from './state'
 import type { BrowseSort, BrowseView } from './view'
-import { providerHistoryKey } from '@marchen/shared/media'
+import { providerHistoryKey } from '@marchen-dev/shared/media'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,

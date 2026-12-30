@@ -1,4 +1,4 @@
-import type { RemoteRangeSource } from '@marchen/shared/media/remote'
+import type { RemoteRangeSource } from '@marchen-dev/shared/media/remote'
 
 /** 只累加已接收字节，不复制数据，不额外请求；采样窗口约一秒。 */
 export class RemoteTransferMeter {

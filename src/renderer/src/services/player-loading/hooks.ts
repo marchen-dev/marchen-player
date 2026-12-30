@@ -5,7 +5,7 @@
  * 支持 selector 选择性订阅，避免不必要的重渲染。
  */
 
-import type { LoadingState } from '@marchen/player-loading'
+import type { LoadingState } from '@marchen-dev/player-loading'
 import { useEffect, useRef, useState } from 'react'
 
 import { getPlayerLoadingService } from './index'

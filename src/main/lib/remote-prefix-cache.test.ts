@@ -1,4 +1,4 @@
-import type { RemoteRangeSource } from '@marchen/shared/media/remote'
+import type { RemoteRangeSource } from '@marchen-dev/shared/media/remote'
 import { describe, expect, it, vi } from 'vitest'
 import { cacheRemotePrefix, REMOTE_PREFIX_SIZE, RemotePrefixBudget } from './remote-prefix-cache'
 

@@ -1,5 +1,5 @@
-import { UserError } from '@marchen/shared/errors'
-import { calculateFileHash } from '@marchen/shared/lib/calc-file-hash'
+import { UserError } from '@marchen-dev/shared/errors'
+import { calculateFileHash } from '@marchen-dev/shared/lib/calc-file-hash'
 
 /**
  * 计算拖入 / 选择的本地文件哈希，并把「文件已不存在」翻成稳定错误码。

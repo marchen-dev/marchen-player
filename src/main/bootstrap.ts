@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
-import { MARCHEN_PROTOCOL } from '@marchen/shared/constants/protocol'
+import { MARCHEN_PROTOCOL } from '@marchen-dev/shared/constants/protocol'
 import { name } from '@pkg'
 import { app, BrowserWindow, protocol } from 'electron'
 import { initializeApp } from './initialize'

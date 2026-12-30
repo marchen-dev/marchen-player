@@ -1,5 +1,5 @@
-import type { VideoImporter, VideoInfo } from '@marchen/player-loading'
-import { errorFromFailure } from '@marchen/shared/errors'
+import type { VideoImporter, VideoInfo } from '@marchen-dev/player-loading'
+import { errorFromFailure } from '@marchen-dev/shared/errors'
 /**
  * VideoImporter adapter (Electron)：通过 IPC 获取视频文件信息
  *

@@ -1,6 +1,6 @@
-import type { SubtitleErrorOptions, SubtitleFailureReason } from '@marchen/shared/media'
-import { decodeSubtitleText, decompressSubtitle, assTime as formatAssTime, readEbmlInteger } from '@marchen/player/subtitles'
-import { SubtitleError } from '@marchen/shared/media'
+import type { SubtitleErrorOptions, SubtitleFailureReason } from '@marchen-dev/shared/media'
+import { decodeSubtitleText, decompressSubtitle, assTime as formatAssTime, readEbmlInteger } from '@marchen-dev/player/subtitles'
+import { SubtitleError } from '@marchen-dev/shared/media'
 
 /** 字幕消费者借用来源，不拥有关闭来源的权限。end 为排他边界。 */
 export interface SubtitleSource {

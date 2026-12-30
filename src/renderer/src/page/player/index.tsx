@@ -1,6 +1,6 @@
 import type { PlayerDropHandler } from '@renderer/components/modules/player/PlayerFileDrop'
 import type { ChangeEvent, FC } from 'react'
-import { VIDEO_FILE_ACCEPT } from '@marchen/shared/media'
+import { VIDEO_FILE_ACCEPT } from '@marchen-dev/shared/media'
 import { useLabsSettingsValue } from '@renderer/atoms/settings/labs'
 import { BetaBadge } from '@renderer/components/common/BetaBadge'
 import { LogoMark } from '@renderer/components/icons/Logo'

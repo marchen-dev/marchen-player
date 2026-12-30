@@ -1,7 +1,7 @@
 import type { WebContents } from 'electron'
 import type { RendererHandlersCaller, RouterType } from './types'
 
-import { encodeUserError, isUserError } from '@marchen/shared/errors'
+import { encodeUserError, isUserError } from '@marchen-dev/shared/errors'
 import { ipcMain } from 'electron'
 
 export { tipc } from './tipc'

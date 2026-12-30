@@ -1,4 +1,4 @@
-import type { SourceImageKind } from '@marchen/shared/media-sources'
+import type { SourceImageKind } from '@marchen-dev/shared/media-sources'
 import type { MediaSourceProvider } from './provider'
 import { createAuthorizedFetcher } from '@main/lib/remote-media'
 import {
@@ -6,7 +6,7 @@ import {
   SOURCE_IMAGE_HOST,
   SOURCE_IMAGE_KINDS,
   SOURCE_IMAGE_WIDTHS,
-} from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
 import { providerRequest, readLimitedBytes } from './provider'
 
 /**

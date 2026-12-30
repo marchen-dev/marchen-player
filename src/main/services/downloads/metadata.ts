@@ -1,5 +1,5 @@
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
-import { UserError } from '@marchen/shared/errors'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
+import { UserError } from '@marchen-dev/shared/errors'
 import bencode from 'bencode'
 import { validateTorrentPath } from './paths'
 function object(value: unknown): Record<string, unknown> {

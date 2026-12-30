@@ -5,9 +5,9 @@
  * 页面上报的「实际语言」，只有一个用途：下次冷启动时，在页面加载之前就用正确的语言建应用菜单。
  * 页面每次启动都会重新上报，所以这份镜像与设置不一致时会自己修正。
  */
-import type { AppLanguage } from '@marchen/i18n'
+import type { AppLanguage } from '@marchen-dev/i18n'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { isAppLanguage } from '@marchen/i18n'
+import { isAppLanguage } from '@marchen-dev/i18n'
 
 export interface LanguageStore {
   /** 没有文件、内容损坏或语言已不受支持时返回 null */

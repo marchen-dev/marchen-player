@@ -1,4 +1,4 @@
-import { RELEASE_REPOSITORY } from '@marchen/shared/update-policy'
+import { RELEASE_REPOSITORY } from '@marchen-dev/shared/update-policy'
 import { openFeedbackDialog } from '@renderer/atoms/feedback'
 import { desktopUpdateAtom } from '@renderer/atoms/progress'
 import { appSettingAtom } from '@renderer/atoms/settings/app'

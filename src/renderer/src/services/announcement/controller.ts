@@ -1,5 +1,5 @@
 import type { Announcement } from './schema'
-import { toLanguageTag } from '@marchen/i18n'
+import { toLanguageTag } from '@marchen-dev/i18n'
 import { jotaiStore } from '@renderer/atoms/store'
 import { isDev } from '@renderer/lib/env'
 import { getLanguage } from '@renderer/lib/i18n'

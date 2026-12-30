@@ -3,7 +3,7 @@ import {
   APP_SETTINGS_SECTIONS,
   DEFAULT_APP_SETTINGS_SECTION,
   resolveAppSettingsSection,
-} from '@marchen/shared/types/renderer-handlers'
+} from '@marchen-dev/shared/types/renderer-handlers'
 import { describe, expect, it } from 'vitest'
 
 const readRendererSource = (path: string) =>

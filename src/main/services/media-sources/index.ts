@@ -1,4 +1,4 @@
-import type { MediaSourceKind } from '@marchen/shared/media-sources'
+import type { MediaSourceKind } from '@marchen-dev/shared/media-sources'
 import type { ProviderFactories } from './provider'
 import { join } from 'node:path'
 import { releaseSourceMediaLeases, setSourceImageHandler } from '@main/lib/media-protocol'

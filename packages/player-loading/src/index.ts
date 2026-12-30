@@ -1,5 +1,5 @@
 /**
- * @marchen/player-loading
+ * @marchen-dev/player-loading
  *
  * 播放器加载流程的核心逻辑包。
  * 纯 TypeScript + RxJS，不依赖任何平台 API（DOM、Electron、IndexedDB）。

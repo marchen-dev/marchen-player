@@ -1,5 +1,5 @@
-import { providerHistoryKey } from '@marchen/shared/media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { providerHistoryKey } from '@marchen-dev/shared/media'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { releaseRemoteImport } from '@renderer/services/media/remote-handoff'
 import { describe, expect, it, vi } from 'vitest'
 import { importProviderVideo } from '../adapters/provider-importer'

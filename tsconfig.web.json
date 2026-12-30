@@ -7,16 +7,16 @@
     "ignoreDeprecations": "6.0",
     "moduleResolution": "Bundler",
     "paths": {
-      "@marchen/player-ui": ["./packages/player-ui/src/index.ts"],
-      "@marchen/player-ui/*": ["./packages/player-ui/src/*"],
+      "@marchen-dev/player-ui": ["./packages/player-ui/src/index.ts"],
+      "@marchen-dev/player-ui/*": ["./packages/player-ui/src/*"],
       "@renderer/*": ["./src/renderer/src/*"],
       "@main/*": ["./src/main/*"],
       "@pkg": ["./package.json"],
-      "@marchen/electron-ipc/*": ["./packages/electron-ipc/src/*"],
-      "@marchen/shared/*": ["./packages/shared/src/*"],
-      "@marchen/i18n": ["./packages/i18n/src/index.ts"],
-      "@marchen/player-loading": ["./packages/player-loading/src/index.ts"],
-      "@marchen/player-loading/*": ["./packages/player-loading/src/*"]
+      "@marchen-dev/electron-ipc/*": ["./packages/electron-ipc/src/*"],
+      "@marchen-dev/shared/*": ["./packages/shared/src/*"],
+      "@marchen-dev/i18n": ["./packages/i18n/src/index.ts"],
+      "@marchen-dev/player-loading": ["./packages/player-loading/src/index.ts"],
+      "@marchen-dev/player-loading/*": ["./packages/player-loading/src/*"]
     },
     "strict": true,
     "noUnusedLocals": false

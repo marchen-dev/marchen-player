@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
-import type { PgsLoaderFrame } from '@marchen/player/subtitles'
+import type { PgsLoaderFrame } from '@marchen-dev/player/subtitles'
 import type { SubtitleSource } from '../matroska'
 import type { PgsBitmapFrame, PgsSessionErrorCode, PgsWorkerReply, PgsWorkerRequest } from './protocol'
-import { PgsWindowLoader } from '@marchen/player/subtitles'
-import { SubtitleError } from '@marchen/shared/media'
+import { PgsWindowLoader } from '@marchen-dev/player/subtitles'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { openRangeSource } from '../../range-source'
 import { MatroskaSubtitles } from '../matroska'
 

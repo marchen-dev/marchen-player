@@ -1,4 +1,4 @@
-import type { Player, PlayerSnapshot } from '@marchen/player'
+import type { Player, PlayerSnapshot } from '@marchen-dev/player'
 import type { DB_History } from '@renderer/database/schemas/history'
 import type { PlaybackMediaSnapshot } from '@renderer/features/player/session/types'
 import { PlayerRuntime } from '@renderer/features/player/session/runtime'

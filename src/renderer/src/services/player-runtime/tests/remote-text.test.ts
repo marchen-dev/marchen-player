@@ -1,6 +1,6 @@
 import type { SubtitleCue } from '../../media/subtitles/matroska'
 import type { EventSink } from '../subtitles/remote-text'
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { describe, expect, it, vi } from 'vitest'
 import { IndexedTextWindow } from '../../media/subtitles/text-window'
 import { RemoteTextSession, toLibassEvent } from '../subtitles/remote-text'

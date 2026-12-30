@@ -1,7 +1,7 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { ResolvedTextSubtitleTrack, SubtitleTrackDescriptor } from './ports'
-import { ByteSourceError } from '@marchen/player'
-import { SubtitleError } from '@marchen/shared/media'
+import { ByteSourceError } from '@marchen-dev/player'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { t } from '@renderer/lib/i18n'
 import { telemetry } from '@renderer/services/telemetry/client'
 import {

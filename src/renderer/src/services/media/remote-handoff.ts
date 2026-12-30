@@ -1,4 +1,4 @@
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { openRemoteSource } from './remote-source'
 
 type RemoteResource = Awaited<ReturnType<typeof openRemoteSource>>

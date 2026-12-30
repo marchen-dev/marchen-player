@@ -1,7 +1,7 @@
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PlayerRotation } from '../setting/PlayerSettingsPanel'
 import type { PictureInPictureControl } from '../usePictureInPicture'
-import { usePlayerState } from '@marchen/player-react'
+import { usePlayerState } from '@marchen-dev/player-react'
 import {
   FloatingController,
   formatTime,
@@ -9,7 +9,7 @@ import {
   TimelineScrubber,
   VolumeSlider,
   withControllerPosition,
-} from '@marchen/player-ui'
+} from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom, showPlayerSettingsPanel } from '@renderer/atoms/player'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { TooltipProvider } from '@renderer/components/ui/Tooltip'

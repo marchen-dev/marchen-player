@@ -1,4 +1,4 @@
-import type { DanmakuItem } from '@marchen/player/danmaku'
+import type { DanmakuItem } from '@marchen-dev/player/danmaku'
 import { describe, expect, it } from 'vitest'
 
 import { toSimplified } from '../danmaku/traditional-to-simplified'

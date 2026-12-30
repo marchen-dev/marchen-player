@@ -6,15 +6,15 @@
     "ignoreDeprecations": "6.0",
     "moduleResolution": "Bundler",
     "paths": {
-      "@marchen/player-ui": ["../../packages/player-ui/src/index.ts"],
-      "@marchen/player-ui/*": ["../../packages/player-ui/src/*"],
+      "@marchen-dev/player-ui": ["../../packages/player-ui/src/index.ts"],
+      "@marchen-dev/player-ui/*": ["../../packages/player-ui/src/*"],
       "@renderer/components/ui/toast/use-toast": ["./src/shims/toast.ts"],
       "@renderer/services/telemetry/features": ["./src/shims/telemetry.ts"],
       "@renderer/services/telemetry/operational-errors": ["./src/shims/telemetry.ts"],
       "@renderer/lib/i18n": ["./src/shims/renderer-i18n.ts"],
       "@renderer/*": ["../../src/renderer/src/*"],
-      "@marchen/shared/*": ["../../packages/shared/src/*"],
-      "@marchen/i18n": ["../../packages/i18n/src/index.ts"]
+      "@marchen-dev/shared/*": ["../../packages/shared/src/*"],
+      "@marchen-dev/i18n": ["../../packages/i18n/src/index.ts"]
     },
     "strict": true,
     "noUnusedLocals": false,

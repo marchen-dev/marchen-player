@@ -1,5 +1,5 @@
-import type { Rotation } from '@marchen/player'
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { Rotation } from '@marchen-dev/player'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type {
   PlayerRuntime,
   ResolvedSubtitleTrack,
@@ -8,7 +8,7 @@ import type {
 } from '@renderer/services/player-runtime'
 import type { PropsWithChildren } from 'react'
 import type { SubtitleCapture } from '../screenshot/capture'
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { db } from '@renderer/database/db'
 import { describeError } from '@renderer/lib/errors'

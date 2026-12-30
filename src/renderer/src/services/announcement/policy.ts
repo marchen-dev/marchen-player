@@ -1,4 +1,4 @@
-import type { AppLanguage } from '@marchen/i18n'
+import type { AppLanguage } from '@marchen-dev/i18n'
 import type {
   Announcement,
   AnnouncementIcon,

@@ -1,4 +1,4 @@
-import type { AppSettingsSection } from '@marchen/shared/types/renderer-handlers'
+import type { AppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
 import { Button } from '@renderer/components/ui/button'
 import { useCurrentModal } from '@renderer/components/ui/modal'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'

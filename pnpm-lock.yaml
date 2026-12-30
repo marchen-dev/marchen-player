@@ -96,19 +96,19 @@ importers:
       '@jellyfin/libass-wasm':
         specifier: ^4.2.4
         version: 4.2.4
-      '@marchen/electron-ipc':
+      '@marchen-dev/electron-ipc':
         specifier: workspace:*
         version: link:packages/electron-ipc
-      '@marchen/player':
-        specifier: link:../marchen-play/packages/player
-        version: link:../marchen-play/packages/player
-      '@marchen/player-react':
-        specifier: link:../marchen-play/packages/react
-        version: link:../marchen-play/packages/react
-      '@marchen/player-ui':
+      '@marchen-dev/player':
+        specifier: 0.1.0
+        version: 0.1.0
+      '@marchen-dev/player-react':
+        specifier: 0.1.0
+        version: 0.1.0(@marchen-dev/player@0.1.0)(react@19.3.1)
+      '@marchen-dev/player-ui':
         specifier: workspace:*
         version: link:packages/player-ui
-      '@marchen/shared':
+      '@marchen-dev/shared':
         specifier: workspace:*
         version: link:packages/shared
       '@mediabunny/truehd':
@@ -318,7 +318,7 @@ importers:
 
   packages/player-loading:
     dependencies:
-      '@marchen/shared':
+      '@marchen-dev/shared':
         specifier: workspace:*
         version: link:../shared
       rxjs:
@@ -1147,6 +1147,16 @@ packages:
   '@malept/flatpak-bundler@0.4.0':
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
+
+  '@marchen-dev/player-react@0.1.0':
+    resolution: {integrity: sha512-212HAqusTr+FwI6vtFbhSn5hA2aOGsYKhe54CMiqjmpeG2huweJzYmV+LRDm6WrNJKKPy0MxxUYmpVdeYvJJhg==}
+    peerDependencies:
+      '@marchen-dev/player': 0.1.0
+      react: ^19.0.0
+
+  '@marchen-dev/player@0.1.0':
+    resolution: {integrity: sha512-vZ9xf+P+Q7o5QWqw5g+5V0Zg2GcdmPUae2HkZPRi4YvkkzQ04F+1oM90sU738g6eGhnBEIQgLSKyiYqAKczjWg==}
+    hasBin: true
 
   '@mediabunny/ac3@1.66.8':
     resolution: {integrity: sha512-CCQPIRmLTiWP0/uNpc4N69o65bsYPm6XKDSZD7gh9sUBCEg6QyEBPWQQatv8QELILvYujeV1uM8xawqSnc6CDQ==}
@@ -7285,6 +7295,11 @@ packages:
       '@types/react':
         optional: true
 
+  use-sync-external-store@1.7.0:
+    resolution: {integrity: sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
   ut_metadata@5.0.1:
     resolution: {integrity: sha512-V+6jKXXvkH8YQDFeSpvjSkn7Yiz7Juz3LhIkA1QhxuvOjhrqwlZKJfRMOjVSEW/mPa9Bpk4hvFOCim98tzR04w==}
     engines: {node: '>=22'}
@@ -8484,6 +8499,14 @@ snapshots:
       tmp-promise: 3.0.3
     transitivePeerDependencies:
       - supports-color
+
+  '@marchen-dev/player-react@0.1.0(@marchen-dev/player@0.1.0)(react@19.3.1)':
+    dependencies:
+      '@marchen-dev/player': 0.1.0
+      react: 19.3.1
+      use-sync-external-store: 1.7.0(react@19.3.1)
+
+  '@marchen-dev/player@0.1.0': {}
 
   '@mediabunny/ac3@1.66.8(mediabunny@1.66.8(patch_hash=bb637206b4ccb262c22313f35cf20fb0ce34010d558f8d7433c70b6163e9415b))':
     dependencies:
@@ -14896,6 +14919,10 @@ snapshots:
       tslib: 2.8.1
     optionalDependencies:
       '@types/react': 19.3.4
+
+  use-sync-external-store@1.7.0(react@19.3.1):
+    dependencies:
+      react: 19.3.1
 
   ut_metadata@5.0.1(supports-color@7.2.0):
     dependencies:

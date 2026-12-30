@@ -1,4 +1,4 @@
-import { isVideoFile } from '@marchen/shared/media'
+import { isVideoFile } from '@marchen-dev/shared/media'
 
 /** 分流时不能调用 selectFileBatch：它会替换当前播放列表，即使没有视频。 */
 export function classifyPlayerDrop(files: File[]) {

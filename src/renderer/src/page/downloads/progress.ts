@@ -1,4 +1,4 @@
-import type { DownloadFile, DownloadTask } from '@marchen/shared/downloads'
+import type { DownloadFile, DownloadTask } from '@marchen-dev/shared/downloads'
 import { t } from '@renderer/lib/i18n'
 
 /** 分片失败超过这个次数才提示用户；偶发失败会自动重新下载，不打扰 */

@@ -4,10 +4,10 @@ import type {
   ProviderSubtitle,
   ProviderSubtitleFormat,
   SourceImageKind,
-} from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
 import type { MediaSourceProvider, ProviderFactory } from './provider'
 import { createAuthorizedFetcher } from '@main/lib/remote-media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { sourceImageUrl } from './image-proxy'
 import {
   naturalCompare,

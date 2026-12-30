@@ -4,9 +4,9 @@ import type {
   MediaSourceKind,
   ProviderSubtitle,
   SourceImageKind,
-} from '@marchen/shared/media-sources'
+} from '@marchen-dev/shared/media-sources'
 import type { MediaSourceCredential, MediaSourceRecord } from './store'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { errorForStatus, toMediaSourceError } from './errors'
 
 export const PROVIDER_TIMEOUT = 15_000

@@ -1,4 +1,4 @@
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
 import bencode from 'bencode'
 import { describe, expect, it } from 'vitest'
 import { validateMagnet, validateMetadata } from './metadata'

@@ -1,4 +1,4 @@
-import { SubtitleError } from '@marchen/shared/media'
+import { SubtitleError } from '@marchen-dev/shared/media'
 import { expect, it } from 'vitest'
 import { parseTextSubtitles, textSubtitlesToAss } from '../subtitles/text'
 

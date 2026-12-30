@@ -4,7 +4,7 @@ import {
   LANGUAGE_NATIVE_NAMES,
   PSEUDO_LANGUAGE,
   SYSTEM_PREFERENCE,
-} from '@marchen/i18n'
+} from '@marchen-dev/i18n'
 import { SettingSelect } from '@renderer/components/modules/shared/setting/SettingSelect'
 import { useLanguagePreference } from '@renderer/hooks/language'
 import { LANGUAGE_SWITCH_ENABLED, PSEUDO_ENABLED } from '@renderer/lib/i18n'
@@ -15,7 +15,7 @@ import { SettingsRow } from '../../components'
 /**
  * 「语言」设置行。各语言显示它们的自称名（不随界面语言变化），
  * 这样看不懂当前界面语言的用户也能找到自己的语言。
- * 界面多语言放开之前（见 @marchen/i18n 的发布开关）正式构建不渲染这一行。
+ * 界面多语言放开之前（见 @marchen-dev/i18n 的发布开关）正式构建不渲染这一行。
  */
 export const LanguageSetting = () => {
   const { t } = useTranslation('settings')

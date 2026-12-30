@@ -1,6 +1,6 @@
 import type { SubtitleSource } from './subtitles/matroska'
 
-import { ByteSourceError } from '@marchen/player'
+import { ByteSourceError } from '@marchen-dev/player'
 
 function rangeFailure(response: Response, etag: string) {
   const status = response.status

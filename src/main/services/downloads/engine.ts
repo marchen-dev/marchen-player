@@ -1,4 +1,4 @@
-import type { DownloadPeer } from '@marchen/shared/downloads'
+import type { DownloadPeer } from '@marchen-dev/shared/downloads'
 import type {
   DownloadEngine,
   EngineCommand,
@@ -8,8 +8,8 @@ import type {
 } from './engine-port'
 import { randomUUID } from 'node:crypto'
 import { t } from '@main/lib/i18n'
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
-import { errorFromText, UserError } from '@marchen/shared/errors'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
+import { errorFromText, UserError } from '@marchen-dev/shared/errors'
 import { utilityProcess } from 'electron'
 import { DOWNLOAD_FAILURE_FALLBACK } from './engine-port'
 import workerPath from './worker?modulePath'

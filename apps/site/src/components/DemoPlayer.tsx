@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import type { DemoClose } from '../telemetry/contracts'
-import { playerForSite, SAMPLE_EMBED } from '@marchen/shared/sample-embed'
+import { playerForSite, SAMPLE_EMBED } from '@marchen-dev/shared/sample-embed'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { PLAYER_URL } from '../lib/release'

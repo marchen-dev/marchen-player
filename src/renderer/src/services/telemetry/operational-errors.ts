@@ -1,5 +1,5 @@
-import type { OperationalArea } from '@marchen/shared/telemetry/errors'
-import { normalizeOperationalError } from '@marchen/shared/telemetry/errors'
+import type { OperationalArea } from '@marchen-dev/shared/telemetry/errors'
+import { normalizeOperationalError } from '@marchen-dev/shared/telemetry/errors'
 
 import { telemetry } from './client'
 

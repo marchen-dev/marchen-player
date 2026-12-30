@@ -1,4 +1,4 @@
-import type { ReadyState, ReloadingState } from '@marchen/player-loading'
+import type { ReadyState, ReloadingState } from '@marchen-dev/player-loading'
 
 /** 匹配库实际加载的数量不受显示开关影响，也不包含另行导入的本地弹幕。 */
 export function getMatchInfo(state: ReadyState | ReloadingState) {

@@ -1,6 +1,6 @@
-import type { MediaView } from '@marchen/player'
-import type { DurableMediaSource } from '@marchen/shared/media'
-import { Media } from '@marchen/player'
+import type { MediaView } from '@marchen-dev/player'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
+import { Media } from '@marchen-dev/player'
 import { openPlaybackResource } from '@renderer/services/player-runtime/platform/media-resource'
 import { assetsBaseURL, toMediaInput } from '../platform/sdk-source'
 

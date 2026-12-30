@@ -1,4 +1,4 @@
-import type { DanmakuItem, DanmakuMode } from '@marchen/player/danmaku'
+import type { DanmakuItem, DanmakuMode } from '@marchen-dev/player/danmaku'
 import type { DanmakuBlockRule, DanmakuBlockSettings } from './danmaku-block-settings'
 /**
  * 弹幕屏蔽的规则解析与判定，全部为纯函数。

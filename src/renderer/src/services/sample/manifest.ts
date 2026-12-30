@@ -1,4 +1,4 @@
-import type { MatchedVideo } from '@marchen/player-loading'
+import type { MatchedVideo } from '@marchen-dev/player-loading'
 
 /**
  * 示例视频清单：Web 空态「播放示例番剧」播放的那一集。

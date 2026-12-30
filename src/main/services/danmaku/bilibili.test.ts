@@ -19,7 +19,7 @@ const episode = (id: number, cid: number) => ({ id, cid, title: String(id), long
 // 主进程的界面语言在测试里固定为简体中文：真实模块要读系统语言与本机的语言镜像（依赖 electron），
 // 断言里的标题也是简体中文
 vi.mock('../../lib/i18n', async () => {
-  const { createI18n } = await import('@marchen/i18n')
+  const { createI18n } = await import('@marchen-dev/i18n')
   const i18n = createI18n({ language: 'zh-CN', namespaces: ['main', 'common', 'errors'] })
   return { t: i18n.t }
 })

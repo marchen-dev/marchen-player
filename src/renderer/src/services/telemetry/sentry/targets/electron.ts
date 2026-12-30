@@ -1,7 +1,7 @@
 import {
   PLAYER_ACTION_CHANNEL,
   RENDERER_HEARTBEAT_CHANNEL,
-} from '@marchen/shared/constants/telemetry'
+} from '@marchen-dev/shared/constants/telemetry'
 import * as ElectronSentry from '@sentry/electron/renderer'
 import * as ReactSentry from '@sentry/react'
 import { getPlaybackHeartbeat } from '../../playback-session'

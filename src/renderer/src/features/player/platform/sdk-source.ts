@@ -1,7 +1,7 @@
-import type { MediaInput } from '@marchen/player'
-import type { DurableMediaSource } from '@marchen/shared/media'
+import type { MediaInput } from '@marchen-dev/player'
+import type { DurableMediaSource } from '@marchen-dev/shared/media'
 import type { PlaybackResource } from '@renderer/services/player-runtime/platform/media-resource'
-import { isStreamedKind } from '@marchen/shared/media'
+import { isStreamedKind } from '@marchen-dev/shared/media'
 
 export const assetsBaseURL = () =>
   new URL(`${import.meta.env.BASE_URL}marchen/`, document.baseURI).href

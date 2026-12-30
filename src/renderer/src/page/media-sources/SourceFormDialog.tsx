@@ -1,5 +1,5 @@
-import type { MediaSourceKind, MediaSourceSummary } from '@marchen/shared/media-sources'
-import { MEDIA_SOURCE_KIND_LABELS, MEDIA_SOURCE_KINDS } from '@marchen/shared/media-sources'
+import type { MediaSourceKind, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
+import { MEDIA_SOURCE_KIND_LABELS, MEDIA_SOURCE_KINDS } from '@marchen-dev/shared/media-sources'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'

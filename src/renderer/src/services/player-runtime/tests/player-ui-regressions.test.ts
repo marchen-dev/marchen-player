@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { canStartControllerDrag } from '@marchen/player-ui/controls/controller-drag'
+import { canStartControllerDrag } from '@marchen-dev/player-ui/controls/controller-drag'
 import {
   placePreviewBubble,
   timelineTimeFromPointer,
-} from '@marchen/player-ui/controls/timeline-scrubber-math'
-import { volumeFromPointer } from '@marchen/player-ui/controls/volume-slider-math'
+} from '@marchen-dev/player-ui/controls/timeline-scrubber-math'
+import { volumeFromPointer } from '@marchen-dev/player-ui/controls/volume-slider-math'
 import {
   closePlayerSettingsPanel,
   getAvailablePlayerSettingsSections,

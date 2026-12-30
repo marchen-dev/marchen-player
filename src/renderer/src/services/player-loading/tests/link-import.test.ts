@@ -1,5 +1,5 @@
-import type { PlayerLoadingService } from '@marchen/player-loading'
-import type { LinkResponse } from '@marchen/shared/danmaku'
+import type { PlayerLoadingService } from '@marchen-dev/player-loading'
+import type { LinkResponse } from '@marchen-dev/shared/danmaku'
 import type { LinkTransport } from '../../danmaku/link-import'
 import { BehaviorSubject } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'

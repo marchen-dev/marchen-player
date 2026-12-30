@@ -10,7 +10,7 @@ const [bundle] = await build({
   build: {
     write: false,
     lib: {
-      entry: fileURLToPath(import.meta.resolve('@marchen/player/danmaku')),
+      entry: fileURLToPath(import.meta.resolve('@marchen-dev/player/danmaku')),
       formats: ['iife'],
       name: 'Danmaku',
     },

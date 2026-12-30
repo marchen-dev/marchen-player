@@ -1,5 +1,5 @@
 import type { DanmakuBlockRule } from '@renderer/features/player/danmaku/danmaku-block-settings'
-import { SOURCE_LANGUAGE } from '@marchen/i18n'
+import { SOURCE_LANGUAGE } from '@marchen-dev/i18n'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { FieldLayout } from '@renderer/components/modules/settings/views/Layout'
 import { SettingSwitch } from '@renderer/components/modules/shared/setting/SettingSwitch'

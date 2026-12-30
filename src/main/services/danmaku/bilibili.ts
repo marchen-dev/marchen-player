@@ -4,9 +4,9 @@ import type {
   LinkProgress,
   LinkResult,
   LinkSelection,
-} from '@marchen/shared/danmaku'
+} from '@marchen-dev/shared/danmaku'
 import { setTimeout as delay } from 'node:timers/promises'
-import { UserError } from '@marchen/shared/errors'
+import { UserError } from '@marchen-dev/shared/errors'
 import { parseStringPromise } from 'xml2js'
 import { t } from '../../lib/i18n'
 

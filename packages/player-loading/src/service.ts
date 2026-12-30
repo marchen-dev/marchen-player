@@ -26,8 +26,8 @@ import type {
   ServiceDeps,
   VideoInfo,
 } from './types'
-import { validateOffset } from '@marchen/shared/danmaku'
-import { UserError } from '@marchen/shared/errors'
+import { validateOffset } from '@marchen-dev/shared/danmaku'
+import { UserError } from '@marchen-dev/shared/errors'
 import { BehaviorSubject, concat, defer, EMPTY, firstValueFrom, of, Subject } from 'rxjs'
 import { catchError, filter, ignoreElements, map, switchMap, takeUntil } from 'rxjs/operators'
 

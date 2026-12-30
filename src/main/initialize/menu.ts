@@ -1,4 +1,4 @@
-import type { Translate } from '@marchen/i18n'
+import type { Translate } from '@marchen-dev/i18n'
 import type { MenuItem, MenuItemConstructorOptions } from 'electron'
 import { Menu } from 'electron'
 import { isMacOS } from '../lib/env'

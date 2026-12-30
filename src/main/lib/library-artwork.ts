@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { artworkSource } from '@marchen/shared/constants/protocol'
+import { artworkSource } from '@marchen-dev/shared/constants/protocol'
 
 const limit = 5 * 1024 * 1024
 const day = 86400000

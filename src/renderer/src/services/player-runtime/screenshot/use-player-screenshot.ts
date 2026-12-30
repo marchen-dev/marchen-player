@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import type { ScreenshotRotation } from './types'
-import { UserError } from '@marchen/shared/errors'
+import { UserError } from '@marchen-dev/shared/errors'
 import { playerToast } from '@renderer/atoms/player-toast'
 import { markNewFeatureSeen } from '@renderer/atoms/settings/app'
 import { playerSettingAtom } from '@renderer/atoms/settings/player'

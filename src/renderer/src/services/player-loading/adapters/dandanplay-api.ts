@@ -1,11 +1,11 @@
 /**
  * DanmakuAPI adapter：调用 dandanplay API
  *
- * 实现 @marchen/player-loading 的 DanmakuAPI 接口，
+ * 实现 @marchen-dev/player-loading 的 DanmakuAPI 接口，
  * 内部使用项目已有的 apiClient 发起请求。
  */
 
-import type { CommentsData, DanmakuAPI, MatchResult } from '@marchen/player-loading'
+import type { CommentsData, DanmakuAPI, MatchResult } from '@marchen-dev/player-loading'
 import { videoAtom } from '@renderer/atoms/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { apiClient } from '@renderer/request'

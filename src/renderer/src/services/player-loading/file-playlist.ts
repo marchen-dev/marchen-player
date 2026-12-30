@@ -1,4 +1,4 @@
-import { isVideoFile } from '@marchen/shared/media'
+import { isVideoFile } from '@marchen-dev/shared/media'
 
 /** 用户选择的文件只在当前页面持有；刷新后重新授权，不把 File 或临时 URL 写进列表历史。 */
 let files: File[] = []

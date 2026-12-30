@@ -1,6 +1,6 @@
-import type { RendererHandlers } from '@marchen/shared/types/renderer-handlers'
-import { createEmitter, tipc } from '@marchen/electron-ipc/main'
-import { toFailureResult } from '@marchen/shared/errors'
+import type { RendererHandlers } from '@marchen-dev/shared/types/renderer-handlers'
+import { createEmitter, tipc } from '@marchen-dev/electron-ipc/main'
+import { toFailureResult } from '@marchen-dev/shared/errors'
 import { resolveAdapter } from '../services/danmaku/registry'
 import { DanmakuTasks } from '../services/danmaku/tasks'
 

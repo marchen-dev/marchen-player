@@ -4,7 +4,7 @@ import { cp, mkdtemp, readFile, rename, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const dist = dirname(fileURLToPath(import.meta.resolve('@marchen/player')))
+const dist = dirname(fileURLToPath(import.meta.resolve('@marchen-dev/player')))
 const root = fileURLToPath(new URL('../../src/renderer/public/', import.meta.url))
 const target = join(root, 'marchen')
 const staging = await mkdtemp(join(root, '.marchen-'))

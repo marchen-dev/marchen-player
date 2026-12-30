@@ -45,7 +45,7 @@ it('滑动时复用 SDK 媒体，取消过期取帧，空闲时归还租约', as
 it('播放中使用现有媒体视图，取消预览不关闭正片', async () => {
   vi.clearAllMocks()
   const file = new File(['x'], 'view.mp4')
-  const view = { getThumbnail: vi.fn() } as unknown as import('@marchen/player').MediaView
+  const view = { getThumbnail: vi.fn() } as unknown as import('@marchen-dev/player').MediaView
   const session = new PreviewSession(
     { kind: 'web-file', file, hash: 'shared-view', name: file.name, size: file.size },
     0,

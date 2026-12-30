@@ -1,4 +1,4 @@
-import { isRemoteKind, isStreamedKind } from '@marchen/shared/media'
+import { isRemoteKind, isStreamedKind } from '@marchen-dev/shared/media'
 import { ipcClient } from '@renderer/lib/client'
 import { activeRemoteLeaseAtom, formatMediaBytes } from '@renderer/services/media/remote-progress'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'

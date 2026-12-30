@@ -13,7 +13,7 @@ describe('共用播放控件', () => {
     for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
       if (!/\.tsx?$/.test(file)) continue
       expect(readFileSync(join(root, file), 'utf8'), file).not.toMatch(
-        /@renderer|@main|@marchen\/|apps\/site|src\/renderer|window\.electron/,
+        /@renderer|@main|@marchen(?:-dev)?\/|apps\/site|src\/renderer|window\.electron/,
       )
     }
   })

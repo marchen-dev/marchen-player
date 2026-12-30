@@ -1,4 +1,4 @@
-import type { DownloadFile } from '@marchen/shared/downloads'
+import type { DownloadFile } from '@marchen-dev/shared/downloads'
 import { fileProgressLabel, taskProgress } from '@renderer/page/downloads/progress'
 import { expect, it } from 'vitest'
 

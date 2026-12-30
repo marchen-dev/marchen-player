@@ -43,7 +43,7 @@ vi.mock('electron-updater', () => ({
 // 主进程的界面语言在测试里固定为简体中文：真实模块要读系统语言与本机的语言镜像，
 // 这里的 electron 替身没有这些；断言里的文字也是简体中文
 vi.mock('./i18n', async () => {
-  const { createI18n } = await import('@marchen/i18n')
+  const { createI18n } = await import('@marchen-dev/i18n')
   const i18n = createI18n({ language: 'zh-CN', namespaces: ['main', 'common', 'errors'] })
   return {
     t: i18n.t,
@@ -61,7 +61,7 @@ vi.mock('@main/windows/setting', () => ({
   }),
 }))
 vi.mock('./utils', () => ({ parseReleaseNotes: (value: string) => value }))
-vi.mock('@marchen/sparkle-updater', () => ({
+vi.mock('@marchen-dev/sparkle-updater', () => ({
   loadSparkleBridge: () => ({
     available: true,
     bridge: {

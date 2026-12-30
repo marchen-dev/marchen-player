@@ -1,4 +1,4 @@
-import { validateRemoteUrl } from '@marchen/shared/media/remote'
+import { validateRemoteUrl } from '@marchen-dev/shared/media/remote'
 import { jotaiStore } from '@renderer/atoms/store'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'

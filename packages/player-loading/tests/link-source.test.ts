@@ -1,4 +1,4 @@
-import type { LinkDanmakuEntry } from '@marchen/shared/danmaku'
+import type { LinkDanmakuEntry } from '@marchen-dev/shared/danmaku'
 import { filter, firstValueFrom, timeout } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'
 import { LinkImportController } from '../../../src/renderer/src/services/danmaku/link-import'

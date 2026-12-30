@@ -1,5 +1,5 @@
-import type { AppSettingsSection } from '@marchen/shared/types/renderer-handlers'
-import { resolveAppSettingsSection } from '@marchen/shared/types/renderer-handlers'
+import type { AppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
+import { resolveAppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
 import { jotaiStore } from '@renderer/atoms/store'
 import { modalStackAtom, useModalStack } from '@renderer/components/ui/modal'
 import { t } from '@renderer/lib/i18n'

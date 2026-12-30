@@ -1,4 +1,4 @@
-import { mergeSources, validateOffset } from '@marchen/shared/danmaku'
+import { mergeSources, validateOffset } from '@marchen-dev/shared/danmaku'
 import { describe, expect, it, vi } from 'vitest'
 import { DanmakuTasks } from './tasks'
 import { AnonymousClient, convertRows, fetchYouku, recognizeYouku } from './youku'

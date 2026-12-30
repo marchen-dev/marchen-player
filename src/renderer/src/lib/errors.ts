@@ -15,9 +15,9 @@
  * 简体中文优先用原说明而不是错误码对应的文案，是因为多处具体的失败会合并到同一个错误码
  * （例如各平台的「网络请求失败」），原说明更具体，也保证中文界面的文字不因多语言而变化。
  */
-import type { UserErrorParams } from '@marchen/shared/errors'
-import { SOURCE_LANGUAGE } from '@marchen/i18n'
-import { decodeUserError, isUserError } from '@marchen/shared/errors'
+import type { UserErrorParams } from '@marchen-dev/shared/errors'
+import { SOURCE_LANGUAGE } from '@marchen-dev/i18n'
+import { decodeUserError, isUserError } from '@marchen-dev/shared/errors'
 import { getLanguage, i18n } from './i18n'
 
 const HAN = /\p{Script=Han}/u

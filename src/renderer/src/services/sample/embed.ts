@@ -1,4 +1,4 @@
-import { siteForPlayer } from '@marchen/shared/sample-embed'
+import { siteForPlayer } from '@marchen-dev/shared/sample-embed'
 
 // 在设置初始化前固定本页模式，不因路由切换或外部消息改变普通播放器的存储策略。
 const url =

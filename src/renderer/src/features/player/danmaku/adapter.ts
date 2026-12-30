@@ -1,4 +1,4 @@
-import type { DanmakuItem, DanmakuMode } from '@marchen/player/danmaku'
+import type { DanmakuItem, DanmakuMode } from '@marchen-dev/player/danmaku'
 
 export interface DandanplayComment {
   cid: number

@@ -6,7 +6,7 @@ import type {
   SubtitleCatalogPort,
   SubtitleTrackDescriptor,
 } from './ports'
-import { isStreamedKind, SubtitleError } from '@marchen/shared/media'
+import { isStreamedKind, SubtitleError } from '@marchen-dev/shared/media'
 import { t } from '@renderer/lib/i18n'
 import { parseTextSubtitles, textSubtitlesToAss } from '../../media/subtitles/text'
 import { getWebPlaylist } from '../../player-loading/file-playlist'

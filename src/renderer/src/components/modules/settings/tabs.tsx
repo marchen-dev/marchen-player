@@ -1,4 +1,4 @@
-import type { AppSettingsSection } from '@marchen/shared/types/renderer-handlers'
+import type { AppSettingsSection } from '@marchen-dev/shared/types/renderer-handlers'
 import type { ComponentType } from 'react'
 
 import { isWeb } from '@renderer/lib/utils'

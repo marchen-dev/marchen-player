@@ -1,5 +1,5 @@
 import type { DB_History } from '@renderer/database/schemas/history'
-import { isSampleHash } from '@marchen/shared/media'
+import { isSampleHash } from '@marchen-dev/shared/media'
 import { videoAtom } from '@renderer/atoms/player'
 import { db } from '@renderer/database/db'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'

@@ -1,4 +1,4 @@
-import type { PlayerEvents } from '@marchen/player'
+import type { PlayerEvents } from '@marchen-dev/player'
 import type { MediaPresentation, PlaybackState } from '@renderer/features/player/session/types'
 import type { TelemetryEventMap, TelemetryEventName, TelemetrySpan } from './contracts'
 

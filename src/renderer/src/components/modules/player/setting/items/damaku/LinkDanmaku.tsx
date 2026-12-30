@@ -1,5 +1,5 @@
-import type { LinkDanmakuEntry, LinkSelection } from '@marchen/shared/danmaku'
-import { validateOffset } from '@marchen/shared/danmaku'
+import type { LinkDanmakuEntry, LinkSelection } from '@marchen-dev/shared/danmaku'
+import { validateOffset } from '@marchen-dev/shared/danmaku'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'

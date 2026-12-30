@@ -1,12 +1,12 @@
-import type { PlayerLoadingService } from '@marchen/player-loading'
+import type { PlayerLoadingService } from '@marchen-dev/player-loading'
 import type {
   LinkIdentity,
   LinkProgress,
   LinkResponse,
   LinkSelection,
-} from '@marchen/shared/danmaku'
-import { linkSourceId, validateOffset } from '@marchen/shared/danmaku'
-import { errorFromFailure, UserError } from '@marchen/shared/errors'
+} from '@marchen-dev/shared/danmaku'
+import { linkSourceId, validateOffset } from '@marchen-dev/shared/danmaku'
+import { errorFromFailure, UserError } from '@marchen-dev/shared/errors'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 

@@ -1,4 +1,4 @@
-import type { DownloadDraft, DownloadFile, DownloadPeer } from '@marchen/shared/downloads'
+import type { DownloadDraft, DownloadFile, DownloadPeer } from '@marchen-dev/shared/downloads'
 export interface EngineStats {
   id: string
   files: Array<Pick<DownloadFile, 'index' | 'verifiedBytes' | 'downloadedBytes' | 'complete'>>

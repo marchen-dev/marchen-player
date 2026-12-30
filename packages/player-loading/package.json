@@ -1,5 +1,5 @@
 {
-  "name": "@marchen/player-loading",
+  "name": "@marchen-dev/player-loading",
   "type": "module",
   "version": "0.0.1",
   "private": true,
@@ -11,7 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@marchen/shared": "workspace:*",
+    "@marchen-dev/shared": "workspace:*",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {

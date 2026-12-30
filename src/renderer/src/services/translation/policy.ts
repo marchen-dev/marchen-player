@@ -2,9 +2,9 @@
  * 弹幕翻译里几处「要不要做」的判断：预下载、下载确认、首次询问。
  * 全部是纯函数，条件由调用方读好传进来，方便单独测试，也让每条规则有一处明确的出处。
  */
-import type { RuntimeLanguage } from '@marchen/i18n'
+import type { RuntimeLanguage } from '@marchen-dev/i18n'
 import type { TranslationTarget } from './assets/manifest'
-import { toLanguageTag } from '@marchen/i18n'
+import { toLanguageTag } from '@marchen-dev/i18n'
 import { TRANSLATION_TARGETS } from './assets/manifest'
 
 /**

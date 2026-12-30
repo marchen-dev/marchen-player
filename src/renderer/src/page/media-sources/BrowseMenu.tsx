@@ -1,4 +1,4 @@
-import type { BrowseNode, BrowseVideoNode } from '@marchen/shared/media-sources'
+import type { BrowseNode, BrowseVideoNode } from '@marchen-dev/shared/media-sources'
 import type { ReactNode } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import {

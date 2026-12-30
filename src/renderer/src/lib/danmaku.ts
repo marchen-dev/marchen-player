@@ -1,6 +1,6 @@
 import type { DB_Danmaku } from '@renderer/database/schemas/history'
 import type { CommentModel } from '@renderer/request/models/comment'
-import { mergeSources } from '@marchen/shared/danmaku'
+import { mergeSources } from '@marchen-dev/shared/danmaku'
 import { t } from '@renderer/lib/i18n'
 
 /**

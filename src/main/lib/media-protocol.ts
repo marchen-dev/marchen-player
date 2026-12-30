@@ -1,16 +1,16 @@
-import type { RemoteRangeSource } from '@marchen/shared/media/remote'
+import type { RemoteRangeSource } from '@marchen-dev/shared/media/remote'
 import type { WebContents } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
-import { UserError } from '@marchen/shared/errors'
-import { isVideoFile } from '@marchen/shared/media'
-import { SOURCE_IMAGE_HOST } from '@marchen/shared/media-sources'
+import { UserError } from '@marchen-dev/shared/errors'
+import { isVideoFile } from '@marchen-dev/shared/media'
+import { SOURCE_IMAGE_HOST } from '@marchen-dev/shared/media-sources'
 import {
   openRemoteRangeSource,
   REMOTE_LIMITS,
   RemoteMediaError,
-} from '@marchen/shared/media/remote'
+} from '@marchen-dev/shared/media/remote'
 import { isDownloadedMediaAvailable } from '../services/downloads/availability'
 import { fileRangeResponse } from './file-range-response'
 import { fromFilename } from './mime-utils'

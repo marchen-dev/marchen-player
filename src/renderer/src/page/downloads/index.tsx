@@ -2,9 +2,9 @@ import type {
   DownloadDraft,
   DownloadInput,
   DownloadTask,
-} from '@marchen/shared/downloads'
+} from '@marchen-dev/shared/downloads'
 import type { TelemetryEventMap } from '@renderer/services/telemetry/contracts'
-import { isVideoFile } from '@marchen/shared/media'
+import { isVideoFile } from '@marchen-dev/shared/media'
 import { Button } from '@renderer/components/ui/button'
 import {
   Dialog,

@@ -6,8 +6,8 @@
  * 同时将作品信息写入 library 表。
  */
 
-import type { HistoryEntry, HistoryStore } from '@marchen/player-loading'
-import { isSampleHash } from '@marchen/shared/media'
+import type { HistoryEntry, HistoryStore } from '@marchen-dev/player-loading'
+import { isSampleHash } from '@marchen-dev/shared/media'
 import { db } from '@renderer/database/db'
 import { upsertLibraryEntry } from '@renderer/database/lib/library-writer'
 import { assertPersistentMediaPath } from '@renderer/database/persistence/media-path'

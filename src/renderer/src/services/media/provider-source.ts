@@ -1,4 +1,4 @@
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { openRangeSource } from './range-source'
 
 /**

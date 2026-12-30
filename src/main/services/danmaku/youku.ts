@@ -4,10 +4,10 @@ import type {
   LinkProgress,
   LinkResult,
   LinkSelection,
-} from '@marchen/shared/danmaku'
+} from '@marchen-dev/shared/danmaku'
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { UserError } from '@marchen/shared/errors'
+import { UserError } from '@marchen-dev/shared/errors'
 
 const APP_KEY = '24679788'
 const API = 'https://acs.youku.com/h5/'

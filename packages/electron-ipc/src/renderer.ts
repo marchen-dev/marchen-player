@@ -1,5 +1,5 @@
 import type { ClientFromRouter, RendererHandlersListener, RouterType } from './types'
-import { decodeUserError, toUserError } from '@marchen/shared/errors'
+import { decodeUserError, toUserError } from '@marchen-dev/shared/errors'
 
 type IpcInvoke = (channel: string, ...args: any[]) => Promise<any>
 

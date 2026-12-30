@@ -1,4 +1,4 @@
-import type { BrowseVideoNode, MediaSourceSummary } from '@marchen/shared/media-sources'
+import type { BrowseVideoNode, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
 import type { SourceFormRequest } from './SourceFormDialog'
 import type { SourceCardActions } from './SourcesOverview'
 import { useToast } from '@renderer/components/ui/toast'

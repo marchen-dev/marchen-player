@@ -4,14 +4,14 @@ import type {
   DownloadSettings,
   DownloadSnapshot,
   DownloadTask,
-} from '@marchen/shared/downloads'
+} from '@marchen-dev/shared/downloads'
 import type { EngineStats, PreparedTorrent } from './engine-port'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, realpath, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { t } from '@main/lib/i18n'
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
-import { errorFromText, errorToText, UserError } from '@marchen/shared/errors'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
+import { errorFromText, errorToText, UserError } from '@marchen-dev/shared/errors'
 import { app, BrowserWindow } from 'electron'
 import parseTorrent from 'parse-torrent'
 import { setDownloadAvailability } from './availability'

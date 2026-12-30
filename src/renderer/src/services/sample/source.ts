@@ -1,6 +1,6 @@
-import type { VideoInfo } from '@marchen/player-loading'
-import type { SampleMediaSource } from '@marchen/shared/media'
-import { sampleHash } from '@marchen/shared/media'
+import type { VideoInfo } from '@marchen-dev/player-loading'
+import type { SampleMediaSource } from '@marchen-dev/shared/media'
+import { sampleHash } from '@marchen-dev/shared/media'
 import { SAMPLE } from './manifest'
 
 export const sampleUrl = (base: string): string =>

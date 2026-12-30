@@ -1,5 +1,5 @@
-import type { LinkProgress, LinkResponse } from '@marchen/shared/danmaku'
-import { toFailureResult } from '@marchen/shared/errors'
+import type { LinkProgress, LinkResponse } from '@marchen-dev/shared/danmaku'
+import { toFailureResult } from '@marchen-dev/shared/errors'
 import { resolveAdapter } from './registry'
 
 /** 任务按窗口归属；结束后释放监听，不保留结果或匿名凭据。 */

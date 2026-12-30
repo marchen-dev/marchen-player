@@ -1,6 +1,6 @@
-import type { OperationalArea } from '@marchen/shared/telemetry/errors'
+import type { OperationalArea } from '@marchen-dev/shared/telemetry/errors'
 import { writeLog } from '@main/lib/diagnostic-log'
-import { normalizeOperationalError } from '@marchen/shared/telemetry/errors'
+import { normalizeOperationalError } from '@marchen-dev/shared/telemetry/errors'
 import * as Sentry from '@sentry/electron/main'
 
 export const reportMainOperationalError = (

@@ -1,4 +1,4 @@
-import { isUserError, UserError } from '@marchen/shared/errors'
+import { isUserError, UserError } from '@marchen-dev/shared/errors'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerIpc } from './main'
 import { createClient } from './renderer'

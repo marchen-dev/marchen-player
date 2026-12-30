@@ -2,10 +2,10 @@
  * 用 mkvmerge 生成的真实 MKV（fixtures/pgs，自造内容）验证 PGS 轨的目录、索引与按索引读块。
  * 素材由 scripts/generate-pgs-fixtures.mts 生成，显示集内容见其中的 SCRIPT。
  */
-import type { DisplaySet } from '@marchen/player/subtitles'
+import type { DisplaySet } from '@marchen-dev/player/subtitles'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { composeDisplaySet, isIndependent, parseDisplaySet } from '@marchen/player/subtitles'
+import { composeDisplaySet, isIndependent, parseDisplaySet } from '@marchen-dev/player/subtitles'
 import { describe, expect, it } from 'vitest'
 import { MatroskaSubtitles } from '../subtitles/matroska'
 

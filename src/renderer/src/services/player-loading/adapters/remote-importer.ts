@@ -1,4 +1,4 @@
-import type { VideoInfo } from '@marchen/player-loading'
+import type { VideoInfo } from '@marchen-dev/player-loading'
 import { openRemoteSource } from '@renderer/services/media/remote-source'
 import { telemetry } from '@renderer/services/telemetry/client'
 import { importRangedVideo } from './ranged-import'

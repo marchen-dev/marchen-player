@@ -1,4 +1,4 @@
-import { RemoteMediaError, validateRemoteUrl } from '@marchen/shared/media/remote'
+import { RemoteMediaError, validateRemoteUrl } from '@marchen-dev/shared/media/remote'
 import { openRangeSource } from './range-source'
 
 /** 桌面远程读取必须经过受控媒体租约；Web 不发起远程视频请求。 */

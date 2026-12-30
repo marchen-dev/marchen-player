@@ -1,4 +1,4 @@
-import type { DownloadPeer } from '@marchen/shared/downloads'
+import type { DownloadPeer } from '@marchen-dev/shared/downloads'
 import type { Torrent } from 'webtorrent'
 
 // WebTorrent 在协议连接上附加地址等运行时字段，类型包尚未完整覆盖。

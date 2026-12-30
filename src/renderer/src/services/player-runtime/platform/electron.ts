@@ -1,4 +1,4 @@
-import type { MediaSourceErrorCode } from '@marchen/shared/media-sources'
+import type { MediaSourceErrorCode } from '@marchen-dev/shared/media-sources'
 import type {
   FullscreenPort,
   PlayerPorts,
@@ -7,8 +7,8 @@ import type {
   SubtitleCatalogPort,
   SubtitleTrackDescriptor,
 } from './ports'
-import { providerHistoryKey, SubtitleError } from '@marchen/shared/media'
-import { MediaSourceError } from '@marchen/shared/media-sources'
+import { providerHistoryKey, SubtitleError } from '@marchen-dev/shared/media'
+import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { jotaiStore } from '@renderer/atoms/store'
 import { windowFullscreenAtom } from '@renderer/atoms/window'
 import { handlers, ipcClient } from '@renderer/lib/client'

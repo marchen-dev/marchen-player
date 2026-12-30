@@ -1,8 +1,8 @@
-import type { DownloadSettings, DownloadTask } from '@marchen/shared/downloads'
+import type { DownloadSettings, DownloadTask } from '@marchen-dev/shared/downloads'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { DOWNLOAD_LIMITS } from '@marchen/shared/downloads'
-import { UserError } from '@marchen/shared/errors'
+import { DOWNLOAD_LIMITS } from '@marchen-dev/shared/downloads'
+import { UserError } from '@marchen-dev/shared/errors'
 import { z } from 'zod'
 import { validateTorrentPath } from './paths'
 const number = z.number().finite().nonnegative()

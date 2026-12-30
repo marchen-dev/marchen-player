@@ -5,14 +5,14 @@
     "ignoreDeprecations": "6.0",
     "moduleResolution": "Bundler",
     "paths": {
-      "@marchen/player-ui": ["./packages/player-ui/src/index.ts"],
-      "@marchen/player-ui/*": ["./packages/player-ui/src/*"],
+      "@marchen-dev/player-ui": ["./packages/player-ui/src/index.ts"],
+      "@marchen-dev/player-ui/*": ["./packages/player-ui/src/*"],
       "@pkg": ["./package.json"],
-      "@marchen/sparkle-updater": ["./packages/sparkle-updater/src/index.ts"],
+      "@marchen-dev/sparkle-updater": ["./packages/sparkle-updater/src/index.ts"],
       "@main/*": ["./src/main/*"],
-      "@marchen/electron-ipc/*": ["./packages/electron-ipc/src/*"],
-      "@marchen/shared/*": ["./packages/shared/src/*"],
-      "@marchen/i18n": ["./packages/i18n/src/index.ts"]
+      "@marchen-dev/electron-ipc/*": ["./packages/electron-ipc/src/*"],
+      "@marchen-dev/shared/*": ["./packages/shared/src/*"],
+      "@marchen-dev/i18n": ["./packages/i18n/src/index.ts"]
     },
     "types": ["electron-vite/node"]
   },
