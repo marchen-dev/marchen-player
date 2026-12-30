@@ -137,12 +137,6 @@ export function MatchNotifications() {
             },
           ],
         })
-      } else if (state.matchOrigin === 'sample' && before?.step !== 'reloading') {
-        playerToast.push({
-          key: 'sample',
-          kind: 'guide',
-          message: t('player:matchToast.hint.sample'),
-        })
       }
     })
     return () => subscription.unsubscribe()

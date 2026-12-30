@@ -94,9 +94,6 @@ export default {
       updateFailed: "Couldn't update danmaku",
       loadFailed: "Couldn't load danmaku",
     },
-    hint: {
-      sample: 'Drop in your own video to match danmaku automatically',
-    },
     action: {
       unmatched: 'Match',
       matchFailed: 'Retry',

@@ -99,9 +99,6 @@ export default {
       updateFailed: '弹幕更新失败',
       loadFailed: '弹幕加载失败',
     },
-    hint: {
-      sample: '拖入你自己的视频，会自动匹配弹幕',
-    },
     action: {
       unmatched: '手动匹配',
       matchFailed: '重试',
