@@ -266,7 +266,7 @@ describe.each(['jellyfin', 'emby'] as const)('%s provider', (family) => {
         { id: '2', title: '简体中文', format: 'ass', language: 'chi' },
         { id: '4', title: 'English', format: 'srt', language: undefined },
       ])
-      expect(await p.readSubtitle('ep-2', '2')).toBe('[Script Info]')
+      expect(await p.readSubtitle('ep-2', '2')).toEqual(new TextEncoder().encode('[Script Info]'))
       await expect(p.readSubtitle('ep-2', '3')).rejects.toMatchObject({ code: 'not_found' })
     } finally {
       vi.unstubAllGlobals()

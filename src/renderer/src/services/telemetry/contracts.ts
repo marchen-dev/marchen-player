@@ -1,6 +1,7 @@
 import type { GpuAcceleration } from '@marchen-dev/shared/constants/telemetry'
 import type { SubtitleFailureDetail } from '@marchen-dev/shared/media'
 import type { MediaSourceErrorCode, MediaSourceKind } from '@marchen-dev/shared/media-sources'
+import type { ImportedTextKind, TextDetection } from '@marchen-dev/shared/text'
 import type { ApiRequestResult, ApiRouteChange } from '@renderer/request/api-route-client'
 import type { UnsupportedSubtitleCode } from '@renderer/services/media/subtitles/matroska'
 import type { PlayerEntry } from './entry'
@@ -346,6 +347,7 @@ export interface TelemetryEventMap {
     sample_frames: number
     limited_frames: number
   }
+  import_text_decoded: TextDetection & { kind: ImportedTextKind }
   subtitle_failed: {
     stage: SubtitleFailureStage
     error_code: string

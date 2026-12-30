@@ -13,8 +13,7 @@ import {
   naturalCompare,
   normalizeServerUrl,
   providerRequest,
-  readLimitedText,
-  SUBTITLE_SIZE_LIMIT,
+  readSubtitleResponse,
 } from './provider'
 
 /**
@@ -335,7 +334,7 @@ export function createJellyfinFamilyProvider(options: {
         {},
         SUBTITLE_EXTRACT_TIMEOUT,
       )
-      return readLimitedText(response, SUBTITLE_SIZE_LIMIT)
+      return readSubtitleResponse(response)
     },
     imageUrl(itemId, kind, width, tag) {
       const query = new URLSearchParams({ maxWidth: String(width), tag, quality: '90' })

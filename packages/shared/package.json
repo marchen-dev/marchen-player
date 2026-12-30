@@ -9,6 +9,7 @@
     "./constants/telemetry": "./src/constants/telemetry.ts",
     "./lib/calc-file-hash": "./src/lib/calc-file-hash.ts",
     "./media": "./src/media/index.ts",
+    "./text": "./src/text/index.ts",
     "./telemetry/errors": "./src/telemetry/errors.ts",
     "./types/renderer-handlers": "./src/types/renderer-handlers.ts",
     "./types/update": "./src/types/update.ts",
@@ -17,6 +18,7 @@
     "./errors": "./src/errors/index.ts"
   },
   "dependencies": {
+    "jschardet": "4.1.0",
     "spark-md5": "^3.0.2"
   }
 }

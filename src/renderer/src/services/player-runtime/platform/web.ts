@@ -8,6 +8,7 @@ import type {
 } from './ports'
 import { isStreamedKind, SubtitleError } from '@marchen-dev/shared/media'
 import { t } from '@renderer/lib/i18n'
+import { readImportedText } from '@renderer/services/telemetry/imported-text'
 import { parseTextSubtitles, textSubtitlesToAss } from '../../media/subtitles/text'
 import { getWebPlaylist } from '../../player-loading/file-playlist'
 import { webPlayerCapabilities } from './capabilities'
@@ -76,22 +77,22 @@ export const createWebSubtitleCatalogPort = (
   const createResolvedFileTrack = async (id: string, file: File) => {
     const format = file.name.toLowerCase().split('.').pop()
     if (file.size > 8 * 1024 * 1024) throw new SubtitleError('too_large', '外挂字幕超过 8 MiB')
-    const content = await file.text().catch((cause: unknown) => {
+    const buffer = await file.arrayBuffer().catch((cause: unknown) => {
       throw new SubtitleError(
         'read_failed',
         cause instanceof Error ? cause.message : '字幕文件读取失败',
       )
     })
+    const content = await readImportedText(new Uint8Array(buffer), 'subtitle')
     const converted =
       format === 'srt' || format === 'vtt' ? parseTextSubtitles(content, format) : undefined
-    const source = await sourceLifecycle.prepareResource(
-      converted
-        ? {
-            kind: 'blob',
-            blob: new Blob([textSubtitlesToAss(converted.cues)], { type: 'text/plain' }),
-          }
-        : { kind: 'file', file },
-    )
+    // 渲染器按 UTF-8 读取 URL，ASS/SSA 也要使用解码后的文本。
+    const source = await sourceLifecycle.prepareResource({
+      kind: 'blob',
+      blob: new Blob([converted ? textSubtitlesToAss(converted.cues) : content], {
+        type: 'text/plain;charset=utf-8',
+      }),
+    })
     const track: ResolvedTextSubtitleTrack = {
       id,
       title: file.name,

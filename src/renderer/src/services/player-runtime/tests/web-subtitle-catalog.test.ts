@@ -5,6 +5,19 @@ import { asText } from './subtitle-track'
 describe('web subtitle catalog lifecycle', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('导入 UTF-16 ASS 后渲染 URL 与历史记录都使用解码后的台词', async () => {
+    const content = '[Events]\r\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,你好'
+    const file = new File([Buffer.from(`\uFEFF${content}`, 'utf16le')], '字幕.ass')
+    const catalog = createWebSubtitleCatalogPort(createWebSourceLifecyclePort())
+    const track = asText(await catalog.importExternal(file))
+    try {
+      expect(track.persistenceContent).toBe(content)
+      expect(await (await fetch(track.url)).text()).toBe(content)
+    } finally {
+      track.release?.()
+    }
+  })
+
   it('保存原始外挂内容后可在新目录实例恢复，不依赖临时 URL', async () => {
     const content = '1\n00:00:01,000 --> 00:00:02,000\n你好\n'
     const lifecycle = createWebSourceLifecyclePort()

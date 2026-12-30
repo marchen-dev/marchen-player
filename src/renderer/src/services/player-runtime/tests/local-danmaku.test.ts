@@ -44,6 +44,16 @@ describe('本地弹幕文件', () => {
     expect(() => parseLocalDanmaku('[]', 'txt')).toThrow(LocalDanmakuValidationError)
   })
 
+  it('不同编码的同一份 JSON 弹幕按解码后的正文去重', async () => {
+    const text = JSON.stringify([row])
+    const utf8 = await readLocalDanmaku(new File([text], 'a.json'))
+    const utf16 = await readLocalDanmaku(
+      new File([Buffer.from(`\uFEFF${text}`, 'utf16le')], 'a.json'),
+    )
+    expect(utf16.entry).toEqual(utf8.entry)
+    expect(utf16.entry.content.comments[0]?.m).toBe('底部')
+  })
+
   it('超过 10 MB 可导入，同内容改名保持内容标识，统计不写入来源', async () => {
     const text = JSON.stringify([{ ...row, content: '弹'.repeat(4 * 1024 * 1024) }])
     const file = new File([text], '大文件.JSON')

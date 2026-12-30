@@ -14,6 +14,7 @@ import { windowFullscreenAtom } from '@renderer/atoms/window'
 import { handlers, ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
+import { readImportedText } from '@renderer/services/telemetry/imported-text'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
@@ -252,7 +253,9 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
             reportOperationalError('ipc', 'media_source_read_subtitle', error, true)
             throw error
           }
-          return resolveSubtitleText(track, result.value, provider.format, track.id)
+          const content = await readImportedText(result.value, 'subtitle')
+          signal?.throwIfAborted()
+          return resolveSubtitleText(track, content, provider.format, track.id)
         }
         const external = externalTracks.get(track.id)
         if (external) return resolveSubtitleFile(external.track, external.path)
@@ -272,11 +275,12 @@ const resolveSubtitleFile = async (
   track: SubtitleTrackDescriptor,
   path: string,
 ): Promise<ResolvedTextSubtitleTrack> => {
-  const result = await ipcClient?.player.readSubtitleText({ path })
+  const result = await ipcClient?.player.readSubtitleBytes({ path })
   if (!result) throw new SubtitleError('read_failed', '字幕文件读取失败')
   if (!result.ok) throw new SubtitleError(result.reason, result.message)
-  if (!result.data) throw new SubtitleError('empty', '字幕文件为空')
-  return resolveSubtitleText(track, result.data, path.toLowerCase().split('.').pop(), path)
+  const content = await readImportedText(result.data, 'subtitle')
+  if (!content) throw new SubtitleError('empty', '字幕文件为空')
+  return resolveSubtitleText(track, content, path.toLowerCase().split('.').pop(), path)
 }
 
 const PROVIDER_SUBTITLE_PREFIX = 'provider:'

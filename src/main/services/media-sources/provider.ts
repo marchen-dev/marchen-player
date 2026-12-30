@@ -28,7 +28,7 @@ export interface MediaSourceProvider {
   /** 同目录或同季视频，顺序与浏览界面一致 */
   siblings: (itemRef: string) => Promise<BrowseVideoNode[]>
   subtitles: (itemRef: string) => Promise<ProviderSubtitle[]>
-  readSubtitle: (itemRef: string, subtitleId: string) => Promise<string>
+  readSubtitle: (itemRef: string, subtitleId: string) => Promise<Uint8Array>
   /** 海报上游地址；不支持海报的来源返回 undefined */
   imageUrl?: (itemId: string, kind: SourceImageKind, width: number, tag: string) => string
 }
@@ -122,6 +122,9 @@ export async function readLimitedBytes(response: Response, limit: number): Promi
   }
   return new Uint8Array(Buffer.concat(chunks))
 }
+
+export const readSubtitleResponse = (response: Response) =>
+  readLimitedBytes(response, SUBTITLE_SIZE_LIMIT)
 
 export const readLimitedText = async (response: Response, limit: number) =>
   new TextDecoder().decode(await readLimitedBytes(response, limit))

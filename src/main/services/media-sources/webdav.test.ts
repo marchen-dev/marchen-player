@@ -134,7 +134,7 @@ describe('webDAV provider', () => {
       ])
       const subtitles = await provider.subtitles('/番剧/EP2.mkv')
       expect(subtitles).toEqual([{ id: 'EP2.sc.ass', title: 'EP2.sc.ass', format: 'ass' }])
-      expect(await provider.readSubtitle('/番剧/EP2.mkv', 'EP2.sc.ass')).toBe('[Script Info]')
+      expect(await provider.readSubtitle('/番剧/EP2.mkv', 'EP2.sc.ass')).toEqual(new TextEncoder().encode('[Script Info]'))
       await expect(provider.readSubtitle('/番剧/EP2.mkv', '../secret.ass')).rejects.toMatchObject({
         code: 'not_found',
       })

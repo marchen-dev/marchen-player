@@ -14,7 +14,7 @@ import {
   normalizeServerUrl,
   providerRequest,
   readLimitedText,
-  SUBTITLE_SIZE_LIMIT,
+  readSubtitleResponse,
 } from './provider'
 
 const SUBTITLE_FORMATS: ProviderSubtitleFormat[] = ['ass', 'ssa', 'srt', 'vtt']
@@ -197,7 +197,7 @@ export function createWebdavProvider(
       const entry = (await subtitleEntries(itemRef)).find((item) => item.name === subtitleId)
       if (!entry) throw new MediaSourceError('not_found')
       const response = await providerRequest(fetcher, webdavUrl(root, entry.ref))
-      return readLimitedText(response, SUBTITLE_SIZE_LIMIT)
+      return readSubtitleResponse(response)
     },
   }
 }

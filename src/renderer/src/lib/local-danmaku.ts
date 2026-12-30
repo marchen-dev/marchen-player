@@ -1,5 +1,6 @@
 import type { DB_Danmaku } from '@renderer/database/schemas/history'
 import type { CommentModel } from '@renderer/request/models/comment'
+import { readImportedText } from '@renderer/services/telemetry/imported-text'
 import SparkMD5 from 'spark-md5'
 
 /** 可预期的文件校验拒绝，不作为运行异常上报。 */
@@ -113,7 +114,7 @@ export function parseLocalDanmaku(text: string, extension: string) {
 export async function readLocalDanmaku(file: File) {
   const extension = file.name.split('.').pop()?.toLowerCase()
   if (extension !== 'xml' && extension !== 'json') throw invalidFormat()
-  const text = await file.text()
+  const text = await readImportedText(new Uint8Array(await file.arrayBuffer()), extension)
   const { comments, skippedCount } = parseLocalDanmaku(text, extension)
   const entry: DB_Danmaku = {
     type: 'local',

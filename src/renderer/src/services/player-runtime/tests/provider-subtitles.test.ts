@@ -11,9 +11,14 @@ import { asText } from './subtitle-track'
 const ipc = vi.hoisted(() => ({
   subtitles: vi.fn(),
   readSubtitle: vi.fn(),
+  readSubtitleBytes: vi.fn(),
 }))
 vi.mock('@renderer/lib/client', () => ({
-  ipcClient: { mediaSources: ipc, setting: { getWindowIsFullScreen: async () => false } },
+  ipcClient: {
+    player: ipc,
+    mediaSources: ipc,
+    setting: { getWindowIsFullScreen: async () => false },
+  },
   handlers: null,
 }))
 vi.mock('../platform/media-resource', () => ({ openPlaybackResource: vi.fn() }))
@@ -32,6 +37,22 @@ const source: DurableMediaSource = {
   size: 1,
 }
 
+it('桌面端按原路径恢复 UTF-16 外挂 ASS，渲染 URL 提供 UTF-8 正文', async () => {
+  const content = '[Events]\r\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,你好'
+  ipc.readSubtitleBytes.mockResolvedValueOnce({
+    ok: 1,
+    data: new Uint8Array(Buffer.from(`\uFEFF${content}`, 'utf16le')),
+  })
+  const catalog = createElectronSubtitleCatalogPort()
+  const track = asText(await catalog.restoreExternal('/video/a.ass', 'a.ass'))
+  try {
+    expect(ipc.readSubtitleBytes).toHaveBeenCalledWith({ path: '/video/a.ass' })
+    expect(await (await fetch(track.url)).text()).toBe(content)
+  } finally {
+    track.release?.()
+  }
+})
+
 describe('媒体源字幕', () => {
   it('不在本地提取内嵌字幕', async () => {
     expect(supportsEmbeddedSubtitles(source)).toBe(false)
@@ -45,7 +66,7 @@ describe('媒体源字幕', () => {
     })
     ipc.readSubtitle.mockResolvedValue({
       ok: true,
-      value: '1\n00:00:01,000 --> 00:00:02,000\nHello\n',
+      value: Buffer.from('\uFEFF1\n00:00:01,000 --> 00:00:02,000\n你好\n', 'utf16le').swap16(),
     })
     const catalog = createElectronSubtitleCatalogPort()
     const [track] = await catalog.list(source)
@@ -57,6 +78,7 @@ describe('媒体源字幕', () => {
     const resolved = await catalog.resolve(source, track)
     expect(ipc.readSubtitle).toHaveBeenCalledWith({ sourceId: 's', itemRef: 'ep', subtitleId: '4' })
     expect(asText(resolved).persistencePath).toBe('provider:4')
+    expect(await (await fetch(asText(resolved).url)).text()).toContain('你好')
     expect(asText(resolved).url).toMatch(/^blob:/)
     resolved.release?.()
   })

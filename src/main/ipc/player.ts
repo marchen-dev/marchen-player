@@ -172,7 +172,7 @@ export const playerGroup = {
     return { fileName: path.basename(filePath), filePath }
   }),
 
-  readSubtitleText: t.procedure.input<{ path: string }>().action(async ({ input }) => {
+  readSubtitleBytes: t.procedure.input<{ path: string }>().action(async ({ input }) => {
     // 失败时附带低基数 reason，renderer 只上报原因、不上报含路径的 message。
     // reason 同时是页面取文案用的错误码（errors:subtitle.<reason>）；message 是留给日志的中文说明
     const fail = (failure: { code: SubtitleFailureReason; message: string }) =>
@@ -188,7 +188,7 @@ export const playerGroup = {
       const stats = fs.statSync(filePath)
       if (!stats.isFile()) return fail({ code: 'read_failed', message: '字幕文件无效' })
       if (stats.size > 8 * 1024 * 1024) return fail({ code: 'too_large', message: '字幕文件过大' })
-      return { ok: 1, data: fs.readFileSync(filePath, 'utf-8') } as const
+      return { ok: 1, data: await fs.promises.readFile(filePath) } as const
     } catch (error) {
       return fail({
         code: 'read_failed',
