@@ -17,18 +17,19 @@ export interface SampleManifest {
 }
 
 /** 官网演示从角色镜头切入，独立播放器仍从片头开始。 */
-export const SAMPLE_PREVIEW_SECONDS = 195
+export const SAMPLE_PREVIEW_SECONDS = 18.264
 
 export const SAMPLE: SampleManifest = {
-  id: 'bangdream-04',
-  version: 'v1',
-  file: 'bangdream-04.mp4',
-  size: 227_854_291,
+  id: 'fx-kurumi-04',
+  version: 'v2',
+  file: 'fx-kurumi-04.mp4',
+  size: 41_552_882,
   match: {
-    episodeId: 195_660_004,
-    animeId: 19_566,
-    animeTitle: 'BanG Dream! YUME∞MITA',
+    episodeId: 198_470_004,
+    animeId: 19_847,
+    // eslint-disable-next-line marchen/no-hardcoded-ui-text -- 弹弹play 上的番剧名，属于外部内容，不是界面文字
+    animeTitle: 'FX战士久留美',
     // eslint-disable-next-line marchen/no-hardcoded-ui-text -- 弹弹play 上的剧集名，属于外部内容，不是界面文字
-    episodeTitle: '第4话 还挺开心的',
+    episodeTitle: '第4话 没有未实现损失最棒了',
   },
 }
