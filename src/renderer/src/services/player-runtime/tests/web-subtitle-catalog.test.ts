@@ -72,3 +72,22 @@ describe('web subtitle catalog lifecycle', () => {
     expect(revokeObjectURL.mock.calls).toEqual([['blob:subtitle-1'], ['blob:subtitle-2']])
   })
 })
+
+it('损坏的 MKV 在 Web 端 不阻塞历史外挂恢复，取消时保留中止信号', async () => {
+  const file = new File([new Uint8Array(8)], 'test.mkv')
+  const source = { kind: 'web-file' as const, file, name: file.name, size: file.size, hash: 'a' }
+  const lifecycle = createWebSourceLifecyclePort()
+  const catalog = createWebSubtitleCatalogPort(lifecycle)
+  const failure = vi.fn()
+  try {
+    await expect(catalog.list(source, AbortSignal.abort(), failure)).rejects.toMatchObject({ name: 'AbortError' })
+    expect(failure).not.toHaveBeenCalled()
+    expect(await catalog.list(source, undefined, failure)).toEqual([])
+    expect(failure).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: 'container_invalid' }))
+    const track = await catalog.restoreExternal(undefined, 'saved.srt', 'saved', '1\n00:00:01,000 --> 00:00:02,000\n你好\n')
+    expect(await (await fetch(asText(track).url)).text()).toContain('你好')
+    track.release?.()
+  } finally {
+    lifecycle.dispose()
+  }
+})

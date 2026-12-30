@@ -446,3 +446,48 @@ it('远程大索引复用探测前缀，一次补齐剩余数据，索引末尾�
   expect(reads).toHaveLength(2)
   expect(reads[1]).toEqual([reads[0][1], bytes.length - padding.length])
 })
+
+it('目录探测复用首个读取窗口，仅跳过具有有效 ftyp 的媒体', async () => {
+  const ebml = e(0x1A45DFA3, new Uint8Array())
+  const valid = concat(ebml, e(0xEC, uint(0)), fixture())
+  for (const bytes of [
+    valid,
+    Buffer.from('000000146674797069736f6d0000000069736f6d', 'hex'),
+    Buffer.from('000000016674797000000000000000187174202000000000', 'hex'),
+  ]) {
+    let reads = 0
+    const reader = await MatroskaSubtitles.openCatalog({
+      size: bytes.length,
+      read: async (start, end) => {
+        reads++
+        return bytes.subarray(start, end)
+      },
+    })
+    expect(reads).toBe(1)
+    if (bytes === valid) expect(reader?.tracks).toHaveLength(3)
+    else expect(reader).toBeNull()
+  }
+})
+
+it('非法填充和不完整的 ftyp 保留错误和绝对偏移，不搜索伪 Segment', async () => {
+  for (const bytes of [
+    concat(e(0x1A45DFA3, new Uint8Array()), uint(0), fixture()),
+    Buffer.from('000000406674797069736f6d00000000', 'hex'),
+    new Uint8Array(4),
+  ]) {
+    await expect(
+      MatroskaSubtitles.openCatalog({
+        size: bytes.length,
+        read: async (start, end) => bytes.subarray(start, end),
+      }),
+    ).rejects.toMatchObject({
+      reason: 'container_invalid',
+      container: {
+        format: bytes[0] ? 'ebml' : 'unknown',
+        header: Buffer.from(bytes.subarray(0, 8)).toString('hex'),
+        elementOffset: bytes[0] ? 5 : 0,
+        firstByte: 0,
+      },
+    })
+  }
+})

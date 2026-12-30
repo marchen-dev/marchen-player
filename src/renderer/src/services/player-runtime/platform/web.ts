@@ -111,7 +111,7 @@ export const createWebSubtitleCatalogPort = (
   }
 
   return {
-    list: async (source, signal) => {
+    list: async (source, signal, onEmbeddedFailure) => {
       if (mediaHash && mediaHash !== source.hash) {
         for (const track of [...tracks.values()]) track.release?.()
         tracks.clear()
@@ -119,7 +119,7 @@ export const createWebSubtitleCatalogPort = (
         descriptors.clear()
       }
       mediaHash = source.hash
-      return [...(await listEmbeddedSubtitles(source, signal)), ...descriptors.values()]
+      return [...(await listEmbeddedSubtitles(source, signal, onEmbeddedFailure)), ...descriptors.values()]
     },
     importExternal: async (dropped) => {
       const file = dropped ?? (await selectFile())

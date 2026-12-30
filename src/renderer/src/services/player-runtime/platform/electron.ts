@@ -147,7 +147,7 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
         onError: (error) => reportSubtitleFailure('resolve', error),
         converted: isConvertedTextSubtitle(content),
       }),
-    list: async (source, signal) => {
+    list: async (source, signal, onEmbeddedFailure) => {
       if (source.kind === 'provider-item') {
         nearbyTracks.clear()
         providerTracks.clear()
@@ -188,7 +188,7 @@ export const createElectronSubtitleCatalogPort = (): SubtitleCatalogPort => {
       }
       if (source.kind !== 'electron-file') return []
       const [tracks, nearbyFiles] = await Promise.all([
-        listEmbeddedSubtitles(source, signal),
+        listEmbeddedSubtitles(source, signal, onEmbeddedFailure),
         ipcClient?.player.matchSubtitleFile({ path: source.path }),
       ])
       nearbyTracks.clear()

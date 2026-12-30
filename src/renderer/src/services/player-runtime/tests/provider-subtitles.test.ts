@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { openRangeSource } from '../../media/range-source'
 import { createElectronSubtitleCatalogPort } from '../platform/electron'
 import { listEmbeddedSubtitles } from '../platform/embedded-catalog'
+import { openPlaybackResource } from '../platform/media-resource'
 import { readRemoteSubtitleRange } from '../platform/remote-text-catalog'
 import { supportsEmbeddedSubtitles } from '../subtitles/source-policy'
 import { asText } from './subtitle-track'
@@ -12,6 +13,7 @@ const ipc = vi.hoisted(() => ({
   subtitles: vi.fn(),
   readSubtitle: vi.fn(),
   readSubtitleBytes: vi.fn(),
+  matchSubtitleFile: vi.fn(),
 }))
 vi.mock('@renderer/lib/client', () => ({
   ipcClient: {
@@ -197,4 +199,24 @@ describe('远程字幕分段重试', () => {
     await expect(result).rejects.toMatchObject({ name: 'AbortError' })
     expect(read).toHaveBeenCalledTimes(1)
   })
+})
+
+it('桌面内嵌扫描失败仍列出同目录外挂，并释放读取租约', async () => {
+  const release = vi.fn()
+  const close = vi.fn()
+  const failure = vi.fn()
+  vi.mocked(openPlaybackResource).mockResolvedValueOnce({
+    acquire: () => ({ source: { size: 8, read: async () => new Uint8Array(8) }, release }),
+    close,
+  } as unknown as Awaited<ReturnType<typeof openPlaybackResource>>)
+  ipc.matchSubtitleFile.mockResolvedValueOnce([{ filePath: '/a.ass', fileName: 'a.ass' }])
+  const tracks = await createElectronSubtitleCatalogPort().list(
+    { kind: 'electron-file', hash: 'a', name: 'a.mkv', path: '/a.mkv', size: 8 },
+    undefined,
+    failure,
+  )
+  expect(tracks).toMatchObject([{ origin: 'external', title: 'a.ass' }])
+  expect(failure).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: 'container_invalid' }))
+  expect(release).toHaveBeenCalledOnce()
+  expect(close).toHaveBeenCalledOnce()
 })

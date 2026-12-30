@@ -51,6 +51,12 @@ export class SubtitleError extends Error {
    * 上报前会枚举化，原始值不直接进入遥测属性。
    */
   codec?: string
+  container?: {
+    format: 'ebml' | 'segment' | 'unknown'
+    header: string
+    elementOffset?: number
+    firstByte?: number
+  }
 
   constructor(reason: SubtitleFailureReason, message: string, options?: SubtitleErrorOptions) {
     super(message, options)

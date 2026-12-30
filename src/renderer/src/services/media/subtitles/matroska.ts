@@ -104,6 +104,7 @@ class Reader {
   // EBML 扫描有大量相邻的小头部；合并读取，避免每个十几字节都产生 Blob/Range 往返。
   // 仅保留一个 1 MiB 窗口，跳过大块时按新位置读取，不缓存整部影片。
   private windowStart = 0
+  private header?: Uint8Array
   private window: Uint8Array = new Uint8Array()
 
   constructor(
@@ -153,6 +154,26 @@ class Reader {
 
   async element(offset: number, limit: number): Promise<Element> {
     const bytes = await this.bytes(offset, Math.min(limit, offset + 12))
+    if (offset === 0) this.header = bytes.slice(0, 8)
+    try {
+      return this.parseElement(bytes, offset, limit)
+    } catch (error) {
+      if (error instanceof SubtitleError && this.header) {
+        const header = Array.from(this.header.subarray(0, 8), (b) =>
+          b.toString(16).padStart(2, '0'),
+        ).join('')
+        error.container = {
+          format: header.startsWith('1a45dfa3') ? 'ebml' : header.startsWith('18538067') ? 'segment' : 'unknown',
+          header,
+          elementOffset: offset,
+          firstByte: bytes[0],
+        }
+      }
+      throw error
+    }
+  }
+
+  private parseElement(bytes: Uint8Array, offset: number, limit: number): Element {
     const id = vint(bytes, 0, true)
     if (id.width > 4) throw fail('container_invalid', 'EBML ID 超长')
     const size = vint(bytes, id.width)
@@ -225,6 +246,23 @@ async function decompress(
   }
 }
 
+// 只接受开头具有完整、长度合理的 ISO BMFF 类型盒。首字节为零本身不能证明是 MP4。
+function hasFileTypeBox(bytes: Uint8Array, fileSize: number) {
+  if (bytes.length < 16) return false
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(4) !== 0x66747970) return false // ftyp
+  const size = view.getUint32(0)
+  const start = size === 1 ? 16 : 8
+  if (bytes.length < start + 8) return false
+  const length = size === 1 ? Number(view.getBigUint64(8)) : size
+  return (
+    length >= start + 8 &&
+    length <= fileSize &&
+    length % 4 === 0 &&
+    bytes.subarray(start, start + 4).every((b) => b >= 32 && b <= 126)
+  )
+}
+
 /** 只补充字幕输入；音视频和附件仍交给 MediaBunny。 */
 export class MatroskaSubtitles {
   private constructor(
@@ -244,7 +282,19 @@ export class MatroskaSubtitles {
   ) {}
 
   static async open(source: SubtitleSource, signal?: AbortSignal, metadataReadAhead = 1024 * 1024) {
-    const reader = new Reader(source, signal, metadataReadAhead)
+    return this.parse(new Reader(source, signal, metadataReadAhead))
+  }
+
+  /** 仅自动发现允许扩展名与容器不符。后续显式选轨仍走严格解析。 */
+  static async openCatalog(source: SubtitleSource, signal?: AbortSignal) {
+    const reader = new Reader(source, signal, 1024 * 1024)
+    const header = await reader.bytes(0, Math.min(source.size, 24))
+    if (hasFileTypeBox(header, source.size)) return null
+    return this.parse(reader)
+  }
+
+  private static async parse(reader: Reader) {
+    const { source, signal } = reader
     let segment: Element | undefined
     for (let offset = 0; offset < source.size;) {
       const element = await reader.element(offset, source.size)

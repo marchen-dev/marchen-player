@@ -130,3 +130,13 @@ it('内嵌字幕块错误带细分点与枚举化 codec，issue 仍按 stage + r
   expect(context?.fingerprint).toEqual(['subtitle', 'resolve', 'block_invalid'])
   expect(context?.tags).toEqual({ subtitle_reason: 'block_invalid', subtitle_detail: 'missing_duration', subtitle_codec: 'srt' })
 })
+
+it('容器字节与偏移仅进入 Sentry 字幕上下文', () => {
+  const error = new SubtitleError('container_invalid', '容器损坏')
+  error.container = { format: 'ebml', header: '1a45dfa38000', elementOffset: 5, firstByte: 0 }
+  reportSubtitleFailure('catalog', error)
+  const [, context] = vi.mocked(telemetry.captureException).mock.calls[0]
+  expect(context?.contexts?.subtitle).toMatchObject({ container: error.container })
+  expect(context?.fingerprint).toEqual(['subtitle', 'catalog', 'container_invalid'])
+  expect(JSON.stringify(vi.mocked(telemetry.capture).mock.calls)).not.toContain('1a45dfa3')
+})

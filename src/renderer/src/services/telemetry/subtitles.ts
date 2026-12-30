@@ -68,6 +68,7 @@ export function reportSubtitleFailure(stage: SubtitleFailureStage, error: unknow
         detail,
         codec,
         error_type: error instanceof Error ? error.name : typeof error,
+        ...(error instanceof SubtitleError && error.container && { container: error.container }),
         ...describeOriginalError(error),
       },
     },

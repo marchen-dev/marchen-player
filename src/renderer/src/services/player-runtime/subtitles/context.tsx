@@ -338,6 +338,7 @@ export const NativeSubtitleProvider = ({
       const adapter = readyAdapter
       if (!adapter || adapter !== adapterRef.current) return
       adapter.close()
+      let embeddedWarning: string | undefined
       setLoadingOperation('catalog')
       setTracks([])
       setSelectedId('off')
@@ -345,7 +346,11 @@ export const NativeSubtitleProvider = ({
       setError(null)
       try {
         const [catalogTracks, history] = await Promise.all([
-          catalog.list(source, initializeAbort.signal),
+          catalog.list(source, initializeAbort.signal, (cause) => {
+            if (cancelled || initialIntent !== intentRef.current) return
+            reportSubtitleFailure('catalog', cause)
+            embeddedWarning = describeSubtitleError(cause, t('player:subtitle.failed.init'))
+          }),
           db.history.get(hash),
         ])
         if (cancelled) return
@@ -411,7 +416,8 @@ export const NativeSubtitleProvider = ({
           ? selectRemoteSubtitleTrack(available, sameTrack?.historyId, language)
           : selectPreferredSubtitleTrack(available, sameTrack?.historyId, language)
         if (!preferred) return
-        const activated = await activateTrack(preferred)
+        // 扫描失败时允许临时使用外挂，保留已有的内嵌轨道偏好。
+        const activated = await activateTrack(preferred, !embeddedWarning)
         // 无索引等情况仍可使用原来的外挂；用户已换轨或关闭时不再接管选择。
         if (
           activated === false &&
@@ -435,7 +441,11 @@ export const NativeSubtitleProvider = ({
           setError(describeSubtitleError(cause, t('player:subtitle.failed.init')))
         }
       } finally {
-        if (!cancelled && initialIntent === intentRef.current) setLoading(false)
+        if (!cancelled && initialIntent === intentRef.current) {
+          setLoading(false)
+          const warning = embeddedWarning
+          if (warning) setError((current) => current ?? warning)
+        }
       }
     }
     void initialize()

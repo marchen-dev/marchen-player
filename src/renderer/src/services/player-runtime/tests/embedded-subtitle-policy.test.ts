@@ -11,7 +11,7 @@ import { asText } from './subtitle-track'
 vi.mock('../platform/media-resource', () => ({ openPlaybackResource: vi.fn() }))
 vi.mock('../../media/subtitles/matroska', () => ({
   MatroskaSubtitles: {
-    open: vi.fn(async () => ({
+    openCatalog: vi.fn(async () => ({
       tracks: [{ number: 1, uid: '1', codec: 'S_TEXT/UTF8', supported: true, title: '中文' }],
     })),
   },
@@ -188,7 +188,7 @@ describe('内嵌字幕来源限制', () => {
       acquire: () => ({ source: { size: 100, read: vi.fn() }, release: vi.fn() }),
       close: vi.fn(),
     } as unknown as Awaited<ReturnType<typeof openPlaybackResource>>)
-    vi.mocked(MatroskaSubtitles.open).mockResolvedValueOnce({
+    vi.mocked(MatroskaSubtitles.openCatalog).mockResolvedValueOnce({
       tracks: [
         { number: 6, uid: '9', codec: 'S_HDMV/PGS', kind: 'bitmap', supported: true, title: 'chs' },
         {

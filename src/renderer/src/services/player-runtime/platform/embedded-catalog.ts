@@ -14,14 +14,33 @@ import { openPlaybackResource } from './media-resource'
 export async function listEmbeddedSubtitles(
   source: DurableMediaSource,
   signal = new AbortController().signal,
+  onFailure?: (cause: unknown) => void,
+): Promise<SubtitleTrackDescriptor[]> {
+  try {
+    signal.throwIfAborted()
+    const tracks = await scanEmbeddedSubtitles(source, signal)
+    signal.throwIfAborted()
+    return tracks
+  } catch (cause) {
+    signal.throwIfAborted()
+    if (!onFailure || (cause instanceof Error && cause.name === 'AbortError')) throw cause
+    onFailure(cause)
+    return []
+  }
+}
+
+async function scanEmbeddedSubtitles(
+  source: DurableMediaSource,
+  signal: AbortSignal,
 ): Promise<SubtitleTrackDescriptor[]> {
   if (!supportsEmbeddedSubtitles(source) || !/\.(?:mkv|mk3d|webm)$/i.test(source.name)) return []
   const resource = await openPlaybackResource(source, signal)
   const lease = resource.acquire()
   try {
     const reader = await measureSubtitleRead('catalog', lease.source, false, (measured) =>
-      MatroskaSubtitles.open(measured, signal),
+      MatroskaSubtitles.openCatalog(measured, signal),
     )
+    if (!reader) return []
     try {
       reportUnsupportedSubtitleTracks(source, reader.tracks)
     } catch {

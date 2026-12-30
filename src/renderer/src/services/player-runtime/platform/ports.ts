@@ -95,6 +95,7 @@ export interface SubtitleCatalogPort {
   list: (
     source: DurableMediaSource,
     signal?: AbortSignal,
+    onEmbeddedFailure?: (cause: unknown) => void,
   ) => Promise<ReadonlyArray<SubtitleTrackDescriptor>>
   importExternal: (file?: File) => Promise<ResolvedSubtitleTrack | null>
   restoreExternal: (
