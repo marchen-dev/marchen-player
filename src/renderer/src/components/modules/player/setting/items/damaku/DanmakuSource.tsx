@@ -2,6 +2,8 @@ import type { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import type { FC, PropsWithChildren } from 'react'
 import { hidePlayerSettingsPanel, videoAtom } from '@renderer/atoms/player'
 import { playerToast } from '@renderer/atoms/player-toast'
+import { jotaiStore } from '@renderer/atoms/store'
+import { PlayerConfirmDialog } from '@renderer/components/modules/shared/PlayerConfirmDialog'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import { Checkbox } from '@renderer/components/ui/checkbox'
@@ -14,17 +16,17 @@ import {
   TooltipTrigger,
 } from '@renderer/components/ui/Tooltip'
 import { db } from '@renderer/database/db'
-import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { danmakuPlatformMap, mostDanmakuPlatform } from '@renderer/lib/danmaku'
 import { describeError } from '@renderer/lib/errors'
 import queryClient from '@renderer/lib/query-client'
 import { isWeb } from '@renderer/lib/utils'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useAtomValue } from 'jotai'
 import { debounce } from 'lodash-es'
 import { Select as SelectPrimitive } from 'radix-ui'
-import { memo } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { showMatchAnimeDialog } from '../../../loading/dialog/hooks'
@@ -194,30 +196,58 @@ const RematchDanmaku = () => {
 
 const ClearDanmakuCache = () => {
   const video = useAtomValue(videoAtom)
-  const present = useConfirmationDialog()
+  const container = usePlayerPortalContainer()
   const { t } = useTranslation('danmaku')
-  if (isWeb) {
-    return null
+  const [targetHash, setTargetHash] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string>()
+  const inFlightRef = useRef(false)
+  if (isWeb) return null
+
+  const confirm = async () => {
+    if (inFlightRef.current || targetHash !== video.hash) return
+    inFlightRef.current = true
+    setPending(true)
+    setError(undefined)
+    try {
+      await db.history.update(video.hash, { danmaku: undefined })
+      setTargetHash(null)
+      if (jotaiStore.get(videoAtom)?.hash !== video.hash) return
+      hidePlayerSettingsPanel()
+      if (video.source?.kind === 'electron-file')
+        getPlayerLoadingService().loadFromPath(video.source.path)
+    } catch (cause) {
+      reportOperationalError('player', 'clear_danmaku_cache', cause)
+      setError(t('source.clearCacheFailed'))
+    } finally {
+      inFlightRef.current = false
+      setPending(false)
+    }
   }
+
   return (
-    <Button
-      variant="outline"
-      className={sourceActionClass}
-      onClick={async () => {
-        present({
-          title: t('source.clearCacheConfirm'),
-          handleConfirm: async () => {
-            await db.history.update(video.hash, { danmaku: undefined })
-            hidePlayerSettingsPanel()
-            // 通过 service 重新加载
-            if (video.source?.kind === 'electron-file') {
-              getPlayerLoadingService().loadFromPath(video.source.path)
-            }
-          },
-        })
-      }}
-    >
-      {t('source.clearCache')}
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        className={sourceActionClass}
+        onClick={() => {
+          setError(undefined)
+          setTargetHash(video.hash)
+        }}
+      >
+        {t('source.clearCache')}
+      </Button>
+      <PlayerConfirmDialog
+        container={container}
+        open={targetHash === video.hash}
+        title={t('source.clearCache')}
+        description={t('source.clearCacheConfirm')}
+        confirmLabel={t('source.clearCache')}
+        pending={pending}
+        error={error}
+        onCancel={() => setTargetHash(null)}
+        onConfirm={confirm}
+      />
+    </>
   )
 }

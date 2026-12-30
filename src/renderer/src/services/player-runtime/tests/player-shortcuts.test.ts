@@ -35,6 +35,33 @@ describe('播放器右方向键', () => {
       Object.assign(new Event(type, { cancelable: true }), { key: 'ArrowRight', repeat }),
     )
 
+  it('确认弹窗打开时不启动快进或长按加速', () => {
+    Object.assign(document, { querySelector: () => new HTMLElement() })
+    right('keydown')
+    vi.advanceTimersByTime(400)
+    right('keyup')
+    expect(seekBy).not.toHaveBeenCalled()
+    expect(startRightHold).not.toHaveBeenCalled()
+  })
+
+  it.each([100, 350])('按下右键后弹出确认框，等待 %i ms 也不触发操作', (delay) => {
+    right('keydown')
+    Object.assign(document, { querySelector: () => new HTMLElement() })
+    vi.advanceTimersByTime(delay)
+    right('keyup')
+    expect(seekBy).not.toHaveBeenCalled()
+    expect(startRightHold).not.toHaveBeenCalled()
+  })
+
+  it('弹窗内松开已生效的加速仍恢复原倍速', () => {
+    right('keydown')
+    vi.advanceTimersByTime(300)
+    Object.assign(document, { querySelector: () => new HTMLElement() })
+    right('keyup')
+    expect(restore).toHaveBeenCalledOnce()
+    expect(seekBy).not.toHaveBeenCalled()
+  })
+
   it('短按在松手时只快进一次', () => {
     right('keydown')
     vi.advanceTimersByTime(299)

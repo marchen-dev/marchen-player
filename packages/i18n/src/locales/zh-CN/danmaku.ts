@@ -43,7 +43,8 @@ export default {
     saveFailed: '保存弹幕来源失败',
     rematch: '重新匹配弹幕库',
     clearCache: '清除弹幕缓存',
-    clearCacheConfirm: '是否清除弹幕缓存? 清除后将重新匹配弹幕库',
+    clearCacheConfirm: "将清除当前视频的弹幕缓存。本地视频会重新匹配弹幕。",
+    clearCacheFailed: "清除弹幕缓存失败，请重试。",
   },
   matchInfo: {
     title: '匹配信息',

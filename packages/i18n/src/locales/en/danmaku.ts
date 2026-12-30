@@ -33,7 +33,8 @@ export default {
     saveFailed: "Couldn't save the danmaku sources",
     rematch: 'Match danmaku again',
     clearCache: 'Clear danmaku cache',
-    clearCacheConfirm: 'Clear the danmaku cache? The video will be matched again afterwards',
+    clearCacheConfirm: "This clears cached danmaku for the current video. Local videos will be matched again.",
+    clearCacheFailed: "Couldn't clear the danmaku cache. Please try again.",
   },
   matchInfo: {
     title: 'Match',

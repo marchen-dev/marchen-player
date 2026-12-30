@@ -54,8 +54,16 @@ export function bindPlayerShortcuts(
     else if (seekOnTap && rootRef.current?.isConnected) getActions().seekBy(5)
   }
 
+  const blocksShortcuts = (target: EventTarget | null) =>
+    isEditableTarget(target) ||
+    Boolean(
+      document.querySelector?.(
+        '[role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]',
+      ),
+    )
+
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !rootRef.current?.isConnected || isEditableTarget(event.target))
+    if (event.defaultPrevented || !rootRef.current?.isConnected || blocksShortcuts(event.target))
       return
 
     const key = event.key.toLowerCase()
@@ -68,6 +76,10 @@ export function bindPlayerShortcuts(
         held: false,
         timer: window.setTimeout(() => {
           if (!rightPress || !rootRef.current?.isConnected) return
+          if (blocksShortcuts(document.activeElement)) {
+            finishRightPress()
+            return
+          }
           rightPress.held = true
           rightPress.restore = getActions().startRightHold()
         }, RIGHT_HOLD_DELAY_MS),
@@ -109,7 +121,7 @@ export function bindPlayerShortcuts(
 
   const handleKeyUp = (event: KeyboardEvent) => {
     if (event.key.toLowerCase() !== 'arrowright' || !rightPress) return
-    finishRightPress(true)
+    finishRightPress(!blocksShortcuts(event.target))
   }
   const cancelRightPress = () => finishRightPress()
   const handleVisibilityChange = () => {
@@ -132,5 +144,9 @@ export function bindPlayerShortcuts(
 
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false
-  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+  return Boolean(
+    target.closest(
+      'input, textarea, select, [contenteditable="true"], [data-player-toast], [data-announcement], [data-sample-promo], [data-player-theme] [role="status"]',
+    ),
+  )
 }

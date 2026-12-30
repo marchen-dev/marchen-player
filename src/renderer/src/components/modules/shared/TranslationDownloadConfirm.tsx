@@ -1,15 +1,6 @@
 import type { TranslationTarget } from '@renderer/services/translation/assets/manifest'
 import type { ReactNode } from 'react'
 import { markNewFeatureSeen } from '@renderer/atoms/settings/app'
-import { Button } from '@renderer/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@renderer/components/ui/dialog'
 import { getLanguage } from '@renderer/lib/i18n'
 import {
   isSaveDataEnabled,
@@ -20,6 +11,7 @@ import { danmakuTranslation } from '@renderer/services/translation/service'
 import { APPROXIMATE_DOWNLOAD_SIZE } from '@renderer/services/translation/status-text'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PlayerConfirmDialog } from './PlayerConfirmDialog'
 
 interface TranslationDownloadConfirm {
   /** 正在等待确认的目标语言；没有弹窗时为 null */
@@ -76,22 +68,15 @@ export const useTranslationDownloadConfirm = (
   useEffect(() => () => resolverRef.current?.(false), [])
 
   const dialog = (
-    <Dialog open={pending !== null} onOpenChange={(open) => !open && settle(false)}>
-      <DialogContent container={container} className="sm:max-w-[440px]">
-        <DialogHeader>
-          <DialogTitle>{t('translation.confirm.title')}</DialogTitle>
-          <DialogDescription className="pt-1 leading-relaxed">
-            {t('translation.confirm.description', { size: APPROXIMATE_DOWNLOAD_SIZE })}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:space-x-0">
-          <Button variant="outline" onClick={() => settle(false)}>
-            {t('common:action.cancel')}
-          </Button>
-          <Button onClick={() => settle(true)}>{t('translation.confirm.confirm')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <PlayerConfirmDialog
+      container={container}
+      open={pending !== null}
+      title={t('translation.confirm.title')}
+      description={t('translation.confirm.description', { size: APPROXIMATE_DOWNLOAD_SIZE })}
+      confirmLabel={t('translation.confirm.confirm')}
+      onCancel={() => settle(false)}
+      onConfirm={() => settle(true)}
+    />
   )
 
   return { pending, select, dialog }
