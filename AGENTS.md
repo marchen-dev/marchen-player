@@ -45,21 +45,21 @@ pnpm format              # Prettier
 
 | 包                         | 说明                                          |
 | -------------------------- | --------------------------------------------- |
-| `@marchen/electron-ipc`    | 类型安全 IPC 封装                             |
-| `@marchen/shared`          | main/renderer 共享常量与类型                  |
-| `@marchen/player-loading`  | 视频识别、匹配和弹幕加载状态机（RxJS，纯 TS） |
-| `@marchen/sparkle-updater` | macOS Sparkle 原生更新桥接                    |
-| `@marchen/i18n`            | 界面文案、语言解析与 i18next 配置（纯 TS）    |
+| `@marchen-dev/electron-ipc`    | 类型安全 IPC 封装                             |
+| `@marchen-dev/shared`          | main/renderer 共享常量与类型                  |
+| `@marchen-dev/player-loading`  | 视频识别、匹配和弹幕加载状态机（RxJS，纯 TS） |
+| `@marchen-dev/sparkle-updater` | macOS Sparkle 原生更新桥接                    |
+| `@marchen-dev/i18n`            | 界面文案、语言解析与 i18next 配置（纯 TS）    |
 
 ### IPC 通信
 
-`@marchen/electron-ipc`：IPC 分组定义于 `src/main/ipc/`（app / danmaku / downloads / mediaSources / player / setting），汇总于 `ipc/index.ts` 的 `router`；渲染端通过 `ipcClient?.group.method()` 调用。事件用 `createEmitter` / `createListener`。Web 环境 `ipcClient` 为 null，必须可选链。
+`@marchen-dev/electron-ipc`：IPC 分组定义于 `src/main/ipc/`（app / danmaku / downloads / mediaSources / player / setting），汇总于 `ipc/index.ts` 的 `router`；渲染端通过 `ipcClient?.group.method()` 调用。事件用 `createEmitter` / `createListener`。Web 环境 `ipcClient` 为 null，必须可选链。
 
 ### 播放器分层
 
 **MarchenPlay 迁移原则**
 
-开发期通过 pnpm 的 `link:` 协议从同级 SDK 仓库引入 `@marchen/player` 和 `@marchen/player-react`。先在该仓运行 `pnpm install && pnpm build`。更新 SDK 后重新执行应用的 `pnpm media:prepare`，刷新 Worker、WASM 和许可证。官网和应用共用 `features/player/danmaku/` 对接独立弹幕接口，预览与媒体授权适配见 `features/player/{media,platform}/`。
+应用从 npm 安装 `@marchen-dev/player` 和 `@marchen-dev/player-react`，两个包锁定相同的正式版本。更新 SDK 后重新执行应用的 `pnpm media:prepare`，刷新 Worker、WASM 和许可证。官网和应用共用 `features/player/danmaku/` 对接独立弹幕接口，预览与媒体授权适配见 `features/player/{media,platform}/`。
 
 > Marchen Player 已有的播放能力默认全部保留。允许重新设计模块边界、接口和代码结构。任何兼容性、性能优化或异常恢复机制的删除，都需要有明确理由和回归验证。
 
@@ -107,13 +107,13 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 字幕大小保存在 `playerSettingAtom.subtitleScale`，是全局持久化偏好，默认 100%，范围 50%～200%，步进 5%；不存入单视频 HISTORY。
 - 字号缩放由 `services/player-runtime/subtitles/font-scale.ts` 处理：始终基于原始字幕生成内存副本，调整样式和行内绝对字号，保留相对字号指令及定位坐标；禁止覆盖原字幕文件或累积缩放结果。
 - 位图字幕（目前仅本地 MKV 内嵌 PGS）不经过 libass：`services/media/subtitles/pgs/` 的 Worker 按播放位置窗口读取（字幕 Cues 定位，缺少字幕索引时借视频 Cues 有限扫描，不做全片扫描）、解析并合成位图，`PgsSubtitleAdapter` 按共用时钟绘制到独立画布；`SubtitleRenderers` 保证文本与位图字幕互斥。`ResolvedSubtitleTrack` 用 `kind: 'text' | 'bitmap'` 区分，位图会话持有读取租约，关闭字幕时才释放。
-- 应用通过 `@marchen/player/subtitles` 复用 SDK 的 EBML 整数、解压、文本转义、PGS 解码、合成与窗口调度。平台授权、字幕目录、Worker 消息及系统字体仍由应用管理。窗口、缓存、回溯、像素预算集中在 SDK 的 `PGS_WINDOW`；HDR（PQ / HLG）视频只做固定增益提亮（`HDR_SUBTITLE_GAIN`，按 mpv 标定），不做 PQ 线性化；字幕大小对位图字幕不生效。测试素材由 `scripts/generate-pgs-fixtures.mts` 自造，禁止提交影片字幕。
+- 应用通过 `@marchen-dev/player/subtitles` 复用 SDK 的 EBML 整数、解压、文本转义、PGS 解码、合成与窗口调度。平台授权、字幕目录、Worker 消息及系统字体仍由应用管理。窗口、缓存、回溯、像素预算集中在 SDK 的 `PGS_WINDOW`；HDR（PQ / HLG）视频只做固定增益提亮（`HDR_SUBTITLE_GAIN`，按 mpv 标定），不做 PQ 线性化；字幕大小对位图字幕不生效。测试素材由 `scripts/generate-pgs-fixtures.mts` 自造，禁止提交影片字幕。
 
 ### 弹幕屏蔽
 
 - 规则是全局偏好，保存在 `playerSettingAtom.danmakuBlock`（总开关、滚动 / 顶部 / 底部类型开关、关键词与正则规则，上限 500 条）；不存入单视频 HISTORY，也不改写弹幕缓存。
 - 判定是 `features/player/danmaku/danmaku-block.ts` 的纯函数：匹配前统一转简体并转小写，与"繁体转简体"显示开关无关；渲染器与弹幕列表必须共用同一个 blocker，保证两处结论一致。
-- 生效方式是向引擎下发被屏蔽的 id 集合（`setBlockedIds`），不走 `replaceItems`：规则变化不清屏，只撤掉命中的在屏弹幕。`@marchen/player/danmaku` 只认 id 集合，禁止把规则或 OpenCC 引入引擎包。
+- 生效方式是向引擎下发被屏蔽的 id 集合（`setBlockedIds`），不走 `replaceItems`：规则变化不清屏，只撤掉命中的在屏弹幕。`@marchen-dev/player/danmaku` 只认 id 集合，禁止把规则或 OpenCC 引入引擎包。
 - 画面上的复制与屏蔽在悬停工具条（`hover-toolbar.ts`）完成，工具条出现在文字正下方的鼠标位置，整个弹幕层只有一个工具条元素；禁止往池化的弹幕节点里加子元素，弹幕文字本身不响应点击。
 
 ### 弹幕翻译
@@ -123,7 +123,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 引擎 WASM 与模型不进安装包和 Web 构建：首次开启时（或预下载时，见下）从存储桶（`VITE_TRANSLATION_ASSETS_URL`）下载 gzip 文件，流式解压并与 `assets/manifest.ts` 中写死的 SHA-256 比对，一致才写入 OPFS（`navigator.storage.getDirectory()` 下的 `translation/`）。清单里的哈希是完整性的唯一依据，改动必须与存储桶文件一起核对。禁止把模型或引擎二进制提交进仓库，禁止运行时拉取未校验的脚本。
 - 大文件分段下载（`assets/download.ts`）：先用 HEAD 取压缩后的大小，超过 8 MB 的文件按 8 MB 一段用 `Range: bytes=a-b` 请求、3 段并发，单段因网络中断或服务器临时错误（5xx / 408 / 429）失败时只重试这一段（最多两次），按顺序拼接后再解压校验；其余文件一个请求取完。原因是资源走跨境线路（Cloudflare，大陆没有节点），大陆用户下载 44 MB 的主模型可能要几十秒，慢线路上分段便于重试：整文件一个请求断了只能从头再来。HEAD 拿不到大小或服务器对 Range 回 200 时退回整文件下载。
 - 存储桶目录为 `engine/<版本>/bergamot-translator.wasm.gz` 与 `models/<语言对>/<版本>/*.gz`：文件以普通二进制返回、不叠加传输压缩，支持 HEAD 与 Range 请求（含带 `Range` 头的预检），允许 Web 各 Origin 与 `marchen://app` 跨域读取并暴露 `Content-Length`，带版本的路径不可变。未配置基址或环境缺少 WASM SIMD / Worker / `DecompressionStream` / OPFS 时功能显示为不支持，弹幕照常按原文显示。
-- 生效方式是给渲染器换「显示文本」的来源（`DomDanmakuRenderer.setTextResolver`），不走 `replaceItems`：译文陆续到达、开关切换都不清屏，在屏弹幕不变，之后出场的弹幕才读到译文；出场时译文未就绪就显示原文。测量、上屏、宽度缓存必须用同一份显示文本。`@marchen/player/danmaku` 不感知翻译，禁止把翻译逻辑引入引擎包。
+- 生效方式是给渲染器换「显示文本」的来源（`DomDanmakuRenderer.setTextResolver`），不走 `replaceItems`：译文陆续到达、开关切换都不清屏，在屏弹幕不变，之后出场的弹幕才读到译文；出场时译文未就绪就显示原文。测量、上屏、宽度缓存必须用同一份显示文本。`@marchen-dev/player/danmaku` 不感知翻译，禁止把翻译逻辑引入引擎包。
 - 屏蔽判定、悬停工具条的复制与屏蔽始终基于原文；显示的是译文时工具条多一行原文。弹幕列表原文与译文对照显示，搜索两者都匹配，译文在渲染与过滤时现查（`useTranslationLookup`），不写进行数据。
 - 调度是全量后台翻译（`schedule.ts`）：只翻含汉字且不含假名的文本，统一转简体后按文本去重，被屏蔽的不翻；每批从当前播放位置之后最近的未翻译文本取起，翻到片尾再回头，因此跳转无需特殊处理。Worker 内逐条调用引擎（比整批快约 40%）。
 - 翻译资源预下载：界面语言有对应的翻译模型时（`policy.ts` 的 `translationTargetForLanguage`，目前是 English，伪本地化按英文），不等用户开启翻译就在空闲时把引擎与模型下载好（`preload.ts` 负责时机，`service.preload` 只下载、不改设置、不启动引擎，与主动开启共用同一个下载任务）。条件集中在 `policy.ts` 的 `shouldPreloadTranslation`：环境支持、本机缺资源、没有退出标记（`appSettingAtom.translationPreloadOptOut`：清除过模型或在询问里选过「不用」，主动开启翻译时清掉）、不在省流量模式；Web 端还要等本次运行里打开过视频。预下载期间设置行显示「准备中」（状态 `preparing`），失败不提示。简体中文界面不预下载。
@@ -136,7 +136,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 ### 示例视频（仅 Web）
 
 - Web 空态的「播放示例番剧」播放一整集番剧，帮第一次打开网页、手边没有视频的用户看到弹幕播放的效果。基址 `VITE_SAMPLE_ASSETS_URL` 可选，不配置就不显示入口；桌面端不显示。
-- 来源是独立类型 `{ kind: 'sample', url, sampleId }`（`@marchen/shared/media`），由浏览器按 HTTPS 地址原生边下边播，不经过主进程租约；播放策略（首帧超时、不扫描内嵌字幕）用 `isStreamedKind`；界面与普通 Web 视频一致，不隐藏入口（播放列表只有示例这一集，上一集 / 下一集置灰），需要主进程租约的判断仍用 `isRemoteKind`。
+- 来源是独立类型 `{ kind: 'sample', url, sampleId }`（`@marchen-dev/shared/media`），由浏览器按 HTTPS 地址原生边下边播，不经过主进程租约；播放策略（首帧超时、不扫描内嵌字幕）用 `isStreamedKind`；界面与普通 Web 视频一致，不隐藏入口（播放列表只有示例这一集，上一集 / 下一集置灰），需要主进程租约的判断仍用 `isRemoteKind`。
 - 清单在 `services/sample/manifest.ts`：版本、文件名、大小与弹弹play 剧集。加载用 `loadSample` 命令跳过识别与匹配，开播并在后台读取 `src/renderer/web-public/samples/<id>.danmaku.json.gz`，仅 Web 构建复制。快照失败重试仍读静态文件，主动重新匹配走在线接口。存储桶路径 `<基址>/<版本>/<文件>` 不可变，换片子新建版本目录，不覆盖旧文件；size 必须与文件一致（开播前 HEAD 核对）。
 - 示例不进入 HISTORY：hash 是固定的 `sample:<版本>:<id>`，加载服务的写入边界（`operation.ts`）、HistoryStore、弹幕缓存提交与播放进度观察者都按它跳过；切换弹幕来源、重新匹配、导入本地弹幕都可用，只在本次播放的内存状态里生效。
 - 观看中右下角按 `promo-policy.ts` 的规则提示下载桌面客户端（只在播放示例时挂载 `SampleSession`），与播放器操作提示共用位置、同一时间只显示一条，全屏时延后；埋点口径见 `docs/observability-runbook.md`。
@@ -155,7 +155,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 
 ### 界面多语言
 
-- 支持简体中文（源语言）与 English。基于 i18next + react-i18next，文案、语言解析规则与实例配置集中在 `packages/i18n`，main 与 renderer 共用同一份。i18next 由根 `package.json` 提供，`packages/i18n` 不单独声明这个依赖（否则会装出第二份，类型扩展只对其中一份生效）。纯逻辑包（`player-loading`、`shared`）不得引用 `@marchen/i18n`，它们只产出状态码与错误码。
+- 支持简体中文（源语言）与 English。基于 i18next + react-i18next，文案、语言解析规则与实例配置集中在 `packages/i18n`，main 与 renderer 共用同一份。i18next 由根 `package.json` 提供，`packages/i18n` 不单独声明这个依赖（否则会装出第二份，类型扩展只对其中一份生效）。纯逻辑包（`player-loading`、`shared`）不得引用 `@marchen-dev/i18n`，它们只产出状态码与错误码。
 - **全部界面已迁移并放开**（1.1.8 起）：renderer 与 main 的界面文字都已走文案包，没有豁免名单；正式构建跟随系统语言，设置里有语言选项。`packages/i18n/src/languages.ts` 的 `LANGUAGE_SWITCH_RELEASED` 是当初分步迁移时的发布开关，现为 `true`，只在需要整体回退到固定简体中文时才改。
 - **文案**放在 `packages/i18n/src/locales/<语言>/<命名空间>.ts`（`as const` 的对象），命名空间按界面区域划分。键按「区域.元素.用途」命名，不用文案本身当键；插值用具名变量，不拼接字符串；带数量的文案用 `count` 与单复数键（中文只写 `_other`，英文写 `_one` / `_other`）。键的类型来自简体中文，引用不存在的键、漏传插值变量在类型检查时报错；英文是否齐全由 `packages/i18n/tests/parity.test.ts` 检查。产品名（Marchen）与语言自称名不进文案文件。
 - **取用**：组件里 `useTranslation('命名空间')`，要用别的命名空间时传数组并写 `命名空间:键`；组件之外（全局提示、服务）从 `@renderer/lib/i18n` 引入 `t`，在调用时求值；主进程从 `@main/lib/i18n` 引入 `t`。数量用 `@renderer/lib/i18n` 的 `formatNumber`，不要写死 `toLocaleString('zh-CN')`。
@@ -166,10 +166,10 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - **ESLint**：`marchen/no-hardcoded-ui-text` 对 renderer 与 main 的全部源码生效，禁止直接写中文界面文字，含没有汉字的中文标点（拼接用的分隔符也要按语言取）。JSX 文本、字符串、模板字符串都查；日志调用、`new XxxError(...)` 的参数、带 `code` 的对象里的 `message` / `reason`、注释、测试除外。确实不是界面文字的（例如解析文件名用的括号）用 `eslint-disable` 并写明原因。
 - **伪本地化**：开发态的语言选项里有 Pseudo，文案变成带方括号、加长约 40% 的样子；没有方括号的就是还没走文案包的文字，用它检查遗漏与溢出。正式构建不包含。
 - **失败提示（错误码）**：错误对象的 `message` 始终是简体中文，只用于日志、遥测与简体中文界面；界面上显示错误一律经 `@renderer/lib/errors` 的 `describeError(error, 概括说明, { domain? })`，不直接显示 `error.message`，也不按错误文字做判断（用 `hasErrorCode`）。
-  - 用户看了能明白、能采取行动的失败带稳定错误码：新写的用 `@marchen/shared/errors` 的 `new UserError('域.原因', '中文说明', 参数?)`；已有的错误类型（`MediaSourceError`、`RemoteMediaError`、`SubtitleError`、`PlaybackError` 等）沿用自己的裸错误码，显示时由 `describeError` 的 `domain` 映射。错误码就是 `packages/i18n` 里 `errors` 命名空间的键（`errors:<域>.<原因>`），两边是否对得上由 `scripts/i18n/error-codes.test.mjs` 检查。
+  - 用户看了能明白、能采取行动的失败带稳定错误码：新写的用 `@marchen-dev/shared/errors` 的 `new UserError('域.原因', '中文说明', 参数?)`；已有的错误类型（`MediaSourceError`、`RemoteMediaError`、`SubtitleError`、`PlaybackError` 等）沿用自己的裸错误码，显示时由 `describeError` 的 `domain` 映射。错误码就是 `packages/i18n` 里 `errors` 命名空间的键（`errors:<域>.<原因>`），两边是否对得上由 `scripts/i18n/error-codes.test.mjs` 检查。
   - 解析器、解码器等内部校验不加错误码、不逐条翻译，继续 `new Error('中文')`：英文界面只显示调用方给的概括说明（原始说明不含汉字时附在后面），细节留在日志、遥测与「错误详情」里。
   - 显示规则：简体中文界面优先显示错误原来的说明（多处具体失败会合并到同一个错误码，原说明更具体，也保证中文文字不因多语言而变化）；其他语言按错误码取文案，取不到显示概括说明。
-  - 错误码要穿过只能传文字的边界时用 `encodeUserError` / `errorToText` 编码成 `⟦域.原因|{参数}⟧中文说明`，接收端用 `decodeUserError` / `errorFromText` 还原：`@marchen/electron-ipc` 对抛出的 `UserError` 自动处理；返回结果对象的 IPC 用 `toFailureResult` / `errorFromFailure`；下载子进程的应答与下载任务保存在状态文件里的失败原因也是这种文字，旧版本保存的纯中文按原文显示。
+  - 错误码要穿过只能传文字的边界时用 `encodeUserError` / `errorToText` 编码成 `⟦域.原因|{参数}⟧中文说明`，接收端用 `decodeUserError` / `errorFromText` 还原：`@marchen-dev/electron-ipc` 对抛出的 `UserError` 自动处理；返回结果对象的 IPC 用 `toFailureResult` / `errorFromFailure`；下载子进程的应答与下载任务保存在状态文件里的失败原因也是这种文字，旧版本保存的纯中文按原文显示。
   - 主进程的对话框与推给页面的提示用 `@main/lib/i18n` 的 `t` 与 `describeMainError`。utilityProcess（下载子进程）里没有界面文案，需要文字的地方传稳定值或留空，由页面补上。
 - **英文术语**：弹幕 danmaku（不加复数 s，不译成 bullet comments）、番剧 anime、剧集 episode、匹配 match、影视库 Library、媒体源 Media Sources、下载 Downloads、播放记录 History（句子里写 playback history）、屏蔽 block、弹幕翻译 danmaku translation、翻译资源 translation resources、繁体转简体 Traditional to Simplified、字幕 subtitles、音轨 audio track、网络视频 Play from URL。页面与侧栏名称首字母大写（Library、Media Sources），句子里泛指时小写（a media source）。失败提示统一用「Couldn't …」开头，不用 Failed to / Unable to。设置等界面用句首大写，macOS 菜单项按系统惯例每个词首字母大写。
 
@@ -200,8 +200,8 @@ Web 所在的正式、预览及开发 Origin 需由 API 服务允许 CORS，JSON
 
 ### 其他
 
-- **自定义协议**：`marchen://`，固定应用 origin 为 `marchen://app`，媒体采用可撤销的不透明租约；逻辑在 `src/main/lib/media-protocol.ts`，常量在 `@marchen/shared/constants/protocol.ts`
-- **播放器**：HTML5 Video + `@marchen/player-react` + `@marchen/player` + `@marchen/player/danmaku` + `@jellyfin/libass-wasm`（ASS/SSA）；兼容内核使用 MediaBunny、WebCodecs、`@suemor/libav-hevc@0.2.0` 和官方 AC-3 / E-AC-3 / DTS / Dolby TrueHD 扩展；兼容画面唯一经 VideoFramePresenter → MediaStream → 静音 video 输出，音频继续 Web Audio / SoundTouch；Canvas 仅用于预览 / 缩略图 / 字幕；没有 Node FFmpeg / HLS 或主画面 Canvas 播放回退
+- **自定义协议**：`marchen://`，固定应用 origin 为 `marchen://app`，媒体采用可撤销的不透明租约；逻辑在 `src/main/lib/media-protocol.ts`，常量在 `@marchen-dev/shared/constants/protocol.ts`
+- **播放器**：HTML5 Video + `@marchen-dev/player-react` + `@marchen-dev/player` + `@marchen-dev/player/danmaku` + `@jellyfin/libass-wasm`（ASS/SSA）；兼容内核使用 MediaBunny、WebCodecs、`@suemor/libav-hevc@0.2.0` 和官方 AC-3 / E-AC-3 / DTS / Dolby TrueHD 扩展；兼容画面唯一经 VideoFramePresenter → MediaStream → 静音 video 输出，音频继续 Web Audio / SoundTouch；Canvas 仅用于预览 / 缩略图 / 字幕；没有 Node FFmpeg / HLS 或主画面 Canvas 播放回退
 - **UI**：shadcn/ui (Radix) + Tailwind 4 + next-themes，图标 `icon-[mingcute--xxx]`，动画 framer-motion（LazyMotion），模态框 ModalStackProvider
 - **路由**：React Router 8，通过 `createHashRouter` 创建 Hash 路由；`router/router.tsx` 定义 `/player`、`/library`（影视库）、`/media-sources`（媒体源，当前来源放在 `?source=<id>` 以保持侧栏高亮）、`/downloads`（下载）。影视库、媒体源与下载仅 Electron 展示，Web 访问对应地址时重定向到 `/player`。侧边栏由 `siderbarRoutes` 渲染，默认重定向 `/player`
 - **平台判断**：`isWeb = !window.electron`，见 `src/renderer/src/lib/utils.ts`
@@ -237,7 +237,7 @@ docs/                     # 发布、部署、可观测性文档
 
 ## 路径别名
 
-`@renderer` → `src/renderer/src`，`@main` → `src/main`，`@pkg` → `package.json`，`@marchen/*` → `packages/*`。新增包时要同时在 `tsconfig.node.json` / `tsconfig.web.json`、`electron.vite.config.ts`、`vite.config.ts` 与两个 vitest 配置里加上对应路径。
+`@renderer` → `src/renderer/src`，`@main` → `src/main`，`@pkg` → `package.json`，`@marchen-dev/*` → `packages/*`。新增包时要同时在 `tsconfig.node.json` / `tsconfig.web.json`、`electron.vite.config.ts`、`vite.config.ts` 与两个 vitest 配置里加上对应路径。
 
 ## 代码风格
 
@@ -292,7 +292,7 @@ docs/                     # 发布、部署、可观测性文档
 
 发布 macOS 13+ ARM64、Windows x64、Linux x64 与 arm64，不再生成 Intel Mac 新包。Linux 每个架构发行 AppImage + deb，须在对应架构的原生 runner 上构建（`node-datachannel` 安装期按宿主架构下载二进制），最终包由 `scripts/desktop/verify-linux.mjs` 校验并经 xvfb 冒烟（`MARCHEN_SMOKE_MARKER`）。Mac 当前使用 ad-hoc 签名、不做 Apple 公证；`.env.example` 中的 Apple 开发者账号变量不是当前发行流程的必要配置。
 
-Mac 使用 `@marchen/sparkle-updater` 与 Sparkle 原生更新窗口，Windows 与 Linux AppImage 使用 `electron-updater`；Windows 与 Linux 先读 R2 镜像（`assets.suemor.cc/marchen/updates`，发版后由 `update-channels.yml` 同步），失败时回退 GitHub 源一次，Mac 只用 GitHub；electron-updater 的更新源必须设 `useMultipleRangeRequest: false`（GitHub 不支持一次请求多个范围），否则差分下载会静默退回完整下载；Linux deb 只检查新版本并引导下载（`platform: 'linux-manual'`），不在应用内替换自身。渠道源中 Linux 为可选平台，缺少 Linux 元数据的版本不影响 mac / win，客户端把 Linux 元数据 404 视为已是最新。Linux 不启用实验性 VA-API / ANGLE 开关，AppImage 不写死 `--no-sandbox`（仅 AppRun 在系统禁止 user namespace 时降级）。按安装版本自动选择稳定 / Beta / Alpha 渠道，只升级到允许渠道内的更高版本。标签构建仅创建 Draft；公开 Release 后由 `.github/workflows/update-channels.yml` 同步渠道元数据。禁止覆盖已公开版本的标签或安装包。
+Mac 使用 `@marchen-dev/sparkle-updater` 与 Sparkle 原生更新窗口，Windows 与 Linux AppImage 使用 `electron-updater`；Windows 与 Linux 先读 R2 镜像（`assets.suemor.cc/marchen/updates`，发版后由 `update-channels.yml` 同步），失败时回退 GitHub 源一次，Mac 只用 GitHub；electron-updater 的更新源必须设 `useMultipleRangeRequest: false`（GitHub 不支持一次请求多个范围），否则差分下载会静默退回完整下载；Linux deb 只检查新版本并引导下载（`platform: 'linux-manual'`），不在应用内替换自身。渠道源中 Linux 为可选平台，缺少 Linux 元数据的版本不影响 mac / win，客户端把 Linux 元数据 404 视为已是最新。Linux 不启用实验性 VA-API / ANGLE 开关，AppImage 不写死 `--no-sandbox`（仅 AppRun 在系统禁止 user namespace 时降级）。按安装版本自动选择稳定 / Beta / Alpha 渠道，只升级到允许渠道内的更高版本。标签构建仅创建 Draft；公开 Release 后由 `.github/workflows/update-channels.yml` 同步渠道元数据。禁止覆盖已公开版本的标签或安装包。
 
 具体版本命名、密钥配置、渠道规则及验收流程见 `docs/desktop-release.md`，Linux 用户安装说明见 `docs/linux-install.md`；更新说明位于 `docs/releases/<version>.md`。
 

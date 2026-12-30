@@ -29,12 +29,11 @@ node scripts/player-engine/tests/package-regression.mjs "$MARCHEN_HEVC_SAMPLE" 6
 
 所有模式只读取当前安装的发布包资源。扩展模式覆盖 hvcC/Annex B、时间戳、真实 Worker 重建/取消及呈现短测，输出 package-regression.json；不重复库侧内存扩容、固定池和上限测试。库侧验证由独立 libav.js 仓库负责。
 
-应用端回归使用本机 Chrome 和 FFmpeg，独立测试目录生成短片。底层解码回归由同级 SDK 仓库运行。
+应用端回归使用本机 Chrome 和 FFmpeg，独立测试目录生成短片。底层解码回归在 SDK 仓库单独运行，应用端无需克隆 SDK。
 
 ```sh
 pnpm media:prepare
 node scripts/player-engine/tests/sdk-playback.mjs
-(cd ../marchen-play && pnpm test:browser && node scripts/parity.mjs)
 ```
 
 旧自建构建器、配置与补丁已移除。历史验证结论保留在变更的 evidence 记录中，其旧路径仅用于说明当时的验证过程。

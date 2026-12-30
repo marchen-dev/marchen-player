@@ -90,10 +90,6 @@ xattr -dr com.apple.quarantine /Applications/Marchen.app
 ```bash
 corepack enable
 
-# 开发期依赖同级 marchen-play 仓库，需有访问权限
-git clone https://github.com/marchen-dev/marchen-play.git
-(cd marchen-play && pnpm install && pnpm build)
-
 git clone https://github.com/marchen-dev/marchen-player.git
 
 cd marchen-player

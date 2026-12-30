@@ -90,10 +90,6 @@ Questions, bug reports and feature requests are welcome in our QQ group: **11383
 ```bash
 corepack enable
 
-# Development requires access to the sibling marchen-play repository
-git clone https://github.com/marchen-dev/marchen-play.git
-(cd marchen-play && pnpm install && pnpm build)
-
 git clone https://github.com/marchen-dev/marchen-player.git
 
 cd marchen-player

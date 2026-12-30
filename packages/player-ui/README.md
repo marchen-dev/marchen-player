@@ -1,4 +1,4 @@
-# @marchen/player-ui
+# @marchen-dev/player-ui
 
 Electron、Web 和官网演示共用的 React 播放控件。组件只接收值、操作回调和已翻译的文案。宿主管理媒体、设置持久化、遥测与快捷键，包内不引用 renderer、主进程或官网代码。
 

@@ -4,7 +4,7 @@
 
 Linux 每个架构同时发行 AppImage 与 deb。AppImage 使用 `electron-updater` 应用内自动更新；deb 由包管理器管理文件，应用内只检查新版本并引导打开下载页。用户侧安装说明见 [Linux 安装说明](./linux-install.md)。
 
-Mac 使用工作区 @marchen/sparkle-updater 与官方 Sparkle 中文原生窗口。应用 ad-hoc 签名不等于 Apple Developer ID 或公证；第一次从互联网下载后可能被 Gatekeeper 拦截，按 macOS“隐私与安全性 → 仍要打开”的流程处理。
+Mac 使用工作区 @marchen-dev/sparkle-updater 与官方 Sparkle 中文原生窗口。应用 ad-hoc 签名不等于 Apple Developer ID 或公证；第一次从互联网下载后可能被 Gatekeeper 拦截，按 macOS“隐私与安全性 → 仍要打开”的流程处理。
 
 旧 Mac 客户端需手动下载 DMG 并覆盖安装一次。新数据库不迁移旧播放记录，也不主动删除旧数据。旧 latest-mac.yml 不再生成或上传。
 
