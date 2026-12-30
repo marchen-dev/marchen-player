@@ -17,10 +17,11 @@ import {
 import { localizeAnnouncement } from '@renderer/services/announcement/policy'
 import { ANNOUNCEMENT_ICONS } from '@renderer/services/announcement/schema'
 import { telemetry } from '@renderer/services/telemetry'
-import { AnimatePresence, m } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { useAtomValue } from 'jotai'
 import { useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { noticeAction, NoticeCard } from '../shared/NoticeCard'
 
 type Surface = 'player' | 'app'
 
@@ -104,20 +105,11 @@ const AnnouncementCard = ({
   }
 
   return (
-    <m.aside
-      role="dialog"
-      aria-labelledby={titleId}
-      data-announcement={notice.id}
-      className={cn(
-        'z-(--z-toast) w-[360px] max-w-[calc(100%-2rem)] rounded-2xl border p-4 pr-9',
-        player
-          ? 'no-drag-region bg-player-popover player-glass absolute right-4 bottom-4 border-white/15 text-white shadow-xl'
-          : 'bg-popover text-popover-foreground fixed right-6 bottom-6 shadow-lg',
-      )}
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 16 }}
-      transition={{ duration: 0.2 }}
+    <NoticeCard
+      player={player}
+      titleId={titleId}
+      announcement={notice.id}
+      className={player ? undefined : 'z-(--z-toast) w-[360px] max-w-[calc(100%-2rem)] p-4 pr-9'}
     >
       <button
         type="button"
@@ -144,7 +136,7 @@ const AnnouncementCard = ({
           />
         )}
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-sm font-medium">
+          <h2 id={titleId} className={player ? 'text-[15px] font-medium' : 'text-sm font-medium'}>
             {notice.title}
           </h2>
           {notice.body && (
@@ -168,8 +160,7 @@ const AnnouncementCard = ({
             variant={player ? 'outline' : 'default'}
             className={cn(
               'min-w-20',
-              player &&
-                'border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white',
+              player && noticeAction,
             )}
             onClick={() => notice.action && open(notice.action.target, 'action')}
           >
@@ -177,7 +168,7 @@ const AnnouncementCard = ({
           </Button>
         </div>
       )}
-    </m.aside>
+    </NoticeCard>
   )
 }
 

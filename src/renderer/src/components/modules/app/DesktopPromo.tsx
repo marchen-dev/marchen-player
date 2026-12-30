@@ -5,10 +5,11 @@ import { DESKTOP_DOWNLOAD_URL } from '@renderer/constants'
 import { getStorageNS } from '@renderer/lib/ns'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
-import { AnimatePresence, m } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { useAtomValue } from 'jotai'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NoticeCard } from '../shared/NoticeCard'
 
 const SEEN_KEY = getStorageNS('desktop-promo-seen')
 /** 进入页面后稍等再出现，不和首屏加载、拖入视频抢注意力 */
@@ -79,15 +80,7 @@ export const DesktopPromo = () => {
   return (
     <AnimatePresence>
       {open && idle && (
-        <m.aside
-          role="dialog"
-          aria-labelledby="desktop-promo-title"
-          className="bg-popover text-popover-foreground fixed right-6 bottom-6 z-50 w-96 rounded-2xl border p-5 shadow-lg"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
-          transition={{ duration: 0.2 }}
-        >
+        <NoticeCard titleId="desktop-promo-title" className="z-50 w-96 p-5">
           <button
             type="button"
             aria-label={t('common:action.close')}
@@ -127,7 +120,7 @@ export const DesktopPromo = () => {
               </a>
             </Button>
           </div>
-        </m.aside>
+        </NoticeCard>
       )}
     </AnimatePresence>
   )

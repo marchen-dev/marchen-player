@@ -33,6 +33,8 @@ import { getPlayerOperationId } from '@renderer/services/telemetry/player-loadin
 import { useAtomValue } from 'jotai'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { noticeAction, playerNoticeSurface } from '../../shared/NoticeCard'
+import { cornerMotion, useNoticePlacement } from '../toast/use-notice-placement'
 
 /** 每秒检查一次播放状态，累计实际观看时长并判断里程碑与提示时机 */
 const TICK_MS = 1_000
@@ -186,6 +188,7 @@ const SamplePromoToast = ({
 }) => {
   const { t } = useTranslation('player')
   // Radix 的 onOpenChange 不区分自动收起与关闭按钮，用户操作先记下来
+  const viewport = useNoticePlacement<HTMLOListElement>(Boolean(promo))
   const outcomeRef = useRef<PromoOutcome>('auto_hide')
 
   return (
@@ -201,10 +204,10 @@ const SamplePromoToast = ({
             onClose(outcomeRef.current)
             outcomeRef.current = 'auto_hide'
           }}
-          className="no-drag-region bg-player-popover player-glass gap-3 space-x-0 border-white/15 p-4 pr-8 text-white shadow-xl"
+          className={`${playerNoticeSurface} flex-col items-stretch gap-3 space-x-0`}
         >
           <div className="min-w-0 flex-1 space-y-1">
-            <ToastTitle>{t('samplePromo.title')}</ToastTitle>
+            <ToastTitle className="text-[15px] font-medium">{t('samplePromo.title')}</ToastTitle>
             {/* 固定一条，列出网页版没有的亮点 */}
             <ToastDescription asChild>
               <ul className="space-y-0.5 text-white/70">
@@ -219,7 +222,7 @@ const SamplePromoToast = ({
           </div>
           <ToastAction
             altText={t('samplePromo.downloadAlt')}
-            className="border-white/20 text-white hover:bg-white/10 hover:text-white"
+            className={`${noticeAction} self-end`}
             onClick={() => {
               outcomeRef.current = 'download'
               window.open(DESKTOP_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')
@@ -229,7 +232,7 @@ const SamplePromoToast = ({
           </ToastAction>
           <ToastClose
             aria-label={t('samplePromo.close')}
-            className="text-white/60 hover:text-white"
+            className="top-3 right-3 text-white/70 opacity-100 hover:text-white"
             onClick={() => {
               outcomeRef.current = 'dismiss'
             }}
@@ -238,7 +241,8 @@ const SamplePromoToast = ({
       )}
       <ToastViewport
         aria-label={t('samplePromo.viewportLabel')}
-        className="absolute top-auto right-0 bottom-0 max-w-[420px] sm:bottom-0"
+        ref={viewport}
+        className={`${cornerMotion} absolute top-auto right-4 bottom-4 w-[min(360px,calc(100%-2rem))] p-0 sm:right-4 sm:bottom-4`}
       />
     </ToastProvider>
   )
