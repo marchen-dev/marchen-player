@@ -11,6 +11,7 @@ import {
   withControllerPosition,
 } from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom, showPlayerSettingsPanel } from '@renderer/atoms/player'
+import { noticeControllerRectAtom } from '@renderer/atoms/player-toast'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { TooltipProvider } from '@renderer/components/ui/Tooltip'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
@@ -30,13 +31,15 @@ import { reconcileControllerRect } from '@renderer/services/player-runtime/scree
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
-import { useAtomValue } from 'jotai'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScreenshotCard } from '../screenshot/ScreenshotCard'
 import { PlayerSettingsPanel } from '../setting/PlayerSettingsPanel'
 import { PlayerWindowChrome } from '../shell/PlayerWindowChrome'
+import { PlayerHud } from './PlayerHud'
 import { useControllerVisibility } from './useControllerVisibility'
+import { usePlayerHud } from './usePlayerHud'
 import { RIGHT_HOLD_RATE, usePlayerShortcuts } from './usePlayerShortcuts'
 
 export interface PlayerControlsProps {
@@ -121,6 +124,7 @@ export const PlayerControls = ({
 
   const playing = state.status === 'playing'
   const sourceId = 'source' in state ? state.source?.id : undefined
+  const { feedback, show, clear } = usePlayerHud(sourceId)
   const currentTime = getCurrentTime(state)
   const duration =
     'duration' in state ? state.duration : (runtime.player.getSnapshot().duration ?? 0)
@@ -138,6 +142,11 @@ export const PlayerControls = ({
   })
 
   const [controllerRect, setControllerRect] = useState<DOMRect | null>(null)
+  const setNoticeRect = useSetAtom(noticeControllerRectAtom)
+  useLayoutEffect(() => {
+    setNoticeRect(showControls && visible ? controllerRect : null)
+  }, [controllerRect, setNoticeRect, showControls, visible])
+  useLayoutEffect(() => () => setNoticeRect(null), [setNoticeRect])
   const reportDesktopControllerRect = useCallback(
     (rect: DOMRect | null) => {
       setExclusionRect(rect)
@@ -156,6 +165,7 @@ export const PlayerControls = ({
 
     const { rate: previousRate, source } = current
     if (previousRate !== RIGHT_HOLD_RATE) commands.setRate(RIGHT_HOLD_RATE)
+    clear()
     setRightHoldActive(true)
     return () => {
       setRightHoldActive(false)
@@ -169,7 +179,7 @@ export const PlayerControls = ({
         commands.setRate(previousRate)
       }
     }
-  }, [commands, runtime])
+  }, [clear, commands, runtime])
   const toggleMuted = useCallback(() => {
     commands.setMuted(!runtime.player.getSnapshot().muted)
   }, [commands, runtime])
@@ -179,8 +189,9 @@ export const PlayerControls = ({
       const next = Math.min(1, Math.max(0, runtime.player.getSnapshot().volume + offset))
       commands.setMuted(false)
       commands.setVolume(next)
+      show({ kind: 'volume', percent: Math.round(next * 100) })
     },
-    [commands, runtime],
+    [commands, runtime, show],
   )
 
   const shortcutActions = useMemo(
@@ -189,7 +200,15 @@ export const PlayerControls = ({
       seekBy: commands.seekBy,
       startRightHold,
       changeVolume,
-      toggleMuted,
+      toggleMuted: () => {
+        const snapshot = runtime.player.getSnapshot()
+        toggleMuted()
+        show(
+          snapshot.muted
+            ? { kind: 'volume', percent: Math.round(snapshot.volume * 100) }
+            : { kind: 'muted' },
+        )
+      },
       toggleDanmaku,
       takeScreenshot: () => screenshot.take('shortcut'),
       toggleFullscreen: onFullscreen,
@@ -200,7 +219,9 @@ export const PlayerControls = ({
       commands,
       onExitFullscreen,
       onFullscreen,
+      runtime,
       screenshot,
+      show,
       startRightHold,
       toggleMuted,
       toggleDanmaku,
@@ -413,13 +434,7 @@ export const PlayerControls = ({
           pictureInPicture={pictureInPicture}
         />
         <ScreenshotCard containerRef={controlsRef} controllerRect={controllerRect} />
-        <div role="status" className="absolute inset-x-0 top-12 flex justify-center">
-          {rightHoldActive && (
-            <span className="bg-player-popover player-glass rounded-full px-3 py-1 text-sm font-medium text-[var(--player-fg)] tabular-nums">
-              {t('controls.holdSpeed', { rate: RIGHT_HOLD_RATE })}
-            </span>
-          )}
-        </div>
+        <PlayerHud value={rightHoldActive ? { kind: 'rate', rate: RIGHT_HOLD_RATE } : feedback} />
         {enableMiniProgress && playing && !visible && duration > 0 && (
           <div data-player-mini-progress aria-hidden className="absolute inset-x-0 bottom-0 h-0.5">
             <span

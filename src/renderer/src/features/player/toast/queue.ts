@@ -1,8 +1,9 @@
 const policy = {
-  error: { priority: 0, duration: 4000 },
-  action: { priority: 1, duration: 5000 },
-  success: { priority: 2, duration: 1500 },
-  guide: { priority: 3, duration: 12000 },
+  error: { priority: 0, duration: 5000 },
+  action: { priority: 1, duration: 6000 },
+  info: { priority: 2, duration: 3000 },
+  success: { priority: 3, duration: 2000 },
+  guide: { priority: 4, duration: 12000 },
 }
 export interface PlayerNotice {
   key: string

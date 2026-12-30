@@ -22,3 +22,6 @@ export const promoBlockedAtom = atom((get) => get(playerToastBusyAtom) || get(gl
 export const bottomRightBusyAtom = atom(
   (get) => get(promoBlockedAtom) || get(samplePromoOpenAtom) || get(desktopPromoOpenAtom),
 )
+
+export const playerToastRootAtom = atom<HTMLElement | null>(null)
+export const noticeControllerRectAtom = atom<DOMRect | null>(null)

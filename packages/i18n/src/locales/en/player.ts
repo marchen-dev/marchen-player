@@ -183,6 +183,7 @@ export default {
     description: 'It was matched again as a new video, and the old progress was cleared',
   },
   controls: {
+    hudMuted: 'Muted',
     holdSpeed: '{{rate}}×',
     label: 'Playback controls',
     mobileLabel: 'Mobile playback controls',

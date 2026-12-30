@@ -14,7 +14,7 @@ const ToastViewport = ({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof ToastPrimitives.Viewport> & {
-  ref?: React.RefObject<React.ElementRef<typeof ToastPrimitives.Viewport>>
+  ref?: React.Ref<React.ElementRef<typeof ToastPrimitives.Viewport>>
 }) => (
   <ToastPrimitives.Viewport
     ref={ref}

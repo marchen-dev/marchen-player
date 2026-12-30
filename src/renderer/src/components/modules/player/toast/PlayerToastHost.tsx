@@ -1,12 +1,24 @@
 import type { ActiveNotice } from '@renderer/features/player/toast/queue'
-import { playerNoticeAtom, playerToast, playerToastMountedAtom } from '@renderer/atoms/player-toast'
+import {
+  playerNoticeAtom,
+  playerToast,
+  playerToastMountedAtom,
+  playerToastRootAtom,
+} from '@renderer/atoms/player-toast'
+import { usePlayerPortalContainer } from '@renderer/services/player-runtime/portal'
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useEffect, useLayoutEffect } from 'react'
-import { useTranslation } from 'react-i18next'
 import { MatchNotifications } from './MatchNotifications'
+import { cornerMotion, toastSurface, useNoticePlacement } from './use-notice-placement'
 
 export function PlayerToastHost() {
+  const portal = usePlayerPortalContainer()
+  const setRoot = useSetAtom(playerToastRootAtom)
+  useLayoutEffect(() => {
+    setRoot(portal?.parentElement ?? null)
+    return () => setRoot(null)
+  }, [portal, setRoot])
   const item = useAtomValue(playerNoticeAtom)
   useLayoutEffect(() => () => playerToast.clear(), [])
   return (
@@ -19,7 +31,7 @@ export function PlayerToastHost() {
   )
 }
 function PlayerToastItem({ item }: { item: ActiveNotice }) {
-  const { t } = useTranslation('player')
+  const ref = useNoticePlacement<HTMLDivElement>()
   const present = useIsPresent()
   const reduced = useReducedMotion()
   const setMounted = useSetAtom(playerToastMountedAtom)
@@ -33,17 +45,18 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
   const dismiss = () => playerToast.dismiss(item.id)
   return (
     <m.div
+      ref={ref}
       inert={!present}
-      initial={reduced ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={reduced ? false : { opacity: 0, y: 6, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
       exit={{
         opacity: 0,
-        y: reduced ? 0 : 4,
+        y: reduced ? 0 : 3,
         transition: { duration: reduced ? 0 : 0.12, ease: 'easeIn' },
       }}
       data-player-toast={item.key}
-      className="no-drag-region player-glass bg-player-popover absolute right-4 bottom-4 z-(--z-toast) flex min-h-11 max-w-[min(360px,calc(100%-2rem))] items-center gap-3 rounded-xl border border-white/15 px-4 py-2 text-sm text-white shadow-lg"
+      className={`${toastSurface} ${cornerMotion} absolute right-4 bottom-4 z-(--z-toast) max-w-[min(400px,calc(100%-2rem))]`}
       onPointerEnter={() => playerToast.hold(item.id, 'pointer', true)}
       onPointerLeave={() => playerToast.hold(item.id, 'pointer', false)}
       onFocusCapture={() => playerToast.hold(item.id, 'focus', true)}
@@ -57,9 +70,21 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         }
       }}
     >
+      {item.kind === 'success' && (
+        <i
+          aria-hidden
+          className="icon-[mingcute--check-circle-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
+        />
+      )}
+      {item.kind === 'error' && (
+        <i
+          aria-hidden
+          className="icon-[mingcute--warning-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
+        />
+      )}
       <span
         role={item.kind === 'error' ? 'alert' : 'status'}
-        className="min-w-0 leading-5 wrap-anywhere"
+        className="line-clamp-2 min-w-0 leading-5 wrap-anywhere"
       >
         {item.message}
       </span>
@@ -67,7 +92,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         <button
           key={action.label}
           type="button"
-          className="shrink-0 rounded px-1 py-1 font-medium hover:bg-white/10"
+          className="shrink-0 rounded-lg bg-[var(--player-settings-selected)] px-2.5 py-1 text-[13px] font-medium text-[var(--player-fg)] hover:bg-white/20"
           onClick={() => {
             dismiss()
             action.run()
@@ -76,16 +101,6 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
           {action.label}
         </button>
       ))}
-      {item.kind !== 'success' && (
-        <button
-          type="button"
-          aria-label={t('matchToast.close')}
-          className="-mr-2 grid size-6 shrink-0 place-items-center rounded text-white/60 hover:bg-white/10 hover:text-white"
-          onClick={dismiss}
-        >
-          <i aria-hidden className="icon-[mingcute--close-line] text-base" />
-        </button>
-      )}
     </m.div>
   )
 }

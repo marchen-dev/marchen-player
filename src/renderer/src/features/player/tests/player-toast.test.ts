@@ -18,14 +18,27 @@ describe('播放器单提示队列', () => {
   })
   const push = (key: string, kind: PlayerNotice['kind'] = 'action') =>
     queue.push({ key, kind, message: key })
+  it.each([
+    ['success', 2000],
+    ['info', 3000],
+    ['error', 5000],
+    ['action', 6000],
+    ['guide', 12000],
+  ] as const)('%s 默认展示 %i 毫秒', (kind, duration) => {
+    push('test', kind)
+    vi.advanceTimersByTime(duration - 1)
+    expect(active?.key).toBe('test')
+    vi.advanceTimersByTime(1)
+    expect(active).toBeNull()
+  })
   it('新失败打断撤销，恢复后只显示剩余时间', () => {
     push('undo')
     vi.advanceTimersByTime(2000)
     push('save', 'error')
     expect(active?.key).toBe('save')
-    vi.advanceTimersByTime(4000)
+    vi.advanceTimersByTime(5000)
     expect(active?.key).toBe('undo')
-    vi.advanceTimersByTime(2999)
+    vi.advanceTimersByTime(3999)
     expect(active?.key).toBe('undo')
     vi.advanceTimersByTime(1)
     expect(active).toBeNull()
@@ -37,7 +50,7 @@ describe('播放器单提示队列', () => {
     vi.advanceTimersByTime(1000)
     expect(active?.key).toBe('copy')
     push('error', 'error')
-    vi.advanceTimersByTime(4000)
+    vi.advanceTimersByTime(5000)
     expect(active).toBeNull()
   })
   it('键盘和鼠标各自锁定，解除全部交互后才允许抢占', () => {
@@ -72,7 +85,7 @@ describe('播放器单提示队列', () => {
     push('copy', 'success')
     push('match')
     queue.remove('match')
-    vi.advanceTimersByTime(4000)
+    vi.advanceTimersByTime(5000)
     expect(active).toBeNull()
   })
   it('换片清空等待、交互锁和定时器，不受上一片关闭事件影响', () => {
@@ -84,7 +97,7 @@ describe('播放器单提示队列', () => {
     push('new', 'success')
     queue.dismiss(id)
     expect(active?.key).toBe('new')
-    vi.advanceTimersByTime(1500)
+    vi.advanceTimersByTime(2000)
     expect(active).toBeNull()
     expect(vi.getTimerCount()).toBe(0)
   })

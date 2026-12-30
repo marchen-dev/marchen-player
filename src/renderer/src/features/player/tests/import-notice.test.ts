@@ -24,7 +24,7 @@ describe('播放中导入结果', () => {
   })
   it('部分失败或跳过的条目只显示一条四秒摘要，单个失败保留具体原因', () => {
     const partial = { ...file, skipped: 2 }
-    expect(importNotice([failed])?.message).toBe(failed.message)
+    expect(importNotice([failed])).toMatchObject({ message: failed.message, duration: 5000 })
     expect(importNotice([partial, file])).toMatchObject({
       duration: 4000,
       message: '已导入 2,468 条弹幕，跳过 2 条',

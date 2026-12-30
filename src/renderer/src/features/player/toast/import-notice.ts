@@ -50,6 +50,6 @@ export function importNotice(results: readonly ImportOutcome[]): PlayerNotice | 
     key: 'track-import',
     kind: issue ? 'error' : 'success',
     message,
-    duration: issue ? 4000 : 2000,
+    duration: issue ? (files + subtitles > 0 ? 4000 : 5000) : 2000,
   }
 }

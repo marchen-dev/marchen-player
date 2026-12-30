@@ -1,0 +1,36 @@
+import type { VolumeFeedback } from './usePlayerHud'
+import { useTranslation } from 'react-i18next'
+
+export function PlayerHud({
+  value,
+}: {
+  value: VolumeFeedback | { kind: 'rate'; rate: number } | null
+}) {
+  const { t } = useTranslation('player')
+  if (!value) return null
+  const [icon, label] = (() => {
+    switch (value.kind) {
+      case 'volume':
+        return [
+          value.percent ? 'icon-[mingcute--volume-line]' : 'icon-[mingcute--volume-mute-line]',
+          `${value.percent}%`,
+        ]
+      case 'muted':
+        return ['icon-[mingcute--volume-mute-line]', t('controls.hudMuted')]
+      case 'rate':
+        return ['icon-[mingcute--fast-forward-fill]', t('controls.holdSpeed', { rate: value.rate })]
+    }
+  })()
+  return (
+    <div
+      role="status"
+      data-player-hud={value.kind}
+      className="pointer-events-none absolute inset-x-0 top-12 flex justify-center"
+    >
+      <span className="bg-player-popover player-glass flex h-9 items-center gap-2 rounded-full border border-white/10 px-4 text-sm font-medium text-white tabular-nums shadow-sm">
+        <i aria-hidden className={`${icon} size-[18px]`} />
+        {label}
+      </span>
+    </div>
+  )
+}
