@@ -43,6 +43,10 @@ class FakeElement extends FakeNode {
   onmouseleave: Listener | null = null
   onmousedown: Listener | null = null
 
+  get firstElementChild() {
+    return this.children[0]
+  }
+
   get isConnected(): boolean {
     return this.parent !== null
   }
@@ -81,7 +85,7 @@ const setup = () => {
   const node = new FakeElement()
   node.rect = { left: 200, right: 400, top: 100, bottom: 136, width: 200, height: 36 }
   container.append(node)
-  const handlers = { onCopy: vi.fn(), onBlock: vi.fn(), onLeave: vi.fn() }
+  const handlers = { onCopy: vi.fn(async () => true), onBlock: vi.fn(), onLeave: vi.fn() }
   const toolbar = new DanmakuHoverToolbar(container as unknown as HTMLElement, handlers)
   const element = container.children.at(-1) as FakeElement
   // 外层命中区域内依次是箭头和底色块；底色块里是原文行与承载按钮的一行
@@ -113,6 +117,7 @@ const attach = (
 describe('弹幕悬停工具条', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
     vi.stubGlobal('Node', FakeNode)
     vi.stubGlobal('document', { createElement: () => new FakeElement() })
   })
@@ -281,6 +286,52 @@ describe('弹幕悬停工具条', () => {
     const mouseDown = event()
     copyButton.onmousedown?.(mouseDown)
     expect(mouseDown.preventDefault).toHaveBeenCalled()
+  })
+
+  it('复制成功原地显示对勾，连续复制重新计时，失败立即复原', async () => {
+    const { toolbar, node, handlers, copyButton } = setup()
+    attach(toolbar, 'a', node)
+    vi.advanceTimersByTime(150)
+    const icon = copyButton.firstElementChild as FakeElement
+    const copy = async () => {
+      copyButton.onclick?.(event())
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    await copy()
+    expect(icon.className).toContain('check-line')
+    expect(copyButton.title).toBe('已复制弹幕')
+    vi.advanceTimersByTime(1000)
+    await copy()
+    vi.advanceTimersByTime(1499)
+    expect(icon.className).toContain('check-line')
+    vi.advanceTimersByTime(1)
+    expect(icon.className).toContain('copy-2-line')
+    expect(copyButton.title).toBe('复制')
+    await copy()
+    handlers.onCopy.mockResolvedValueOnce(false)
+    await copy()
+    expect(copyButton.title).toBe('复制')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('切换目标或重新悬停时清除对勾，忽略迟到的复制结果', async () => {
+    const { toolbar, node, handlers, copyButton } = setup()
+    attach(toolbar, 'a', node)
+    vi.advanceTimersByTime(150)
+    copyButton.onclick?.(event())
+    await vi.advanceTimersByTimeAsync(0)
+    attach(toolbar, 'b', node)
+    vi.advanceTimersByTime(150)
+    expect(copyButton.title).toBe('复制')
+    const pending = Promise.withResolvers<boolean>()
+    handlers.onCopy.mockReturnValueOnce(pending.promise)
+    copyButton.onclick?.(event())
+    toolbar.hide()
+    attach(toolbar, 'b', node)
+    pending.resolve(true)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(copyButton.title).toBe('复制')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('隐藏后按钮不再触发操作，销毁时移除元素', () => {

@@ -30,7 +30,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@marchen-dev/player-ui', replacement: resolve(REPO_ROOT, 'packages/player-ui/src') },
-      { find: '@renderer/components/ui/toast/use-toast', replacement: shim('toast.ts') },
+      { find: '@renderer/atoms/player-toast', replacement: shim('toast.ts') },
       { find: '@renderer/services/telemetry/features', replacement: shim('telemetry.ts') },
       {
         find: '@renderer/services/telemetry/operational-errors',

@@ -63,19 +63,18 @@ export function createRenderer(
       toolbar.dispose()
     },
   }
-  function copyText(text: string): void {
-    void (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('剪贴板不可用'))).then(
-      () => {
-        captureFeatureUsed('danmaku_copy', 'success')
-        if (!disposed)
-          playerToast.push({ key: 'copy', kind: 'success', message: t('danmaku:hover.copied') })
-      },
-      () => {
-        if (!disposed) {
-          captureFeatureUsed('danmaku_copy', 'failed')
-          playerToast.push({ key: 'copy', kind: 'error', message: t('danmaku:hover.copyFailed') })
-        }
-      },
-    )
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (!navigator.clipboard) throw new Error('剪贴板不可用')
+      await navigator.clipboard.writeText(text)
+    } catch {
+      if (!disposed) {
+        captureFeatureUsed('danmaku_copy', 'failed')
+        playerToast.push({ key: 'copy', kind: 'error', message: t('danmaku:hover.copyFailed') })
+      }
+      return false
+    }
+    captureFeatureUsed('danmaku_copy', 'success')
+    return true
   }
 }

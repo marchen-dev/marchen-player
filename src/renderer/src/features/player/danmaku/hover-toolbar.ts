@@ -12,6 +12,8 @@ import { computeHoverToolbarPosition } from './hover-toolbar-position'
 
 /** 驻留这么久才显示，避免弹幕密集时鼠标划过画面一路闪出工具条 */
 const SHOW_DELAY = 150
+const COPY_ICON = 'icon-[mingcute--copy-2-line] size-5'
+const COPIED_ICON = 'icon-[mingcute--check-line] size-5'
 /** 与文字的纵向重叠，见定位函数说明 */
 const OVERLAP = 2
 /** 箭头的高度与半宽 */
@@ -28,7 +30,7 @@ const PILL_RADIUS = '9999px'
 const PANEL_RADIUS = '16px'
 
 export interface DanmakuHoverToolbarHandlers {
-  onCopy: (id: string) => void
+  onCopy: (id: string) => Promise<boolean>
   onBlock: (id: string) => void
   /** 鼠标离开工具条且没有回到原弹幕：由渲染器结束这条弹幕的悬停并恢复运动 */
   onLeave: (id: string) => void
@@ -41,6 +43,8 @@ export class DanmakuHoverToolbar {
   private readonly original: HTMLDivElement
   private readonly copyButton: HTMLButtonElement
   private readonly blockButton: HTMLButtonElement
+  private copyRequest = 0
+  private copyTimer: ReturnType<typeof setTimeout> | null = null
   private cursorX = 0
   private targetId: string | null = null
   private targetNode: HTMLElement | null = null
@@ -81,8 +85,24 @@ export class DanmakuHoverToolbar {
 
     const actions = document.createElement('div')
     actions.className = 'flex items-center gap-1'
-    const copyButton = createButton('icon-[mingcute--copy-2-line] size-5', () => {
-      if (this.targetId !== null) handlers.onCopy(this.targetId)
+    const copyButton = createButton(COPY_ICON, () => {
+      if (this.targetId === null) return
+      const request = ++this.copyRequest
+      void handlers.onCopy(this.targetId).then((copied) => {
+        if (request !== this.copyRequest) return
+        this.resetCopy()
+        if (!copied) return
+        const icon = copyButton.firstElementChild!
+        icon.className = COPIED_ICON
+        setLabel(copyButton, t('danmaku:hover.copied'))
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          icon.animate(
+            [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: 150, easing: 'ease-out' },
+          )
+        }
+        this.copyTimer = setTimeout(() => this.resetCopy(), 1500)
+      })
     })
     const blockButton = createButton('icon-[mingcute--forbid-circle-line] size-5', () => {
       if (this.targetId !== null) handlers.onBlock(this.targetId)
@@ -108,6 +128,14 @@ export class DanmakuHoverToolbar {
     this.blockButton = blockButton
     this.applyLabels()
     container.append(element)
+  }
+
+  private resetCopy(): void {
+    if (this.copyTimer === null) return
+    clearTimeout(this.copyTimer)
+    this.copyTimer = null
+    this.copyButton.firstElementChild!.className = COPY_ICON
+    setLabel(this.copyButton, t('danmaku:hover.copy'))
   }
 
   private applyLabels(): void {
@@ -155,6 +183,9 @@ export class DanmakuHoverToolbar {
   }
 
   hide(): void {
+    // 工具条和弹幕节点都可能复用，忽略上一次悬停的剪贴板回调。
+    this.copyRequest++
+    this.resetCopy()
     if (this.timer !== null) clearTimeout(this.timer)
     this.timer = null
     this.targetId = null
