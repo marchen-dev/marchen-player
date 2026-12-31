@@ -110,6 +110,7 @@ function PlayerContent({ dropRef }: PlayerProps) {
   usePlaybackWindowRatio(video, rotation, autoResizeWindow)
   const surfaceGestures = useSurfaceClickGestures({
     // 会话未就绪时画面上是加载 / 匹配界面，单击不应触发播放
+    dragEnabled: sessionReady && playable && !fullscreen && !engine?.error && !engine?.reconnecting,
     clickEnabled: enableClickToTogglePlay && sessionReady && playable,
     onClick: () => void runtime?.commands.togglePlayback(),
     onDoubleClick: toggleFullscreen,

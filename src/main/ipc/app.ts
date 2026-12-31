@@ -46,6 +46,27 @@ const MAX_LOG_BATCH = 200
 const playbackSizes = new WeakMap<BrowserWindow, ReturnType<typeof createPlaybackSize>>()
 
 export const appGroup = {
+  movePlaybackWindow: t.procedure
+    .input<{ x: number; y: number }>()
+    .action(async ({ context, input }) => {
+      const win = getMainWindow()
+      if (
+        !win ||
+        win.webContents !== context.sender ||
+        !win.isFocused() ||
+        win.isMaximized() ||
+        win.isFullScreen() ||
+        win.isMinimized()
+      )
+        return
+      if (!Number.isSafeInteger(input?.x) || !Number.isSafeInteger(input?.y)) return
+      const { width, height } = win.getBounds()
+      const area = screen.getDisplayMatching({ x: input.x, y: input.y, width, height }).workArea
+      // 跨屏时允许窗口部分移出工作区，但保留可抓取的顶部区域。
+      const x = Math.max(area.x - width + 80, Math.min(input.x, area.x + area.width - 80))
+      const y = Math.max(area.y, Math.min(input.y, area.y + area.height - 48))
+      win.setPosition(x, y)
+    }),
   setPlaybackRatio: t.procedure.input<{ ratio: number }>().action(async ({ context, input }) => {
     const win = getMainWindow()
     if (!win || win.webContents !== context.sender) return
