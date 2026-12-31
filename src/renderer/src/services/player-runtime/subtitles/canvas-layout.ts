@@ -53,11 +53,20 @@ export function computeSubtitleLayout(input: SubtitleLayoutInput): SubtitleLayou
   }
 }
 
-/** 把布局应用到画布；只在尺寸确实变化时改写 width / height，避免无谓清屏 */
+// 分数缩放下移动窗口会让内容区抖动一两个 CSS 像素。重设画布会清屏，
+// libass 的下一帧异步到达。微调只更新 CSS，始终和实际画布比较，避免误差累积。
+const PIXEL_TOLERANCE = 4
+
 export function applySubtitleLayout(canvas: HTMLCanvasElement, layout: SubtitleLayout) {
-  if (canvas.width !== layout.pixelWidth) canvas.width = layout.pixelWidth
-  if (canvas.height !== layout.pixelHeight) canvas.height = layout.pixelHeight
   canvas.style.width = `${layout.cssWidth}px`
   canvas.style.height = `${layout.cssHeight}px`
   canvas.style.transform = `translate(-50%, -50%) rotate(${layout.rotation}deg)`
+  if (
+    Math.abs(canvas.width - layout.pixelWidth) <= PIXEL_TOLERANCE &&
+    Math.abs(canvas.height - layout.pixelHeight) <= PIXEL_TOLERANCE
+  )
+    return false
+  if (canvas.width !== layout.pixelWidth) canvas.width = layout.pixelWidth
+  if (canvas.height !== layout.pixelHeight) canvas.height = layout.pixelHeight
+  return true
 }

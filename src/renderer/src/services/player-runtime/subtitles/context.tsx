@@ -304,8 +304,11 @@ export const NativeSubtitleProvider = ({
         pixelRatio: window.devicePixelRatio || 1,
       })
       if (!layout) return
-      for (const canvas of canvases) applySubtitleLayout(canvas, layout)
-      adapter.resize()
+      let resized = false
+      for (const canvas of canvases) {
+        if (applySubtitleLayout(canvas, layout)) resized = true
+      }
+      if (resized) adapter.resize()
     }
     const observer = new ResizeObserver(resize)
     observer.observe(root)
