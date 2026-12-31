@@ -347,6 +347,7 @@ export default {
     switchFailed: "Couldn't switch the audio track",
   },
   playlist: {
+    loading: 'Loading playlist…',
     playing: 'Now playing',
   },
   subtitle: {

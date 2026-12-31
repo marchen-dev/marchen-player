@@ -6,6 +6,7 @@
  * static：弹幕悬停工具条在 TS 中以 var() 引用，不经类名扫描，必须始终输出变量。
  */
 @theme static {
+  --player-thumb-width: 18px;
   --color-player-surface: rgb(24 24 28 / 45%);
   --color-player-popover: rgb(24 24 28 / 56%);
   --color-player-tooltip: rgb(24 24 28 / 55%);
@@ -14,6 +15,17 @@
   --color-player-dialog: rgb(24 24 28 / 60%);
   --color-player-button: rgb(24 24 28 / 32%);
   --color-player-hud: rgb(24 24 28 / 36%);
+}
+
+/* 设置滑块和自绘播放进度、音量条共用尺寸，刻度位置也按此宽度计算。 */
+@utility player-slider-thumb {
+  width: var(--player-thumb-width);
+  height: 14px;
+  border-radius: 999px;
+  background: white;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 22%),
+    0 2px 6px rgb(0 0 0 / 10%);
 }
 
 @utility player-glass {
@@ -52,7 +64,7 @@
 
 [data-player-floating-controller] {
   --player-blur: 3px;
-  --player-fg-muted: rgb(245 248 250 / 85%);
+  --player-fg-muted: rgb(250 252 255 / 95%);
 
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 12%),
@@ -89,7 +101,7 @@
 
 [data-player-settings-panel] {
   --player-blur: 20px;
-  background-image: linear-gradient(to bottom, rgb(255 255 255 / 26%), transparent 70%);
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 12%), transparent 70%);
   background-size: 1px 100%;
   background-position: left;
 }
@@ -102,7 +114,7 @@
   --player-border: rgb(255 255 255 / 12%);
   --player-shadow: 0 12px 40px rgb(0 0 0 / 22%), 0 1px 4px rgb(0 0 0 / 16%);
   --player-focus: rgb(255 255 255 / 45%);
-  --player-track: rgb(255 255 255 / 16%);
+  --player-track: rgb(255 255 255 / 22%);
   --player-progress: rgb(238 246 250 / 92%);
   /* 播放器设置不跟随应用 light/dark 主题。 */
   --player-settings-raised: rgb(255 255 255 / 5%);
@@ -121,4 +133,12 @@
   .player-glass {
     background: var(--player-surface-solid, rgb(25 31 37 / 96%)) !important;
   }
+}
+
+.player-segments[data-sliding] > button {
+  color: rgb(255 255 255 / 70%);
+  background-color: transparent;
+}
+.player-segments[data-sliding] > button[data-preview] {
+  color: white;
 }

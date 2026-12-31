@@ -153,3 +153,16 @@
     scrollbar-color: hsl(var(--foreground) / 0.2) transparent;
   }
 }
+
+.player-switch[data-sliding] {
+  transition: none;
+  background-color: color-mix(
+    in srgb,
+    var(--player-settings-accent) calc(var(--switch-progress) * 100%),
+    rgb(255 255 255 / 18%)
+  );
+}
+.player-switch[data-sliding] > .player-switch-thumb {
+  transition: none;
+  translate: var(--switch-offset) 0;
+}

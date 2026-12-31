@@ -93,7 +93,8 @@ export const PlayerWindowChrome = ({
           className={cn(
             'no-drag-region bg-player-button player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-xl border border-white/12 px-2 text-xs font-semibold text-white/95 shadow-sm transition-colors',
             'hover:text-white hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none',
-            'disabled:pointer-events-none disabled:opacity-40',
+            // seek 时立即禁用截图，只有持续缺帧 300ms 才置灰。恢复时不延迟。
+            'disabled:pointer-events-none disabled:opacity-40 disabled:transition-opacity disabled:delay-300 disabled:duration-0',
             belowWindowButtons ? 'top-9 right-2' : 'top-4 right-4',
           )}
           onMouseDown={(event) => event.preventDefault()}

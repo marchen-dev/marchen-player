@@ -1,4 +1,4 @@
-import { Switch } from '@renderer/components/ui/switch'
+import { SettingSwitch } from '@renderer/components/modules/shared/setting/SettingSwitch'
 
 /** 播放侧栏卡片里的开关行 */
 export const PanelSwitchRow = ({
@@ -12,11 +12,10 @@ export const PanelSwitchRow = ({
 }) => (
   <label className="flex min-h-12 items-center justify-between gap-4 text-sm">
     <span>{label}</span>
-    <Switch
-      checked={checked}
+    <SettingSwitch
+      playerMaterial
+      value={checked}
       aria-label={label}
-      className="bg-white/18 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0 data-[state=checked]:bg-[var(--player-settings-accent)] data-[state=unchecked]:bg-white/18"
-      thumbClassName="bg-white"
       onCheckedChange={onCheckedChange}
     />
   </label>

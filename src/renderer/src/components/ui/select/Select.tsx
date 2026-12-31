@@ -13,8 +13,10 @@ const SelectTrigger = ({
   ref,
   className,
   children,
+  indicator,
   ...props
 }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
+  indicator?: React.ReactElement
   ref?: React.RefObject<React.ElementRef<typeof SelectPrimitive.Trigger>>
 }) => (
   <SelectPrimitive.Trigger
@@ -30,7 +32,7 @@ const SelectTrigger = ({
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="size-4 opacity-50" />
+      {indicator ?? <ChevronDown className="size-4 opacity-50" />}
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 )

@@ -61,7 +61,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         transition: { duration: reduced ? 0 : 0.12, ease: 'easeIn' },
       }}
       data-player-toast={item.key}
-      className={`${toastSurface} ${cornerMotion} absolute right-4 bottom-4 z-(--z-toast) max-w-[min(400px,calc(100%-2rem))] pr-2`}
+      className={`${toastSurface} ${!item.title && !item.actions?.length ? 'rounded-[22px]' : 'rounded-2xl'} ${cornerMotion} absolute right-4 bottom-4 z-(--z-toast) max-w-[min(400px,calc(100%-2rem))] pr-2`}
       onPointerEnter={() => playerToast.hold(item.id, 'pointer', true)}
       onPointerLeave={() => playerToast.hold(item.id, 'pointer', false)}
       onFocusCapture={() => playerToast.hold(item.id, 'focus', true)}
@@ -79,14 +79,11 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
       {item.kind === 'success' && (
         <i
           aria-hidden
-          className="icon-[mingcute--check-circle-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
+          className="icon-[mingcute--check-circle-fill] size-[18px] shrink-0 text-white"
         />
       )}
       {item.kind === 'error' && (
-        <i
-          aria-hidden
-          className="icon-[mingcute--warning-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
-        />
+        <i aria-hidden className="icon-[mingcute--warning-fill] size-[18px] shrink-0 text-white" />
       )}
       <span role={item.kind === 'error' ? 'alert' : 'status'} className="min-w-0 leading-5">
         {item.title && (
@@ -102,7 +99,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         <button
           key={action.label}
           type="button"
-          className="shrink-0 rounded-lg bg-[var(--player-settings-selected)] px-2.5 py-1 text-[13px] font-medium text-[var(--player-fg)] hover:bg-white/20"
+          className="shrink-0 rounded-full bg-[var(--player-settings-selected)] px-2.5 py-1 text-[13px] font-medium text-[var(--player-fg)] hover:bg-white/20"
           onClick={() => {
             dismiss()
             action.run()
@@ -114,7 +111,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
       <button
         type="button"
         aria-label={t('action.close')}
-        className="shrink-0 rounded-md p-1 text-white/70 hover:text-white focus-visible:ring-2"
+        className="shrink-0 rounded-full p-1 text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-2"
         onClick={() => playerToast.closeByButton(item.id)}
       >
         <X aria-hidden className="size-4" />

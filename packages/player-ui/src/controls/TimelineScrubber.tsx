@@ -218,7 +218,7 @@ export const TimelineScrubber = ({
       aria-valuenow={Math.round(visibleTime)}
       aria-valuetext={`${formatTime(visibleTime)} / ${formatTime(duration)}`}
       className={cn(
-        'no-drag-region group relative flex h-4 min-w-0 flex-1 touch-none items-center outline-none',
+        'no-drag-region group relative flex h-7 min-w-0 flex-1 touch-none items-center outline-none',
         'focus-visible:[&_[data-timeline-track]]:ring-2 focus-visible:[&_[data-timeline-track]]:ring-[var(--player-focus)]',
         disabled && 'pointer-events-none opacity-40',
       )}
@@ -229,7 +229,7 @@ export const TimelineScrubber = ({
     >
       <div
         data-timeline-track
-        className="relative h-1 w-full overflow-hidden rounded-full bg-[var(--player-track)] shadow-sm transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5"
+        className="relative h-[5px] w-full overflow-hidden rounded-full bg-[var(--player-track)] shadow-sm transition-[height] duration-150 group-hover:h-1.5 group-focus-visible:h-1.5 motion-reduce:transition-none"
       >
         <span
           className="absolute inset-y-0 left-0 bg-[var(--player-progress)]"
@@ -238,7 +238,7 @@ export const TimelineScrubber = ({
       </div>
 
       <span
-        className="pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 scale-[0.8333] rounded-full bg-white shadow transition-transform group-hover:scale-100 group-focus-visible:scale-100"
+        className="player-slider-thumb pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
         style={{ left: `${progress * 100}%` }}
       />
 
@@ -288,14 +288,14 @@ const PreviewBubble = ({
 
   return (
     <m.output
-      className="player-glass bg-player-surface pointer-events-none absolute bottom-full mb-3.5 flex w-max flex-col items-center rounded-lg border border-white/15 p-1 text-xs text-white tabular-nums shadow-lg"
+      className="player-glass bg-player-surface pointer-events-none absolute bottom-full mb-3.5 flex w-max flex-col items-center rounded-xl border border-white/15 p-1 text-xs font-medium text-white tabular-nums shadow-lg"
       style={{ left: placement.center, x: '-50%' }}
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
       exit={{ opacity: 0, y: 4, transition: { duration: 0.1, ease: 'easeIn' } }}
     >
       <m.div
-        className="overflow-hidden rounded bg-white/10"
+        className="overflow-hidden rounded-lg bg-white/10"
         // 首次出现即为拖动态（如触屏直接按下）时不播放收缩动画
         initial={false}
         animate={

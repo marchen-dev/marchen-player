@@ -14,6 +14,7 @@ import { playerSettingsPanelAtom, showPlayerSettingsPanel } from '@renderer/atom
 import { noticeControllerRectAtom } from '@renderer/atoms/player-toast'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { TooltipProvider } from '@renderer/components/ui/Tooltip'
+import { cn } from '@renderer/lib/utils'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import {
   resolvePlayerControlAvailability,
@@ -323,6 +324,7 @@ export const PlayerControls = ({
                   portalContainer={portalContainer}
                   label={t('controls.previous')}
                   icon="icon-[mingcute--skip-previous-line]"
+                  className="[&>i]:text-lg"
                   disabled={!onPrevious}
                   compact
                   onClick={onPrevious}
@@ -330,7 +332,7 @@ export const PlayerControls = ({
               )}
               <PlayerIconButton
                 portalContainer={portalContainer}
-                className={sampleHost ? 'max-[440px]:hidden' : undefined}
+                className={cn('[&>i]:text-lg', sampleHost && 'max-[440px]:hidden')}
                 label={t('controls.back')}
                 icon="icon-[mingcute--rewind-backward-5-line]"
                 compact
@@ -345,7 +347,7 @@ export const PlayerControls = ({
               />
               <PlayerIconButton
                 portalContainer={portalContainer}
-                className={sampleHost ? 'max-[440px]:hidden' : undefined}
+                className={cn('[&>i]:text-lg', sampleHost && 'max-[440px]:hidden')}
                 label={t('controls.forward')}
                 icon="icon-[mingcute--rewind-forward-5-line]"
                 compact
@@ -356,6 +358,7 @@ export const PlayerControls = ({
                   portalContainer={portalContainer}
                   label={t('controls.next')}
                   icon="icon-[mingcute--skip-forward-line]"
+                  className="[&>i]:text-lg"
                   disabled={!onNext}
                   compact
                   onClick={onNext}
@@ -411,7 +414,7 @@ export const PlayerControls = ({
           }
           timeline={
             <>
-              <time className="w-12 shrink-0 text-right text-xs text-[var(--player-fg-muted)] tabular-nums">
+              <time className="w-12 shrink-0 text-right text-xs font-medium text-white/95 tabular-nums">
                 {formatTime(currentTime)}
               </time>
               <TimelineScrubber
@@ -426,7 +429,7 @@ export const PlayerControls = ({
                   onScrubbing?.(value)
                 }}
               />
-              <time className="w-12 shrink-0 text-xs text-[var(--player-fg-muted)] tabular-nums">
+              <time className="w-12 shrink-0 text-xs font-medium text-white/95 tabular-nums">
                 {formatTime(duration)}
               </time>
             </>
@@ -450,10 +453,17 @@ export const PlayerControls = ({
         />
         <ScreenshotCard containerRef={controlsRef} controllerRect={controllerRect} />
         <PlayerHud value={rightHoldActive ? { kind: 'rate', rate: RIGHT_HOLD_RATE } : feedback} />
-        {enableMiniProgress && playing && !visible && duration > 0 && (
-          <div data-player-mini-progress aria-hidden className="absolute inset-x-0 bottom-0 h-0.5">
+        {enableMiniProgress && playing && duration > 0 && (
+          <div
+            data-player-mini-progress
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 shadow-[0_-1px_2px_rgb(0_0_0/20%)] transition-opacity duration-200 ease-out after:flex-1 after:bg-white/8 motion-reduce:transition-none',
+              visible ? 'opacity-0' : 'opacity-100',
+            )}
+          >
             <span
-              className="bg-brand block h-full"
+              className="block h-full rounded-r-full bg-white/55"
               style={{ width: `${Math.min(100, Math.max(0, (currentTime / duration) * 100))}%` }}
             />
           </div>

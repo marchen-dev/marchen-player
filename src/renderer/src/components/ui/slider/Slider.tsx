@@ -2,7 +2,7 @@ import { cn } from '@renderer/lib/utils'
 import { Slider as SliderPrimitive } from 'radix-ui'
 import * as React from 'react'
 
-/** 滑块直径（px）。Radix 按实际尺寸把滑块限制在轨道内，刻度位置要用同一个值换算 */
+/** 普通滑块直径（px）。Radix 按实际尺寸把滑块限制在轨道内，刻度位置要用同一个值换算 */
 const THUMB_SIZE = 12
 
 type SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
@@ -39,6 +39,7 @@ const Slider = ({
     max={max}
     className={cn(
       'group/slider relative flex h-5 w-full touch-none items-center select-none',
+      playerMaterial && 'h-7',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
       className,
     )}
@@ -48,7 +49,9 @@ const Slider = ({
       className={cn(
         'relative h-1 w-full grow overflow-hidden rounded-full transition-[height] duration-120',
         'group-hover/slider:h-1.5 group-has-[:active]/slider:h-1.5',
-        playerMaterial ? 'bg-[var(--player-track)]' : 'bg-muted',
+        playerMaterial
+          ? 'h-[5px] bg-[var(--player-track)] group-focus-within/slider:h-1.5 motion-reduce:transition-none'
+          : 'bg-muted',
       )}
     >
       <SliderPrimitive.Range
@@ -56,6 +59,7 @@ const Slider = ({
       />
     </SliderPrimitive.Track>
     {marks?.map((mark) => {
+      const thumbWidth = playerMaterial ? 'var(--player-thumb-width)' : `${THUMB_SIZE}px`
       const ratio = max === min ? 0 : (mark - min) / (max - min)
       return (
         <span
@@ -66,21 +70,22 @@ const Slider = ({
             playerMaterial ? 'bg-white/45' : 'bg-muted-foreground/60',
           )}
           // 与 Radix 的滑块限位一致：两端各让出半个滑块
-          style={{ left: `calc(${ratio * 100}% + ${(THUMB_SIZE / 2) * (1 - 2 * ratio)}px)` }}
+          style={{
+            left: `calc(${ratio * 100}% + ${thumbWidth} * ${0.5 - ratio})`,
+          }}
         />
       )
     })}
     <SliderPrimitive.Thumb
       aria-label={label}
       aria-valuetext={valueText}
-      style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
+      style={playerMaterial ? undefined : { width: THUMB_SIZE, height: THUMB_SIZE }}
       className={cn(
-        'block rounded-full shadow-[0_1px_3px_rgb(0_0_0/35%)] transition-transform duration-120 outline-none',
-        'group-hover/slider:scale-[1.17] active:scale-[1.17]',
+        'block transition-transform duration-120 outline-none',
         'focus-visible:ring-2 focus-visible:ring-offset-0',
         playerMaterial
-          ? 'bg-white focus-visible:ring-[var(--player-settings-focus)]'
-          : 'bg-foreground focus-visible:ring-ring',
+          ? 'player-slider-thumb group-hover/slider:scale-110 focus-visible:scale-110 focus-visible:ring-[var(--player-settings-focus)] active:scale-110 motion-reduce:transition-none'
+          : 'bg-foreground focus-visible:ring-ring rounded-full shadow-[0_1px_3px_rgb(0_0_0/35%)] group-hover/slider:scale-[1.17] active:scale-[1.17]',
       )}
     />
   </SliderPrimitive.Root>

@@ -6,7 +6,7 @@ import { useLayoutEffect, useState } from 'react'
 export const cornerMotion =
   'transition-[bottom,right] duration-200 ease-out motion-reduce:transition-none'
 export const toastSurface =
-  'no-drag-region player-glass bg-player-toast flex min-h-11 items-center gap-2.5 rounded-xl border border-white/15 px-3.5 py-2 text-sm leading-5 text-[color:var(--player-fg,inherit)] shadow-lg'
+  'no-drag-region player-glass bg-player-toast flex min-h-11 items-center gap-2.5 border border-white/15 px-3.5 py-2 text-sm leading-5 text-[color:var(--player-fg,inherit)] shadow-lg'
 
 export function useNoticePlacement<T extends HTMLElement>(enabled = true) {
   const panel = useAtomValue(noticeSettingsPanelAtom)

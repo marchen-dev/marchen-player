@@ -47,14 +47,14 @@ export const PlayerIconButton = ({
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
           }}
         >
-          {children ?? <i className={cn(icon, compact ? 'text-lg' : 'text-xl')} aria-hidden />}
+          {children ?? <i className={cn(icon, 'text-xl')} aria-hidden />}
         </button>
       </TooltipTrigger>
       <TooltipContent
         container={portalContainer}
         side="top"
         sideOffset={8}
-        className="bg-player-tooltip player-glass border border-white/11 text-white shadow-lg"
+        className="bg-player-tooltip player-glass rounded-lg border border-white/12 font-medium text-white shadow-lg"
       >
         {label}
       </TooltipContent>

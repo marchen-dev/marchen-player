@@ -356,6 +356,7 @@ export default {
     switchFailed: '音轨切换失败',
   },
   playlist: {
+    loading: '正在加载播放列表…',
     playing: '正在播放',
   },
   subtitle: {

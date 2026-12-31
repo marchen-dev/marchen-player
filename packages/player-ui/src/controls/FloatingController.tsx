@@ -233,7 +233,7 @@ export const FloatingController = ({
           <div className="flex items-center justify-center gap-1.5">{transport}</div>
           <div className="flex min-w-0 items-center justify-end gap-1">{tools}</div>
         </div>
-        {/* 圆点在端点向外伸出 6px，预留 18px 间距后仍与时间保持 12px 留白。 */}
+        {/* 滑块悬停时向两端各伸出约 10px，预留与时间之间的间距。 */}
         <div className="flex min-h-7 items-center gap-4.5">{timeline}</div>
       </m.div>
     </ControllerPositionContext>

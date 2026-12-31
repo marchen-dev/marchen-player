@@ -61,7 +61,11 @@ export function Toaster() {
               : props.duration
           }
           className={cn(
-            isPlaying && [toastSurface, 'w-fit max-w-full justify-start space-x-0 pr-2'],
+            isPlaying && [
+              toastSurface,
+              !action && !(title && description) ? 'rounded-[22px]' : 'rounded-2xl',
+              'w-fit max-w-full justify-start space-x-0 pr-2',
+            ],
             props.className,
           )}
         >
@@ -69,7 +73,7 @@ export function Toaster() {
           {isPlaying && props.variant === 'destructive' && (
             <i
               aria-hidden
-              className="icon-[mingcute--warning-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
+              className="icon-[mingcute--warning-fill] size-[18px] shrink-0 text-white"
             />
           )}
           <div className={cn('grid gap-1', isPlaying && 'min-w-0 wrap-anywhere')}>

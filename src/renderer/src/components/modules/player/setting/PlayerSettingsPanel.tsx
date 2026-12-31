@@ -5,6 +5,7 @@ import type { PictureInPictureControl } from '../usePictureInPicture'
 import {
   panelChoiceClassName,
   SegmentedControl,
+  useSelectionPill,
   withControllerPosition,
 } from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
@@ -27,9 +28,8 @@ import {
 } from '@renderer/services/player-runtime'
 import { createPlaybackInfoRows } from '@renderer/services/player-runtime/playback-info'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
-import { m, useReducedMotion } from 'framer-motion'
 import { useAtom, useSetAtom } from 'jotai'
-import { lazy, useEffect, useId, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AudioTrackSetting } from './items/AudioTrackSetting'
 
@@ -94,11 +94,14 @@ export const PlayerSettingsPanel = ({
     (section) => t(`settingsPanel.tabs.${section}`).length <= TAB_ICON_MAX_LABEL_LENGTH,
   )
   const setNoticePanel = useSetAtom(noticeSettingsPanelAtom)
-  const indicatorId = useId()
-  const reducedMotion = useReducedMotion()
   const [panel, setPanel] = useAtom(playerSettingsPanelAtom)
   const portalContainer = usePlayerPortalContainer()
   const sections = getAvailablePlayerSettingsSections(capabilities)
+  const selectSection = (section: PlayerSettingsSection) =>
+    setPanel((state) => (state.section === section ? state : { ...state, section }))
+  const { handlers, pill } = useSelectionPill(sections.indexOf(panel.section), (index) =>
+    selectSection(sections[index]),
+  )
   const [livePlaybackInfo, setLivePlaybackInfo] = useState(playbackInfo)
 
   useEffect(() => {
@@ -124,7 +127,7 @@ export const PlayerSettingsPanel = ({
           container={portalContainer}
           classNames={{ sheetOverlay: 'no-drag-region bg-black/15' }}
           className={cn(
-            'no-drag-region w-[var(--player-settings-width)] max-w-none gap-0 overflow-hidden border-white/11 p-0',
+            'no-drag-region w-[var(--player-settings-width)] max-w-none gap-0 overflow-hidden border-l-0 p-0',
             'bg-player-surface text-[var(--player-settings-fg)] shadow-[-12px_0_36px_rgb(0_0_0/18%)]',
             'player-glass sm:max-w-none',
           )}
@@ -136,21 +139,28 @@ export const PlayerSettingsPanel = ({
           <Tabs
             value={panel.section}
             className="flex h-full min-h-0 min-w-0 flex-col"
-            onValueChange={(section) =>
-              setPanel((state) => ({ ...state, section: section as PlayerSettingsSection }))
-            }
+            onValueChange={(section) => selectSection(section as PlayerSettingsSection)}
           >
             <TabsList
+              {...handlers}
               aria-label={t('settingsPanel.tabsLabel')}
               // 右侧只给关闭按钮（right-4、约 18px）留够位置，最窄 380px 时中文四个带图标的标签也放得下
-              className="no-drag-region h-16 shrink-0 justify-start gap-1 rounded-none border-b border-white/11 bg-transparent px-5 pr-11"
+              className="no-drag-region player-segments relative isolate h-16 shrink-0 touch-pan-y justify-start gap-1 rounded-none border-b border-white/11 bg-transparent px-5 pr-11 select-none"
             >
+              {pill}
               {sections.map((section) => {
                 const label = t(`settingsPanel.tabs.${section}`)
                 return (
                   <TabsTrigger
                     key={section}
                     value={section}
+                    // Radix 默认在 mousedown 切换。延迟到 click，拖动时由松手事件提交。
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={(event) => {
+                      if (event.ctrlKey) return
+                      event.currentTarget.focus({ preventScroll: true })
+                      selectSection(section)
+                    }}
                     // 只显示文字的时候名称可能被截断，悬停能看到完整名称
                     title={showTabIcons ? undefined : label}
                     className={cn(
@@ -159,19 +169,11 @@ export const PlayerSettingsPanel = ({
                       'no-drag-region relative isolate h-10 flex-auto gap-1.5 rounded-full px-2 text-[var(--player-settings-muted)] shadow-none',
                       // 只显示文字时实在放不下才允许收缩截断（悬停看全名）；带图标时名称很短，不收缩
                       !showTabIcons && 'min-w-0',
-                      'hover:bg-white/6 hover:text-[var(--player-settings-fg)]',
-                      'focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=active]:focus-visible:bg-white/22',
+                      'hover:text-[var(--player-settings-fg)] data-[state=inactive]:hover:bg-white/6',
+                      'focus-visible:ring-1 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0',
                       'data-[state=active]:bg-transparent data-[state=active]:text-[var(--player-settings-fg)] data-[state=active]:shadow-none',
                     )}
                   >
-                    {panel.section === section && (
-                      <m.span
-                        aria-hidden
-                        layoutId={reducedMotion ? undefined : indicatorId}
-                        transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-white/16 shadow-[inset_0_1px_0_rgb(255_255_255/24%),0_2px_6px_rgb(0_0_0/8%)]"
-                      />
-                    )}
                     {showTabIcons && (
                       <i className={cn(sectionIcons[section], 'text-lg')} aria-hidden />
                     )}
@@ -187,7 +189,7 @@ export const PlayerSettingsPanel = ({
               }}
             >
               <div className="max-w-full min-w-0 overflow-hidden px-6 py-5">
-                <TabsContent value="playback" className="mt-0 focus-visible:ring-0">
+                <TabsContent value="playback" className="@container mt-0 focus-visible:ring-0">
                   <PlaybackSettings
                     capabilities={capabilities}
                     playbackInfo={readPlaybackInfo ? livePlaybackInfo : playbackInfo}
@@ -211,11 +213,20 @@ export const PlayerSettingsPanel = ({
                     value="playlist"
                     className="mt-0 max-w-full min-w-0 overflow-hidden focus-visible:ring-0"
                   >
-                    <PlayList
-                      entries={playlist ?? []}
-                      onSelect={onSelectPlaylist}
-                      onRefresh={onRefreshPlaylist}
-                    />
+                    {/* 首次加载列表时只挂起内容，保持标签栏能响应下一次选择。 */}
+                    <Suspense
+                      fallback={
+                        <p role="status" className="text-sm text-[var(--player-settings-muted)]">
+                          {t('playlist.loading')}
+                        </p>
+                      }
+                    >
+                      <PlayList
+                        entries={playlist ?? []}
+                        onSelect={onSelectPlaylist}
+                        onRefresh={onRefreshPlaylist}
+                      />
+                    </Suspense>
                   </TabsContent>
                 )}
               </div>
@@ -275,7 +286,7 @@ const PlaybackSettings = ({
       <PanelSection title={t('settingsPanel.speed')}>
         <SegmentedControl
           label={t('settingsPanel.speed')}
-          className="grid-cols-3"
+          className="grid-cols-3 @min-[320px]:grid-cols-6"
           value={rate}
           options={PLAYBACK_RATES.map((value) => ({
             value,

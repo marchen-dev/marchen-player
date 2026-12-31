@@ -112,7 +112,12 @@ export const PlayerEngineSetting = ({
           container={container}
           playerMaterial={playerMaterial}
           selectedLabel={state.panelLabel}
-          triggerClassName="w-[150px] min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
+          ariaLabel={state.label}
+          triggerClassName={
+            playerMaterial
+              ? undefined
+              : 'w-[150px] min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0'
+          }
         />
       </div>
       {state.showPanelStatus && (

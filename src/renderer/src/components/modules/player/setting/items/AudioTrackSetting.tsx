@@ -50,7 +50,6 @@ export const AudioTrackSetting = () => {
         <SettingSelect
           playerMaterial
           ariaLabel={t('audio.title')}
-          triggerClassName="w-[150px] min-w-0 shrink [&>span]:truncate [&>svg]:shrink-0"
           align="end"
           contentClassName="min-w-[var(--radix-select-trigger-width)] max-w-[min(280px,90vw)] [overflow-wrap:anywhere] [text-align:left]"
           container={portal}

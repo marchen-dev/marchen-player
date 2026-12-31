@@ -2,7 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { useRef } from 'react'
 import { cn } from '../lib/cn'
 
-import { panelChoiceClassName } from './panel-choice'
+import { useSelectionPill } from './SelectionPill'
 
 export interface SegmentedOption<T extends string | number> {
   value: T
@@ -23,7 +23,7 @@ interface SegmentedControlProps<T extends string | number> {
  * 播放侧栏的单选分段按钮。
  *
  * 语义是 radiogroup：Tab 只停在选中项，方向键在选项间移动并直接选中（roving tabindex）。
- * 外观沿用侧栏原有的选项按钮。
+ * 每组只渲染一个选中背景。
  */
 export const SegmentedControl = <T extends string | number>({
   label,
@@ -34,6 +34,9 @@ export const SegmentedControl = <T extends string | number>({
 }: SegmentedControlProps<T>) => {
   const itemsRef = useRef<Array<HTMLButtonElement | null>>([])
   const selectedIndex = options.findIndex((option) => option.value === value)
+  const { handlers, pill } = useSelectionPill(selectedIndex, (index) =>
+    onValueChange(options[index].value),
+  )
   // 当前值不在选项里时，让第一项可以被 Tab 聚焦
   const focusableIndex = selectedIndex === -1 ? 0 : selectedIndex
 
@@ -53,7 +56,16 @@ export const SegmentedControl = <T extends string | number>({
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className={cn('grid gap-2', className)}>
+    <div
+      {...handlers}
+      role="radiogroup"
+      aria-label={label}
+      className={cn(
+        'player-segments relative isolate grid touch-pan-y gap-y-1 rounded-[22px] bg-black/12 p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/10%)] select-none',
+        className,
+      )}
+    >
+      {pill}
       {options.map((option, index) => {
         const checked = index === selectedIndex
         return (
@@ -66,7 +78,13 @@ export const SegmentedControl = <T extends string | number>({
             role="radio"
             aria-checked={checked}
             tabIndex={index === focusableIndex ? 0 : -1}
-            className={panelChoiceClassName(checked)}
+            className={cn(
+              'relative isolate flex min-h-9 min-w-0 items-center justify-center rounded-full px-1 text-[13px] whitespace-nowrap tabular-nums transition-colors',
+              'focus-visible:ring-2 focus-visible:ring-[var(--player-settings-focus)] focus-visible:outline-none',
+              checked
+                ? 'font-semibold text-white'
+                : 'text-white/80 hover:bg-white/8 hover:text-white',
+            )}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => move(event, index)}
           >

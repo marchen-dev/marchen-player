@@ -48,13 +48,13 @@ export const Subtitle = () => {
         <Select value={pendingId ?? selectedId} onValueChange={(value) => void selectTrack(value)}>
           <SelectTrigger
             aria-label={t('subtitle.track')}
-            className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
+            className="w-full rounded-xl border-transparent bg-white/5 text-white transition-colors hover:bg-white/10 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
           >
             <SelectValue placeholder={t('subtitle.trackPlaceholder')} />
           </SelectTrigger>
           <SelectContent
             container={portalContainer}
-            className="bg-player-popover player-glass border-white/11 text-white"
+            className="bg-player-popover player-glass rounded-xl border-white/12 text-white"
           >
             <SelectGroup>
               <SelectItem value="off" className="focus:bg-white/14 focus:text-white">
@@ -78,7 +78,7 @@ export const Subtitle = () => {
         <Button
           type="button"
           variant="outline"
-          className="w-full border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white"
+          className="w-full rounded-full border-white/12 bg-white/10 text-white hover:bg-white/16 hover:text-white"
           onClick={() => void importTrack()}
         >
           {t('subtitle.import')}
