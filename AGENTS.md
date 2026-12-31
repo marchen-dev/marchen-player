@@ -21,7 +21,7 @@ pnpm dev                 # Electron 开发（HMR）
 pnpm dev:web             # Web 开发（端口 1106）
 pnpm build               # 构建 Electron（含 typecheck）
 pnpm build:web           # 构建 Web
-pnpm build:web:release   # Web 正式构建（EdgeOne）
+pnpm build:web:release   # Web 正式构建（ESA Pages）
 pnpm typecheck           # 类型检查（node + web）
 pnpm test:main           # 主进程与桌面发布相关测试
 pnpm test:player-runtime # 播放运行时及相关服务测试
@@ -188,7 +188,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 Web 与 Electron 均直连环境变量配置的两条 API 线路（Cloudflare / EdgeOne）；本地 Web dev 同样直连，不保留 Vite API 代理。通用设置提供自动 / Cloudflare / EdgeOne 模式：自动模式下首选线路慢于对冲延迟（弹幕 2.5 秒，其他 1.5 秒）时并行请求另一条，先返回者胜，胜出线路写入 localStorage 学习记录（7 天）；没有记录时大陆时区先走 EdgeOne。调度在 `request/api-route-client.ts`，口径见 `docs/observability-runbook.md`。手动模式固定线路。
 Web 所在的正式、预览及开发 Origin 需由 API 服务允许 CORS，JSON POST 预检和弹幕重定向后的响应也须通过跨域检查。
 
-**代理与签名**：两条线路都是 dandan-proxy（独立仓库）：Cloudflare Worker 负责接口白名单、Origin、签名校验、弹幕缓存并回源弹弹play，EdgeOne 只做转发：经日本中转服务器（`RELAY_URL=https://dandan-jp.suemor.com`，OpenResty 透传）进入 CF 东京节点的同一个 Worker。代理只放行 match、search/episodes、comment、bangumi/shin、bangumi/<id> 五个接口，新增接口须先在代理白名单中放行。
+**代理与签名**：两条线路都是 dandan-proxy（独立仓库）：Cloudflare Worker 负责接口白名单、Origin、签名校验、弹幕缓存并回源弹弹play，国内线路使用 ESA 转发（配置标识沿用 edgeone）：经日本中转服务器（`RELAY_URL=https://dandan-jp.suemor.com`，OpenResty 透传）进入 CF 东京节点的同一个 Worker。代理只放行 match、search/episodes、comment、bangumi/shin、bangumi/<id> 五个接口，新增接口须先在代理白名单中放行。
 - 每次线路尝试都由 `request/signed-fetch.ts` 签名：用 ufo `withBase` / `withQuery` 构造最终地址、自行序列化 JSON 请求体，按 `request/sign.ts` 的 v1 规范（HMAC-SHA256）把 `_kid`、`_ts`、`_nonce`、`_sig` 追加在查询串末尾，不加自定义请求头、不新增预检。签名规范以代理仓库为准，测试向量副本在 `services/player-runtime/tests/fixtures/dandan-proxy-sign-vectors.json`，两边须同步修改。
 - 密钥随客户端分发，签名只用于提高调用门槛、按 kid 轮换和区分来源（Web `w1`、桌面 `d1`），不是身份认证。代理按来源分别设置 `report` / `enforce`；`enforce` 下的 401 `signature_expired` 由客户端按 `serverTime` 纠偏并重签重试一次，签名相关 401 不切换线路。
 - 未配置签名变量时不签名并提示一次；Web 正式构建与桌面发行必填，构建期校验格式。
@@ -289,7 +289,7 @@ docs/                     # 发布、部署、可观测性文档
 | `VITE_TELEMETRY_DEBUG`                                | 开发态是否上报遥测，默认 false                                   |
 | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | CI 上传 source map 和管理 Sentry Release（严禁加 `VITE_` 前缀）  |
 | `SPARKLE_ED_PUBLIC_KEY` / `SPARKLE_ED_PRIVATE_KEY`    | Sparkle 更新验签公钥与签名私钥；私钥仅用于发行，不打入客户端     |
-| `MARCHEN_DEPLOY_ENV`                                  | EdgeOne 正式构建必填（preview / production）                     |
+| `MARCHEN_DEPLOY_ENV`                                  | Web 正式构建必填（preview / production）                     |
 
 ## 双内核构建与部署
 
@@ -305,4 +305,4 @@ Mac 使用 `@marchen-dev/sparkle-updater` 与 Sparkle 原生更新窗口，Windo
 
 ## Web 发布入口
 
-Web 托管于 EdgeOne，配置在 `edgeone.json`，正式构建用 `pnpm build:web:release`，具体环境与回滚见 `docs/web-edgeone-release.md`。不要恢复 GitHub Actions SSH Web 部署。`scripts/player-engine/experiments` 是历史实验，不是产品回归；`.tmp/test-results` 为本地输出，不提交。
+官网和播放器分别托管于 ESA Pages，`edgeone.json` 仅供 EdgeOne 备用部署，播放器正式构建用 `pnpm build:web:release`，具体环境与回滚见 `docs/web-release.md`。不要恢复 GitHub Actions SSH Web 部署。`scripts/player-engine/experiments` 是历史实验，不是产品回归；`.tmp/test-results` 为本地输出，不提交。

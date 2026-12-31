@@ -34,7 +34,7 @@ try {
     if (!statSync(resolve(root, 'out/web', path))) throw new Error(`缺少运行资源：${path}`)
   const assets = readdirSync(resolve(root, 'out/web/assets'))
   if (!assets.some(name => /^subtitles-octopus-worker-.*\.js$/.test(name))) throw new Error('缺少字幕 Worker')
-  console.log(`[web-release] 检查通过：${release}, ${dist}；构建不登记 production deploy，实际发布由 EdgeOne 完成。`)
+  console.log(`[web-release] 检查通过：${release}, ${dist}；构建不登记 production deploy，实际发布由托管平台完成。`)
 } catch (error) {
   console.error(`[web-release] ${error instanceof Error ? error.message : String(error)}`)
   process.exitCode = 1

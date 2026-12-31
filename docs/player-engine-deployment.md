@@ -67,4 +67,4 @@ Canvas 管线，新 engine=compat 表示 video 管线，分析历史数据时不
 迁移代码及证据见 `marchen/archive/2026-09-13-migrate-compat-video-presentation/`。
 旧 `add-canvas-hdr-output` 的主画面计划已被替代，其未完成项不代表已交付。
 
-Web 实际由 EdgeOne 托管，生产配置与门禁见 [Web 独立发布](./web-edgeone-release.md)。
+Web 由 ESA Pages 托管，播放器隔离头通过 ESA 到客户端的响应头规则下发，生产配置与门禁见 [Web 独立发布](./web-release.md)。

@@ -63,7 +63,7 @@ Web 使用 @sentry/react；Electron 使用对应 SDK。Source Map 构建期上�
 
 ## 发布
 
-Web 走 [EdgeOne 独立发布](./web-edgeone-release.md)，不再由 Electron tag 协调。release=Marchen@版本+提交，生产 dist=web/environment=production，预览 dist=web-preview/environment=preview。构建校验变量、上传 Source Map 并检查不携带 .map；生产 deploy 记录应晚于实际发布成功。
+Web 走 [ESA Pages 独立发布](./web-release.md)，不再由 Electron tag 协调。release=Marchen@版本+提交，生产 dist=web/environment=production，预览 dist=web-preview/environment=preview。构建校验变量、上传 Source Map 并检查不携带 .map；生产 deploy 记录应晚于实际发布成功。
 
 Electron tag workflow 继续完成桌面各平台的 Source Map、release 和安装包发布。Main/Preload/Renderer 的诊断独立于 Web 发布。
 
@@ -292,7 +292,7 @@ Web 端不持久化日志，只在内存保留最近 2000 条，刷新即清空�
 
 ### API 主备线路与请求口径
 
-- 两条线路：Cloudflare（`VITE_API_CLOUDFLARE_URL`，默认示例 `.cc`）直连 Worker；EdgeOne（`VITE_API_EDGEONE_URL`，默认示例 `.com`）在上海接入，经日本中转服务器（`RELAY_URL=https://dandan-jp.suemor.com`）在 CF 东京执行同一个 Worker。设置模式为 `auto/cloudflare/edgeone`，用户选择复用 `feature_used`（`feature=api_route, action=change, value=<mode>`）；读取或恢复设置不计为用户点击。
+- 两条线路：Cloudflare（`VITE_API_CLOUDFLARE_URL`，默认示例 `.cc`）直连 Worker；国内线路（`VITE_API_EDGEONE_URL`，默认示例 `.com`）经 ESA 接入，经日本中转服务器（`RELAY_URL=https://dandan-jp.suemor.com`）在 CF 东京执行同一个 Worker。设置模式为 `auto/cloudflare/edgeone`，用户选择复用 `feature_used`（`feature=api_route, action=change, value=<mode>`）；读取或恢复设置不计为用户点击。
 - **首选线路**：自动模式按"未过期的学习记录（`learned`）→ 系统时区属于中国大陆则 EdgeOne（`timezone`）→ Cloudflare（`default`）"确定；手动模式为 `manual`。大陆时区为 `Asia/Shanghai` 等含历史别名，港澳台不算。学习记录存于 localStorage（`marchen:api-route-preference`），有效期 7 天；只有同一轮里两条线路都参与过、且一条给出 HTTP 200（含业务失败）时才写入胜出线路，首选线路单独成功时续期（1 小时最多一次）。没有定时回切主线路的冷却。重置应用会清除学习记录。
 - **对冲**：自动模式下，可重放请求（GET 与匹配 POST）首发首选线路；超过对冲延迟（获取弹幕 2.5 秒，其他 1.5 秒）仍未拿到完整响应，就并行请求另一条线路，先给出结果者胜，另一条被取消。计时覆盖整条链路，含 Worker 回源弹弹play。首选线路在对冲前以网络错误、超时、408 或 5xx 失败时立即降级（`failover`）。每条线路每轮最多一次；其他写请求与手动模式只请求一条线路。
 - **单次超时**只按接口区分：获取弹幕 25 秒、匹配 15 秒、其他 10 秒，与首发、对冲、降级无关。
@@ -308,7 +308,7 @@ Web 端不持久化日志，只在内存保留最近 2000 条，刷新即清空�
 
 - 影视库图片元数据复用双线路事件，接口类别为 `tmdb`。图片 CDN 资源与元数据请求分开，不记录每张图片的加载事件。
 - 客户端签名失败不新增遥测事件。代理处于 `enforce` 时，签名问题表现为 `api_request_completed.attempts[].http_status=401`、`error_code=http_error`，不触发线路切换；`signature_expired` 已在单次尝试内纠偏重试一次，仍失败才会出现 401。
-- 签名统计以 dandan-proxy 的 Cloudflare Workers Logs 为准（EdgeOne 只转发，日志仅供抽查）。每个请求一条 `event=proxy_request`，按 `sign`（`valid/missing/invalid/expired/unknown_kid`）、`origin_class`（`web/dev/desktop/none/other`）、`kid`、`client_version`（UA 中的 `MarchenPlayer/x.y.z`）、`line`（`cloudflare/edgeone`）分组。实时查看用 dandan-proxy 目录下 `pnpm exec wrangler tail`。
+- 签名统计以 dandan-proxy 的 Cloudflare Workers Logs 为准（ESA 只转发，日志仅供抽查）。每个请求一条 `event=proxy_request`，按 `sign`（`valid/missing/invalid/expired/unknown_kid`）、`origin_class`（`web/dev/desktop/none/other`）、`kid`、`client_version`（UA 中的 `MarchenPlayer/x.y.z`）、`line`（`cloudflare/edgeone`）分组。实时查看用 dandan-proxy 目录下 `pnpm exec wrangler tail`。
 - 切换 `SIGN_POLICY_WEB=enforce` 前，Web 请求 `sign=valid` 应接近 100%，`expired` 的 `skew_s` 可解释为用户时钟偏差；`invalid` 集中出现时优先核对两端签名规范与测试向量是否一致。桌面端看 `client_version` 分布，旧版本（不签名）流量足够低后再切 `SIGN_POLICY_DESKTOP`。
 
 ### 本地文件导入与在线匹配口径

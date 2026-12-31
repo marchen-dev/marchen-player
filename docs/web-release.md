@@ -1,17 +1,22 @@
-# EdgeOne Web 独立发布
+# 官网与 Web 播放器发布
 
-当前 Web 使用 EdgeOne 项目 marchen-player（Git 关联 marchen-dev/marchen-player），不是 GitHub Actions 经 SSH 上传。仓库内的 edgeone.json 会覆盖下一次 EdgeOne 构建的安装命令、构建命令和输出目录；本次未改云端、未推送或触发部署。
+## ESA Pages 生产部署
 
-## 首次接入前
+两个项目都连接 `marchen-dev/marchen-player` 的 `main`，根目录为 `/`，使用 Node.js 24.x 和 pnpm 11.24.0。函数文件路径留空。推送前检查两个项目的自动部署开关及待发布提交范围。
 
-1. 在控制台确认生产环境的关联分支和自动部署开关。不要把含未验证代码的分支直接关联生产；先建立或使用预览环境。当前截图没有展示这些值，因此不在文档中猜测分支名。
-2. Node 配置为 24.5.0（腾讯云构建文档列出的 24.x 预装版本），pnpm 固定 11.24.0。实际构建日志必须确认版本成功；若该项目运行环境不提供此版本，先在控制台选择可用的 Node 24，再同步 edgeone.json。不要退回 Node 22 忽略 engines。
-3. 安装命令为 `npx --yes pnpm@11.24.0 install --frozen-lockfile`；输出 `out/web`；构建命令为 `npx --yes pnpm@11.24.0 run build:web:release`。不要将命令退回普通 build:web 绕过检查。
-4. 仅提交源码、锁文件、运行资源准备脚本与配置。不要上传整个工作目录。`.tmp`、out、dist、test-results 是本地输出；public/marchen 与 audio/soundtouch 由 media:prepare 生成，许可证及随包源码保留。
+| 项目 | 正式域名 | 构建命令 | 静态资源目录 |
+| --- | --- | --- | --- |
+| marchen-site | marchen.suemor.com | `node apps/site/scripts/build.mjs` | `./out/site` |
+| marchen-player | marchen-play.suemor.com | `npx --yes pnpm@11.24.0 run build:web:release` | `./out/web` |
 
-## 环境变量
+- 官网安装命令为 `npx --yes pnpm@11.24.0 install --frozen-lockfile --ignore-scripts --prod=false`。
+- 播放器安装命令为 `npx --yes pnpm@11.24.0 install --frozen-lockfile`。正式发布保留 `build:web:release` 的验证步骤。
+- 只部署对应静态目录。播放器的 `media:prepare` 会生成运行资源，保留许可证及随包源码。不要打包工作目录、临时日志或 Source Map。
+- 官网只配置 `MARCHEN_DEPLOY_ENV`、`VITE_POSTHOG_KEY`、`VITE_POSTHOG_HOST`。生产环境设为 `production`，预览使用 `preview`。官网预渲染中文和英文两份 HTML，部署后分别检查 `/` 和 `/en/`。
 
-在 EdgeOne 对应环境配置，修改后需要新部署生效，不把秘密写进 Git：
+## 播放器构建环境变量
+
+在对应项目配置构建变量，调整后重新构建。凭据仅存放在部署平台的加密配置中。
 
 | 变量 | 用途 |
 | --- | --- |
@@ -24,7 +29,7 @@
 | VITE_POSTHOG_KEY / VITE_POSTHOG_HOST | 产品事件采集；Web 的 HOST 填 PostHog 托管反向代理 `https://t.suemor.com`（CNAME 至 proxyhog，规避广告拦截），Electron 发行仍用 GitHub Secrets 中的官方地址 |
 | SENTRY_AUTH_TOKEN / SENTRY_ORG / SENTRY_PROJECT | 构建期 Source Map 上传；禁止添加 VITE_ 前缀 |
 
-release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、dist=web，预览 environment=preview、dist=web-preview。告警和仪表盘筛选 production，预览事件不能作为正式 DAU/失败率。Git 提交必须存在；本地未提交工作不会由 EdgeOne 构建。
+release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、dist=web，预览 environment=preview、dist=web-preview。告警和仪表盘筛选 production，预览事件不能作为正式 DAU/失败率。Git 提交必须存在；云端只构建已推送的提交。
 
 构建入口先校验环境和 Node，然后依次执行类型检查、lint、运行时测试、发布入口/API 配置测试、Web 构建与 Source Map/资源门禁。凭据缺失或上传失败应阻断构建。构建成功不代表线上部署已成功，因此构建阶段不登记 Sentry production deploy。
 
@@ -33,51 +38,58 @@ release 为 `Marchen@版本+完整提交SHA`；生产 environment=production、d
 - 共享 HTML 提供品牌元信息和分享卡片，正式地址固定为 `https://marchen-play.suemor.com/`。仅 `MARCHEN_DEPLOY_ENV=production` 的 Web 构建允许索引，preview 和未声明环境会注入 `noindex`；发布前核对 HTML，避免把预览产物直接复用到生产。不要用 robots.txt 阻止抓取这些页面，否则搜索引擎无法读取 noindex。
 - 分享封面为 `src/renderer/public/og-image.png`（1200×630），修改品牌后可用 `node scripts/web/generate-social-card.mjs` 重新生成；需要本机 Chrome，或通过 `CHROME_EXECUTABLE_PATH` 指定浏览器。字体和图标来自仓库及已安装依赖，构建不启动浏览器。部署后检查 `/og-image.png` 返回 PNG，分享平台缓存可能延迟更新。
 
-- Web / Electron / 本地开发均直连环境变量配置的 API：`VITE_API_CLOUDFLARE_URL` 为主、`VITE_API_EDGEONE_URL` 为备，不使用本地 Vite API 代理。修改本地 `.env` 后重启开发服务；线上修改 EdgeOne 构建变量后重新部署。Electron 地址在打包时注入，GitHub Actions 使用同名 Repository Secrets，不读取旧 `VITE_API_URL` Secret。请求按 dandan-proxy v1 规范签名（见 AGENTS.md「代理与签名」），Electron 同名 Secrets 使用 `d1`。两条线路须允许正式、预览和本地开发 Origin，以及 `marchen://app`；JSON POST 预检和最终响应均须通过浏览器跨域检查。设置 → 通用可选择自动、Cloudflare 或 EdgeOne；自动模式备用成功后会话内优先备用 5 分钟，再由下一正常请求尝试主线路，手动模式不自动降级。
-- edgeone.json 全路径配置 COOP same-origin / COEP credentialless，保持当前播放器隔离策略。仍需实测平台在 200/304 与缓存命中时均返回一致头。
-- 初期使用 no-cache 重验证策略；不把无 hash 的 libass WASM 或 Worklet 设为一年 immutable。可后续对确定内容寻址的文件细分缓存。
+- Web 和 Electron 直连两条 dandan-proxy 线路。`VITE_API_EDGEONE_URL` 保留历史变量名，网站托管迁移无需改名。API 签名见 AGENTS.md。新域名需检查两条 API 线路的跨域预检与实际响应，以及翻译资源和示例视频的 HEAD、Range 请求。
+- 在 ESA「规则 → 转换规则 → 修改响应头 → ESA 到客户端」为播放器主机添加两个静态头，`Cross-Origin-Opener-Policy: same-origin` 和 `Cross-Origin-Embedder-Policy: credentialless`。官网不套用该规则。验证独立播放器的 `crossOriginIsolated` 和 `SharedArrayBuffer`，并在播放 HEVC 时核对实际解码模式。
+
 - 应用是 HashRouter，无需把所有缺失路径重写为 index.html；不存在的 Worker/WASM 应真实返回 404。
 - 线上检查 `.wasm` MIME 为 application/wasm，JS/MJS 为 JavaScript；API 返回 JSON，不是 SPA HTML。部署响应头需要在实际托管环境复验。
 
-## 预览验收与生产发布
+## ESA 入口缓存
+
+下列规则需要在 ESA 控制台配置。仓库里的 `edgeone.json` 仅用于备用平台。
+
+1. 在「规则 → 转换规则 → 修改响应头 → ESA 到客户端」新增自定义规则，操作选「静态 → 添加」，名称 `Cache-Control`，值 `no-cache`。按以下表达式匹配正式入口。查询参数不影响路径，播放器的 `#/player` 片段不会发给服务器。
 
 ```text
-提交确定版本 → EdgeOne 预览构建通过 → 预览域名验收
-→ 通过项目的生产发布入口发布该版本 → 正式域名复验
+(http.host eq "marchen.suemor.com" and http.request.uri.path in {"/" "/index.html" "/en" "/en/" "/en/index.html"}) or (http.host eq "marchen-play.suemor.com" and http.request.uri.path in {"/" "/index.html"})
 ```
 
-预览和正式域名各执行：
+2. `no-cache` 允许浏览器保存 HTML，但复用前须重新验证。边缘节点可能仍有旧 HTML。建议在「规则 → 缓存规则」对同一表达式设置边缘缓存过期时间为「不缓存」，保留其他文件的节点缓存。若选择短时缓存，发布或回滚后刷新入口 URL，并核对带参数入口。
+3. 不要把 `no-cache` 扩大到全站，也不要给整个 `/assets/` 设置一年缓存。带内容哈希的 JS、CSS 可以长期缓存，固定路径的字幕 WASM、Worker、Worklet 需要随版本更新。
+4. 部署后用 GET 查看最终响应。确认 HTML 有且只有预期的缓存策略，播放器仍有隔离头，入口引用的脚本与本次构建一致。浏览器正常再次访问时确认哈希资源能复用。`X-Site-Cache-Status` 反映节点缓存，不能代替浏览器缓存验证。
+
+```sh
+for url in https://marchen.suemor.com/ https://marchen.suemor.com/en/ 'https://marchen-play.suemor.com/?entry_source=site'; do
+  echo "$url"
+  curl -fsSL --compressed -D - -o /dev/null "$url" | grep -Ei '^(HTTP/|server:|cache-control:|cross-origin-|x-site-cache-status:)'
+done
+```
+
+参考 [ESA 修改响应头](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/modify-outgoing-response-header) 和 [边缘缓存规则](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/to-configure-the-edge-cache-expiration-time-by-using-rules)。
+
+## 预览验收与生产发布
+
+记录当前部署版本和提交 SHA。先在预览环境验证，生产部署后在正式域名复验。测试域名需单独授权 API 来源和试玩配对，不要放宽来源校验。
 
 - Chrome/Edge 桌面：H5 原生与兼容内核播放；Mujica/Arcane 内嵌字幕与外挂 SRT；暂停、seek、切轨；浅色应用主题下来源菜单和匹配弹窗。
 - 刷新、重复打开至少三轮，确认 libass Worker 无 COEP blocked；记录 crossOriginIsolated 和实际解码后端。Safari/Firefox 不声明兼容内核支持，原生不支持时应清晰失败。
 - DevTools 实查 HTML、字幕 Worker、WASM 的响应头、状态和 MIME，覆盖首次 200 与重验证 304，缺失资源 404。仅 curl 成功不证明 Worker 启动。
 - PostHog 中确认 app_session_started、video_import_completed、playback_started；测试一次字幕受控失败，确认 subtitle_failed 与 Sentry SUBTITLE_* issue，关联版本和会话。
 - 受控异常必须能还原源码行号；确认告警接收方收到通知。不要把代码中存在 SDK 等同于云端已收到。
-- 生产发布成功并完成复验后再登记部署记录；若使用 Sentry release deploy 功能，放在实际成功之后，不能放在 EdgeOne 构建中。
+- 生产发布成功并完成复验后再登记部署记录；若使用 Sentry release deploy 功能，放在实际成功之后，不要在构建阶段登记。
 
-保留发布前的部署 ID、提交 SHA 和域名。失败时在 EdgeOne 部署记录使用已验证版本的回滚/重新发布入口（以当前控制台提供的操作为准），再复验域名、缓存及资源。切回代码不保证撤销数据库变更；当前更改没有数据库迁移。缓存中的旧页面也应纳入恢复验证。
+回滚时分别恢复受影响项目的已验证版本，刷新入口并复验缓存和资源。数据库升级不会随代码回滚自动撤销。涉及 Dexie 版本变化时，先用已升级的浏览器数据验证旧版能否打开。
 
 ## 本地验证边界
 
 `pnpm build:web` 仍供本地无凭据构建，可能保留 hidden .map，不能直接作为正式产物。`pnpm build:web:release` 是严格云端入口，本地没有凭据时应失败；不要用假凭据跑完整上传。
 
-本次不改变现有 Replay 采集策略。默认未统一遮罩文本，公开推广前需要按已有产品决定核对采集范围。
+## EdgeOne 备用部署
 
-官方参考：
-- https://pages.edgeone.ai/document/edgeone-json
-- https://edgeone.cloud.tencent.com/pages/document/162936788693114880
-- https://edgeone.cloud.tencent.com/pages/document/162936866445025280
+保留两个项目的配置。切回前先检查备用版本、域名绑定和 HTTPS 证书。官网使用 `apps/site` 为根目录，按 `apps/site/edgeone.json` 执行 `node scripts/build.mjs --edgeone` 并发布 `dist`。播放器使用仓库根目录的 `edgeone.json` 发布 `out/web`，保持隔离头与 WASM、MJS 类型配置。采用 [EdgeOne 默认缓存策略](https://pages.edgeone.ai/document/configuring-cache)，核对带哈希资源长期缓存、无哈希文件重新验证。
 
-## 官网和播放器分开发布
+## 官网验收
 
-| 入口 | EdgeOne 项目根目录 | 构建命令 | 输出目录（相对项目根目录） |
-| --- | --- | --- | --- |
-| 官网 `marchen.suemor.com` | `apps/site` | `node scripts/build.mjs --edgeone` | `dist` |
-| 播放器 `marchen-play.suemor.com` | `./` | `npx --yes pnpm@11.24.0 run build:web:release` | `out/web` |
-
-- 新建官网项目 `marchen-site`，导入同一个 GitHub 仓库的 `main` 分支，框架选择 Other，根目录指定 `apps/site`。该目录的 `edgeone.json` 在仓库根目录安装共享依赖，跳过 Electron 安装脚本，再从官网目录构建。仅在生产环境设 `MARCHEN_DEPLOY_ENV=production`，预览默认禁止索引。官网统计复用播放器的 `VITE_POSTHOG_KEY`，`VITE_POSTHOG_HOST` 填 `https://t.suemor.com`。二者任一缺失仍可构建，但不会启动统计。无需复制其他播放器变量。
-- 根目录的 `edgeone.json` 只供播放器项目使用。检查官网日志应出现 `apps/site/dist/en/index.html`，若出现 `build:web:release`，先核对项目根目录。使用临时域名验证官网中英文页面与静态资源，不启用 SPA 回退。若平台无法访问上层工作区，仓库根目录本地执行 `MARCHEN_DEPLOY_ENV=production pnpm build:site`，可直接上传 `out/site` 内的静态文件。
-- 先验证播放器新域名的 HTTPS、两条 API 的预检及最终响应、翻译资源 HEAD 和 Range、示例视频播放与跳转，再切换官网域名。官网弹幕画布只使用预设弹幕。点击播放后由播放器 iframe 请求示例视频和真实弹幕。旧域名的历史与设置不迁移。
 - 官网客户端从更新镜像读取版本，失败时回退至构建版本。上线前核对下载链接、镜像跨域和 GitHub Release 产物。官网不需要播放器签名密钥。播放器项目必须配置 `VITE_SAMPLE_ASSETS_URL` 才能提供官网演示。
 
 ### 官网统计验收
