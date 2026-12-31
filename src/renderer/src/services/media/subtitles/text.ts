@@ -3,8 +3,13 @@ import { assHeader, assTime, inlineText } from '@marchen-dev/player/subtitles'
 import { SubtitleError } from '@marchen-dev/shared/media'
 import { t } from '@renderer/lib/i18n'
 
+interface TextCue extends SubtitleCue {
+  // Matroska 的 S_TEXT/UTF8 直接传入原始事件，按 SRT 处理。
+  format?: 'srt' | 'vtt'
+}
+
 export interface TextSubtitleDocument {
-  cues: SubtitleCue[]
+  cues: TextCue[]
   warnings: string[]
 }
 
@@ -19,7 +24,7 @@ export function parseTextSubtitles(input: string, format: 'srt' | 'vtt'): TextSu
   if (format === 'vtt' && !/^WEBVTT(?:\s|$)/.test(source))
     throw new SubtitleError('vtt_header', 'WebVTT 文件头无效')
   const blocks = source.split(/\n[ \t]*\n/)
-  const cues: SubtitleCue[] = []
+  const cues: TextCue[] = []
   const warnings = new Set<string>()
   // 网上流传的字幕常有个别损坏块，跳过坏块而不是整份拒绝，只有一条都解析不出来时才失败。
   let skipped = 0
@@ -44,7 +49,7 @@ export function parseTextSubtitles(input: string, format: 'srt' | 'vtt'): TextSu
     if (!text) continue
     if (/<(?:c[. >]|v[ >]|lang[ >]|ruby[ >]|rt[ >]|\d\d:)/i.test(text))
       warnings.add(t('player:subtitle.warning.vttMarkup'))
-    cues.push({ start, end, text })
+    cues.push({ start, end, text, format })
   }
   if (!cues.length) {
     // 有坏块却没有任何可用字幕，多半是时间戳格式不认识，区分于真正的空文件。
@@ -76,14 +81,35 @@ function timestamp(value: string, format: 'srt' | 'vtt'): number | undefined {
 /** 转换时写入的 Arial 是占位值，不应据此加载用户系统字体。 */
 export const isConvertedTextSubtitle = (content: string) => content.startsWith(assHeader)
 
-export function textSubtitlesToAss(cues: readonly SubtitleCue[]) {
+// 只提取首行开头的九宫格定位，允许它被基本样式包裹。其余 ASS 指令仍按正文转义。
+const alignmentPrefix = /^[ \t]*((?:<[biu]>[ \t]*)*)\{\\an([1-9])\}/gim
+
+function renderTextCue(cue: TextCue) {
+  const text = cue.text.replace(/\r\n?/g, '\n')
+  if (cue.format === 'vtt' || !text.includes('{')) return inlineText(text)
+
+  // 同一事件只有一个对齐位置，有些文件会在每行重复标注。
+  let position: string | undefined
+  const body = text.replace(
+    alignmentPrefix,
+    (tag, styles: string, value: string, offset: number) => {
+      if (offset === 0) position = value
+      return value === position ? styles : tag
+    },
+  )
+  if (!position) return inlineText(text)
+  const content = body.replace(/^[ \t]*\n/, '')
+  return `{\\an${position}}${inlineText(content)}`
+}
+
+export function textSubtitlesToAss(cues: readonly TextCue[]) {
   let size = 0
   const lines = cues.map((cue) => {
     if (!Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end <= cue.start)
       throw new SubtitleError('timestamp_invalid', '字幕事件时间无效')
     size += cue.text.length
     if (size > MAX_TEXT_LENGTH) throw new SubtitleError('too_large', '字幕超过文本预算')
-    return `Dialogue: 0,${assTime(cue.start)},${assTime(cue.end)},Default,,0,0,0,,${inlineText(cue.text)}`
+    return `Dialogue: 0,${assTime(cue.start)},${assTime(cue.end)},Default,,0,0,0,,${renderTextCue(cue)}`
   })
   return assHeader + lines.join('\n')
 }

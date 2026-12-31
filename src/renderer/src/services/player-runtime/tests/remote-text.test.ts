@@ -202,3 +202,8 @@ it('退避期间跳转或关闭立即撤销定时器', async () => {
     vi.useRealTimers()
   }
 })
+
+it('远程内嵌 UTF8 字幕在字号缩放后保留顶部定位', () => {
+  const event = toLibassEvent({ ...cue, text: '{\\an8}标题,副标题' }, 'S_TEXT/UTF8', styles, 150)
+  expect(event.Text).toBe('{\\an8}标题,副标题')
+})
