@@ -31,7 +31,7 @@ export const CommunityRow: FC = () => {
     captureFeatureUsed('community', 'qq_group_copy')
     try {
       await navigator.clipboard.writeText(QQ_GROUP_NUMBER)
-      toast({ title: t('about.feedback.community.copied') })
+      toast({ title: t('about.feedback.community.copied'), playerKind: 'success' })
     } catch {
       toast({ title: t('common:copyFailed'), variant: 'destructive' })
     }

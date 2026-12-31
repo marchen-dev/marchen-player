@@ -55,7 +55,7 @@ export const GeneralView = () => {
       try {
         await run()
         captureFeatureUsed('settings', action)
-        toast({ title: t(`general.data.items.${target}.cleared`) })
+        toast({ title: t(`general.data.items.${target}.cleared`), playerKind: 'success' })
       } catch (error) {
         reportOperationalError(target === 'network' ? 'ipc' : 'player', `settings.${action}`, error)
         toast({ title: t(`general.data.items.${target}.failed`), variant: 'destructive' })

@@ -136,7 +136,7 @@ const FeedbackForm = ({
   const copy = async (text: string, title: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast({ title })
+      toast({ title, playerKind: 'success' })
     } catch {
       toast({ title: t('common:copyFailed'), variant: 'destructive' })
     }
@@ -152,7 +152,7 @@ const FeedbackForm = ({
             const ok = await copyDiagnostics()
             toast(
               ok
-                ? { title: t('feedback.diagnosticsCopied') }
+                ? { title: t('feedback.diagnosticsCopied'), playerKind: 'success' }
                 : { title: t('common:copyFailed'), variant: 'destructive' },
             )
           }}

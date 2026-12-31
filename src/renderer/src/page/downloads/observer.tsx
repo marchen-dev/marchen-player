@@ -19,7 +19,7 @@ export function DownloadObserver() {
         for (const task of snapshot.tasks) {
           const old = previous.tasks.find((t) => t.id === task.id)
           if (old && !old.completedAt && task.completedAt)
-            toast({ title: t('downloads:completed') })
+            toast({ title: t('downloads:completed'), playerKind: 'success' })
         }
       jotaiStore.set(downloadsAtom, snapshot)
     })

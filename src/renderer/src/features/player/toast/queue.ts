@@ -1,13 +1,14 @@
-const policy = {
-  error: { priority: 0, duration: 5000 },
-  action: { priority: 1, duration: 6000 },
-  info: { priority: 2, duration: 3000 },
-  success: { priority: 3, duration: 2000 },
-  guide: { priority: 4, duration: 12000 },
+export const playerToastPolicy = {
+  error: { priority: 0, duration: 3500 },
+  action: { priority: 1, duration: 5000 },
+  info: { priority: 2, duration: 2500 },
+  success: { priority: 3, duration: 1800 },
+  guide: { priority: 4, duration: 8000 },
 }
 export interface PlayerNotice {
   key: string
-  kind: keyof typeof policy
+  kind: keyof typeof playerToastPolicy
+  title?: string
   message: string
   duration?: number
   actions?: readonly { label: string; run: () => void }[]
@@ -30,7 +31,7 @@ export class PlayerToastQueue {
   constructor(private publish: (item: ActiveNotice | null) => void) {}
 
   push(notice: PlayerNotice) {
-    const duration = notice.duration ?? policy[notice.kind].duration
+    const duration = notice.duration ?? playerToastPolicy[notice.kind].duration
     const item = {
       ...notice,
       id: ++this.serial,
@@ -82,19 +83,21 @@ export class PlayerToastQueue {
   private schedule() {
     const now = performance.now()
     this.waiting = this.waiting.filter((item) => item.expires > now)
-    this.waiting.sort((a, b) => policy[a.kind].priority - policy[b.kind].priority)
+    this.waiting.sort(
+      (a, b) => playerToastPolicy[a.kind].priority - playerToastPolicy[b.kind].priority,
+    )
     const next = this.waiting[0]
     if (!this.current) this.show(this.waiting.shift() ?? null)
     else if (
       next &&
       !this.locks.size &&
-      policy[next.kind].priority < policy[this.current.kind].priority
+      playerToastPolicy[next.kind].priority < playerToastPolicy[this.current.kind].priority
     ) {
       this.stopClock()
       this.waiting.shift()
       if (this.current.kind !== 'success' && this.current.remaining > 0) {
         this.current.expires =
-          now + (this.current.duration ?? policy[this.current.kind].duration) * 2
+          now + (this.current.duration ?? playerToastPolicy[this.current.kind].duration) * 2
         this.waiting.unshift(this.current)
       }
       this.show(next)

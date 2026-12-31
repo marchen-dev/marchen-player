@@ -5,10 +5,13 @@ import {
   playerToastMountedAtom,
   playerToastRootAtom,
 } from '@renderer/atoms/player-toast'
+import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime/portal'
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion'
 import { useAtomValue, useSetAtom } from 'jotai'
+import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MatchNotifications } from './MatchNotifications'
 import { cornerMotion, toastSurface, useNoticePlacement } from './use-notice-placement'
 
@@ -31,6 +34,7 @@ export function PlayerToastHost() {
   )
 }
 function PlayerToastItem({ item }: { item: ActiveNotice }) {
+  const { t } = useTranslation('common')
   const ref = useNoticePlacement<HTMLDivElement>()
   const present = useIsPresent()
   const reduced = useReducedMotion()
@@ -56,7 +60,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         transition: { duration: reduced ? 0 : 0.12, ease: 'easeIn' },
       }}
       data-player-toast={item.key}
-      className={`${toastSurface} ${cornerMotion} absolute right-4 bottom-4 z-(--z-toast) max-w-[min(400px,calc(100%-2rem))]`}
+      className={`${toastSurface} ${cornerMotion} absolute right-4 bottom-4 z-(--z-toast) max-w-[min(400px,calc(100%-2rem))] pr-2`}
       onPointerEnter={() => playerToast.hold(item.id, 'pointer', true)}
       onPointerLeave={() => playerToast.hold(item.id, 'pointer', false)}
       onFocusCapture={() => playerToast.hold(item.id, 'focus', true)}
@@ -82,11 +86,15 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
           className="icon-[mingcute--warning-line] size-[18px] shrink-0 text-[var(--player-fg-muted)]"
         />
       )}
-      <span
-        role={item.kind === 'error' ? 'alert' : 'status'}
-        className="line-clamp-2 min-w-0 leading-5 wrap-anywhere"
-      >
-        {item.message}
+      <span role={item.kind === 'error' ? 'alert' : 'status'} className="min-w-0 leading-5">
+        {item.title && (
+          <span lang={CONTENT_LANG} className="block truncate font-medium">
+            {item.title}
+          </span>
+        )}
+        <span className={item.title ? 'block text-xs text-white/70' : 'line-clamp-2 wrap-anywhere'}>
+          {item.message}
+        </span>
       </span>
       {item.actions?.map((action) => (
         <button
@@ -101,6 +109,14 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
           {action.label}
         </button>
       ))}
+      <button
+        type="button"
+        aria-label={t('action.close')}
+        className="shrink-0 rounded-md p-1 text-white/70 hover:text-white focus-visible:ring-2"
+        onClick={dismiss}
+      >
+        <X aria-hidden className="size-4" />
+      </button>
     </m.div>
   )
 }

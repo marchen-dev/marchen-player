@@ -39,10 +39,11 @@ const request = async <T>(
       if (response?.status === 403) {
         toast({
           title: '403 Forbidden',
+          playerKind: 'error',
           description: t('app:request.forbidden', { url: response.url ?? '' }),
         })
       } else if (response?.status !== 404) {
-        toast({ title: t('app:request.failed'), description: url })
+        toast({ title: t('app:request.failed'), description: url, playerKind: 'error' })
       }
     }
     throw error

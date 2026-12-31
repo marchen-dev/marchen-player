@@ -10,6 +10,7 @@ const TOAST_REMOVE_DELAY = 1000000
 
 export type ToasterToast = ToastProps & {
   id: string
+  playerKind?: 'success' | 'error'
   title?: React.ReactNode
   description?: React.ReactNode
   action?: ToastActionElement

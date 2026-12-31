@@ -10,11 +10,13 @@ import {
   toastSurface,
   useNoticePlacement,
 } from '@renderer/components/modules/player/toast/use-notice-placement'
+import { playerToastPolicy } from '@renderer/features/player/toast/queue'
 import { cn } from '@renderer/lib/utils'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 import {
   Toast,
@@ -27,6 +29,7 @@ import {
 import { useToast } from './use-toast'
 
 export function Toaster() {
+  const { t } = useTranslation('common')
   const { toasts } = useToast()
   const isPlaying = usePlayerLoadingSelector((s) => s.step === 'ready' || s.step === 'reloading')
   const root = useAtomValue(playerToastRootAtom)
@@ -40,24 +43,24 @@ export function Toaster() {
   }, [active, setOpen])
   if (busy) return null
   const content = (
-    <ToastProvider>
-      {toasts.map(({ id, title, description, action, ...props }) => (
+    // 单条展示时，上一条在悬停期间关闭可能让 Radix 的暂停状态残留。
+    <ToastProvider key={toasts[0]?.id}>
+      {toasts.map(({ id, title, description, action, playerKind, ...props }) => (
         <Toast
           key={id}
           {...props}
           variant={isPlaying ? 'default' : props.variant}
           duration={
-            props.duration ??
-            (isPlaying
-              ? action
-                ? 6000
-                : props.variant === 'destructive'
-                  ? 5000
-                  : 3000
-              : undefined)
+            isPlaying && props.duration !== Infinity
+              ? playerToastPolicy[
+                  action
+                    ? 'action'
+                    : (playerKind ?? (props.variant === 'destructive' ? 'error' : 'info'))
+                ].duration
+              : props.duration
           }
           className={cn(
-            isPlaying && [toastSurface, 'w-fit max-w-full justify-start space-x-0 pr-3.5'],
+            isPlaying && [toastSurface, 'w-fit max-w-full justify-start space-x-0 pr-2'],
             props.className,
           )}
         >
@@ -72,7 +75,12 @@ export function Toaster() {
             {description && <ToastDescription>{description}</ToastDescription>}
           </div>
           {action}
-          {(!isPlaying || props.duration === Infinity) && <ToastClose />}
+          <ToastClose
+            aria-label={t('action.close')}
+            className={cn(
+              isPlaying && 'static shrink-0 text-white/70 opacity-100 hover:text-white',
+            )}
+          />
         </Toast>
       ))}
       <ToastViewport
