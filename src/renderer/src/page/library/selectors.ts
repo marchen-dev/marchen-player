@@ -2,6 +2,7 @@ import type { LibraryPlayback } from '@renderer/database/lib/library-playback'
 import type { DB_Library } from '@renderer/database/schemas/library'
 import { isRemoteKind } from '@marchen-dev/shared/media'
 import { resumeTime } from '@renderer/services/history/progress'
+import { imageUrl, posterSources } from '@renderer/services/library/artwork'
 
 export type LibrarySort = 'added' | 'recent' | 'name'
 export interface EpisodeProgress {
@@ -81,6 +82,14 @@ export interface LibraryEntry {
   position?: EpisodeProgress
   continuing?: boolean
 }
+export function watchingSources({ item, next }: LibraryEntry) {
+  return [
+    imageUrl(next?.stillPath, 'w300'),
+    imageUrl(item.artwork?.backdropPath, 'w1280'),
+    ...posterSources(item),
+  ]
+}
+
 export function playbackPosition(position?: EpisodeProgress) {
   if (!position || !(position.duration > 0 && position.progress > 0)) return
   return position.progress > position.duration

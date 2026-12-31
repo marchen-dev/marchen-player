@@ -1,4 +1,5 @@
 import { db } from '@renderer/database/db'
+import { clearLibraryThumbnails } from '@renderer/services/library/preview-cache'
 import { danmakuTranslation } from '@renderer/services/translation/service'
 import { invalidateThumbnailWrites } from '../player-runtime/history/playback-snapshot-adapter'
 
@@ -37,4 +38,5 @@ export async function clearThumbnails(): Promise<void> {
   await db.history.toCollection().modify((record) => {
     if (record.thumbnail) delete record.thumbnail
   })
+  clearLibraryThumbnails()
 }

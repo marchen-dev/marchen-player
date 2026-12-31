@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import type { LibraryEntry } from './selectors'
 import { readThumbnails } from '@renderer/database/lib/library-playback'
 import { ipcClient } from '@renderer/lib/client'
+import { cachedFirstScene, rememberFirstScene } from '@renderer/services/library/preview-cache'
 import {
   backdropUrl,
   cachedBackdrop,
@@ -139,7 +140,10 @@ export function useLocalBackdrop(rows: LibraryEntry[], remote: (Scene | null | u
       for (const src of new Set([preferred, fallback])) {
         if (!live || !src) continue
         const frame = await decodeScene(src)
-        if (frame) return frame
+        if (frame) {
+          if (live && pending === 0 && last && src === preferred) rememberFirstScene(last, frame)
+          return frame
+        }
       }
       return undefined
     }
@@ -159,7 +163,9 @@ export function useLocalBackdrop(rows: LibraryEntry[], remote: (Scene | null | u
       live = false
     }
   }, [pending, item])
-  return [local, pending] as const
+  // 继续异步读取最新截图，等待期间首张大图也不必留白。
+  const first = pending === 0 && item && cachedFirstScene(lastEpisode(item)?.fileHash)
+  return [first ? [first] : local, pending] as const
 }
 
 export function nextLocalBackdrop(remote: (Scene | null | undefined)[], local: (Scene | null)[]) {

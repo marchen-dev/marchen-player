@@ -6,16 +6,17 @@ interface Props {
   sources: (string | undefined)[]
   position?: EpisodeProgress
   playable: boolean
+  eager?: boolean
   onExhausted?: () => void
 }
 
-export function PlaybackArtwork({ sources, position, playable, onExhausted }: Props) {
+export function PlaybackArtwork({ sources, position, playable, eager, onExhausted }: Props) {
   const { t } = useTranslation('library')
   const badge = playable ? null : t('episode.missing')
   return (
     <span className="library-art library-playback-art">
       <i className="icon-[mingcute--movie-line]" aria-hidden="true" />
-      <ArtworkImage sources={sources} onExhausted={onExhausted} />
+      <ArtworkImage eager={eager} sources={sources} onExhausted={onExhausted} />
       {playable && (
         <span className="library-card-play" aria-hidden="true">
           <i className="icon-[mingcute--play-fill]" />

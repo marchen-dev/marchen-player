@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react'
 
 export function ArtworkImage({
   sources,
+  eager,
   onExhausted,
 }: {
   sources: (string | undefined)[]
+  eager?: boolean
   onExhausted?: () => void
 }) {
   const [failed, setFailed] = useState<string[]>([])
@@ -14,6 +16,7 @@ export function ArtworkImage({
   return (
     <LoadingImage
       key={src}
+      eager={eager}
       src={artworkSrc(src)}
       onError={() => {
         if (!sources.some((url) => url && url !== src && !failed.includes(url))) onExhausted?.()
@@ -24,7 +27,15 @@ export function ArtworkImage({
 }
 
 // 每个候选地址独立计时，快速命中时跳过微光和淡入。
-function LoadingImage({ src, onError }: { src: string; onError: () => void }) {
+function LoadingImage({
+  src,
+  onError,
+  eager,
+}: {
+  src: string
+  onError: () => void
+  eager?: boolean
+}) {
   const [phase, setPhase] = useState<'pending' | 'loading' | 'ready'>('pending')
   useEffect(() => {
     if (phase !== 'pending') return
@@ -40,8 +51,8 @@ function LoadingImage({ src, onError }: { src: string; onError: () => void }) {
       <img
         src={src}
         alt=""
-        loading="lazy"
-        decoding="async"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding={eager ? 'sync' : 'async'}
         data-phase={phase}
         onLoad={() => setPhase('ready')}
         onError={onError}

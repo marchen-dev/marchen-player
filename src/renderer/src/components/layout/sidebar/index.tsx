@@ -8,7 +8,10 @@ import {
   TooltipTrigger,
 } from '@renderer/components/ui/Tooltip'
 import { cn, isWeb } from '@renderer/lib/utils'
+import { preloadLibrary } from '@renderer/page/library/preview'
 import { siderbarRoutes } from '@renderer/router'
+import { RouteName } from '@renderer/router/name'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router'
 
@@ -86,6 +89,16 @@ function SidebarAction({
 const SidebarNavItem: FC<SidebarRouteObject> = ({ path, meta }) => {
   const { pathname } = useLocation()
   const { t } = useTranslation('app')
+  const timerRef = useRef<number | undefined>(undefined)
+  const cancelPreload = () => {
+    window.clearTimeout(timerRef.current)
+    timerRef.current = undefined
+  }
+  const preload = () => {
+    cancelPreload()
+    void preloadLibrary()
+  }
+  useEffect(() => cancelPreload, [pathname])
   if (!meta || !path) return null
 
   const title = t(meta.titleKey)
@@ -97,6 +110,17 @@ const SidebarNavItem: FC<SidebarRouteObject> = ({ path, meta }) => {
       <TooltipTrigger asChild>
         <NavLink
           to={path}
+          onPointerEnter={() => {
+            if (!isActive && path === RouteName.LIBRARY) {
+              cancelPreload()
+              timerRef.current = window.setTimeout(preload, 100)
+            }
+          }}
+          onPointerLeave={cancelPreload}
+          onPointerDown={(event) => {
+            // 快速点击时利用按下到松开的时间，已预加载则不再发起。
+            if (event.button === 0 && timerRef.current !== undefined) preload()
+          }}
           draggable={false}
           // 直接用 path 作为 className 的判定输入，避免 NavLink 默认 `active` 类名与
           // 我们自定义的 `is-active` 命名冲突

@@ -5,7 +5,6 @@ import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDan
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { useToast } from '@renderer/components/ui/toast'
 import { db } from '@renderer/database/db'
-import { readPlayback } from '@renderer/database/lib/library-playback'
 import { removeLibraryEntry, resetLibraryProgress } from '@renderer/database/lib/library-writer'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
@@ -14,12 +13,12 @@ import { ipcClient } from '@renderer/lib/client'
 import { i18n } from '@renderer/lib/i18n'
 import { checkIsVideoType } from '@renderer/lib/utils'
 import { RouteName } from '@renderer/router'
+import { railLimit, thumbnailRevisionAtom } from '@renderer/services/library/preview-cache'
 import { selectFileBatch } from '@renderer/services/player-loading/file-playlist'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
-import { useLiveQuery } from 'dexie-react-hooks'
-
+import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -29,6 +28,7 @@ import { EmptyState } from './EmptyState'
 import { Hero } from './Hero'
 import { LibraryShell } from './LibraryShell'
 import { AllTitles, PosterGrid, Rail } from './PosterGrid'
+import { useLibraryOverview } from './preview'
 import { libraryRows } from './selectors'
 
 export default function Library() {
@@ -39,11 +39,9 @@ export default function Library() {
   const { toast } = useToast()
   const confirm = useConfirmationDialog()
 
+  const thumbnailRevision = useAtomValue(thumbnailRevisionAtom)
   const { data: sources } = useMediaSources()
-  // 离开影视库期间可能完成补图，选图前读取最新路径。
-  const shows = useLiveQuery(() => db.library.toArray(), [])
-  // 进度与作品并行读取。媒体源列表和补图变化只重新计算展示行。
-  const playback = useLiveQuery(readPlayback, [])
+  const { shows, playback } = useLibraryOverview() ?? {}
   const entries = useMemo(
     () =>
       shows && playback
@@ -192,10 +190,10 @@ export default function Library() {
         <main className="library-main" hidden={!!section}>
           {entries.watching.length > 0 && (
             <Hero
-              key={entries.watching
-                .slice(0, 8)
-                .map((row) => row.item.animeId)
-                .join(',')}
+              key={[
+                thumbnailRevision,
+                ...entries.watching.slice(0, 8).map((row) => row.item.animeId),
+              ].join(',')}
               enabled={!section && !detailEntry}
               watching={entries.watching}
               onInitialArtwork={reportHero}
@@ -206,7 +204,7 @@ export default function Library() {
             >
               <Rail
                 section="watching"
-                entries={entries.watching.slice(0, 12)}
+                entries={entries.watching.slice(0, railLimit)}
                 onPlay={onPlay}
                 onDetails={onDetails}
                 actions={cardActions}

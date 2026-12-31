@@ -14,12 +14,31 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from './EmptyState'
 import { LibraryCardContextMenu } from './LibraryCardContextMenu'
 import { PosterCard } from './PosterCard'
+import { useRowThumbnails } from './preview'
 import { filterLibrary } from './selectors'
 
 interface ShelfProps extends CardEvents {
   entries: LibraryEntry[]
   actions: LibraryCardActions
 }
+function WatchingRow({
+  entries,
+  rail = false,
+  ...events
+}: CardEvents & { entries: LibraryEntry[]; rail?: boolean }) {
+  const images = useRowThumbnails(entries, rail)
+  return entries.map((entry, index) => (
+    <PosterCard
+      key={entry.item.animeId}
+      entry={entry}
+      wide
+      eager={rail && index < 5}
+      thumbnail={entry.next?.fileHash ? images?.get(entry.next.fileHash) : null}
+      {...events}
+    />
+  ))
+}
+
 export function Rail({
   section,
   entries,
@@ -71,9 +90,7 @@ export function Rail({
       <div className="library-strip" data-wide="true">
         <LibraryCardContextMenu entries={entries} actions={actions}>
           <div className="library-rail" ref={railRef} onScroll={measure}>
-            {entries.map((entry) => (
-              <PosterCard key={entry.item.animeId} entry={entry} wide {...events} />
-            ))}
+            <WatchingRow entries={entries} rail {...events} />
           </div>
         </LibraryCardContextMenu>
         <button
@@ -218,9 +235,21 @@ function TitleGrid({ entries, actions, wide, ...events }: ShelfProps & { wide: b
               className="library-grid-row"
               style={{ transform: `translateY(${row.start - offset}px)` }}
             >
-              {entries.slice(start, start + columns).map((entry) => (
-                <PosterCard key={entry.item.animeId} entry={entry} wide={wide} {...events} />
-              ))}
+              {wide ? (
+                <WatchingRow entries={entries.slice(start, start + columns)} {...events} />
+              ) : (
+                entries
+                  .slice(start, start + columns)
+                  .map((entry) => (
+                    <PosterCard
+                      key={entry.item.animeId}
+                      entry={entry}
+                      wide={false}
+                      eager={row.index === 0}
+                      {...events}
+                    />
+                  ))
+              )}
             </div>
           )
         })}

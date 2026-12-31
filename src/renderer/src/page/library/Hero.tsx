@@ -41,7 +41,7 @@ export function Hero({
   const [local, pending] = useLocalBackdrop(candidates, remote)
   // 只追加已经按顺序确定的作品，后到的图不能改变当前索引。
   for (const [i, row] of candidates.entries()) {
-    if (remote[i] === undefined || i === pending) break
+    if (remote[i] === undefined || (i === pending && !local[i])) break
     const frame = remote[i] ?? local[i]
     if (frame) scenes.push({ ...frame, row, source: remote[i] ? 'tmdb' : 'local' })
     if (scenes.length === 4) break
