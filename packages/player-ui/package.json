@@ -11,7 +11,7 @@
     "./player.css": "./src/player.css"
   },
   "peerDependencies": {
-    "framer-motion": "^13.1.1",
+    "framer-motion": "^13.1.1 || ^15.0.0",
     "radix-ui": "^1.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
