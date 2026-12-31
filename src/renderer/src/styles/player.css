@@ -71,22 +71,104 @@
 /* 视频是主体：遮罩只轻微压暗，把弹窗从画面里托出来即可，不把画面压成一片黑。 */
 [data-player-portal-root] [data-dialog-overlay] {
   background-color: rgb(0 0 0 / 30%);
+  backdrop-filter: none;
 }
 
 /* 只针对居中弹窗：设置侧栏（Sheet）和侧栏里的 Popover 同样是 role=dialog，但各有自己的材质。 */
 [data-player-portal-root] [data-dialog-content] {
   border-color: rgb(255 255 255 / 15%);
+  --muted-foreground: 240 6% 78%;
 
-  border-radius: 1rem;
   box-shadow:
     inset 0 1px rgb(255 255 255 / 12%),
     0 18px 56px rgb(0 0 0 / 28%),
     0 2px 10px rgb(0 0 0 / 25%);
 
-  /* 输入框用亮一档的填充表达层级，不再靠描边 */
-  & :is(input, textarea) {
-    background-color: hsl(var(--muted));
-    border-color: transparent;
+  /* 输入框与列表共用弹窗底层模糊，不在滚动内容上增加滤镜。 */
+  & :is(input:not([type='radio'], [type='checkbox'], [type='file']), textarea) {
+    border-radius: 12px;
+    background: rgb(255 255 255 / 8%);
+    border-color: rgb(255 255 255 / 9%);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 8%);
+    color-scheme: dark;
+
+    &:focus {
+      background: rgb(255 255 255 / 11%);
+      border-color: rgb(255 255 255 / 40%);
+    }
+  }
+}
+
+:is([data-player-portal-root] [data-dialog-content], .match-dialog) {
+  border-radius: 22px;
+  & [data-dialog-close] {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: hsl(var(--foreground) / 10%);
+    color: hsl(var(--foreground) / 85%);
+    opacity: 1;
+    transition: background-color 120ms;
+
+    &:hover {
+      background: hsl(var(--foreground) / 18%);
+    }
+  }
+}
+
+/* 匹配、重新匹配和影视库共用同一套控件，仅播放器内覆盖表面材质。 */
+.match-dialog {
+  --match-selected: hsl(var(--foreground) / 9%);
+  --match-pill: hsl(var(--raised));
+
+  & [data-selection-pill] {
+    background: var(--match-pill);
+  }
+  & .player-segments[data-sliding] > button {
+    color: hsl(var(--foreground) / 70%);
+  }
+  & .player-segments[data-sliding] > button[data-preview] {
+    color: hsl(var(--foreground));
+  }
+  & .match-dialog-list {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--foreground) / 25%) transparent;
+  }
+  & .match-dialog-list > :is(button, label) {
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+
+    &:hover {
+      background: hsl(var(--foreground) / 7%);
+    }
+    &:is([aria-pressed='true'], :has(:checked)) {
+      background: var(--match-selected);
+      box-shadow: inset 0 1px hsl(var(--foreground) / 12%);
+    }
+  }
+  & .match-dialog-list input[type='radio'] {
+    appearance: none;
+    border-radius: 50%;
+    border: 1px solid hsl(var(--foreground) / 38%);
+    cursor: pointer;
+
+    &:checked {
+      border-color: transparent;
+      background: var(--brand) center / 12px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' stroke='white' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+  }
+}
+
+[data-player-portal-root] .match-dialog {
+  --match-selected: rgb(255 255 255 / 15%);
+  --match-pill: rgb(255 255 255 / 18%);
+
+  & .player-segments {
+    background-color: rgb(0 0 0 / 15%);
   }
 }
 

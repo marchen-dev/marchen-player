@@ -22,9 +22,9 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useTranslation } from 'react-i18next'
 
 // 按钮焦点环不带 offset，避免在毛玻璃面板上出现白色双圈。
-const inputClass = 'border-white/11 bg-white/8 text-white placeholder:text-white/40'
+const inputClass = 'rounded-xl border-white/11 bg-white/8 text-white placeholder:text-white/40'
 const buttonClass =
-  'border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0'
+  'rounded-full border-white/12 bg-white/10 text-white hover:bg-white/16 hover:text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0'
 
 /** 步进按钮连续点击时合并为一次保存，边看边调也不会频繁写入 HISTORY。 */
 const SAVE_DEBOUNCE_MS = 300
@@ -171,13 +171,13 @@ function EpisodeSelection({
       <Select value={episode} onValueChange={setEpisode} disabled={disabled}>
         <SelectTrigger
           aria-label={t('link.chooseEpisodeLabel')}
-          className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
+          className="w-full rounded-xl border-transparent bg-white/5 text-white transition-colors hover:bg-white/10 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
         >
           <SelectValue placeholder={t('link.chooseEpisodePlaceholder')} />
         </SelectTrigger>
         <SelectContent
           container={portalContainer}
-          className="bg-player-popover player-glass border-white/11 text-white"
+          className="bg-player-popover player-glass rounded-xl border-white/12 text-white"
         >
           <SelectGroup>
             {selection.episodes.map((item) => (
@@ -292,13 +292,13 @@ function SourceOffset({
         <Select value={selected.source} onValueChange={onSelect}>
           <SelectTrigger
             aria-label={t('link.offset.sourceLabel')}
-            className="w-full border-white/11 bg-white/8 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
+            className="w-full rounded-xl border-transparent bg-white/5 text-white transition-colors hover:bg-white/10 focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent
             container={portalContainer}
-            className="bg-player-popover player-glass border-white/11 text-white"
+            className="bg-player-popover player-glass rounded-xl border-white/12 text-white"
           >
             <SelectGroup>
               {entries.map((entry) => (

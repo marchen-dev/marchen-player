@@ -22,6 +22,7 @@ export function LinkPreview({ link }: { link: ReturnType<typeof useLinkPreview> 
         <span className="block">{t('matchDialog.paste')}</span>
         <Input
           value={url}
+          className="rounded-xl"
           placeholder="https://www.bilibili.com/XXX"
           onChange={(e) => change(e.target.value)}
         />
@@ -57,12 +58,12 @@ export function LinkPreview({ link }: { link: ReturnType<typeof useLinkPreview> 
               ref={listRef}
               role="radiogroup"
               aria-label={part ? t('matchDialog.parts') : t('matchDialog.episodes')}
-              className="match-dialog-list relative min-h-0 overflow-y-auto overscroll-contain border-t"
+              className="match-dialog-list relative min-h-0 overflow-y-auto overscroll-contain"
             >
               {preview.episodes.map((item) => (
                 <label
                   key={item.url}
-                  className="hover:bg-muted has-checked:bg-accent flex min-h-11 items-center gap-3 border-b px-3 py-2 text-sm"
+                  className="flex min-h-11 items-center gap-3 px-3 py-2 text-sm"
                 >
                   <input
                     type="radio"

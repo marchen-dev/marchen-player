@@ -12,7 +12,7 @@ export const AddDanmaku = () => {
         <Label className="leading-5 text-[var(--player-settings-muted)]">
           {t('localImport.hint')}
         </Label>
-        <LocalDanmakuFileButton className="border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white" />
+        <LocalDanmakuFileButton className="rounded-full border-white/12 bg-white/10 text-white hover:bg-white/16 hover:text-white" />
       </div>
       {!isWeb && <LinkDanmaku />}
     </div>

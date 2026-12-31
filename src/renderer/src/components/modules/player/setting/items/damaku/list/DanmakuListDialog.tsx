@@ -1,8 +1,8 @@
 import type { DanmakuListRow } from '@renderer/features/player/danmaku/danmaku-list'
 import { formatTime } from '@marchen-dev/player-ui/lib/format-time'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
+import { DialogSearch } from '@renderer/components/modules/player/DialogSearch'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
-import { Input } from '@renderer/components/ui/input'
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
 import {
   Select,
@@ -84,7 +84,7 @@ const DanmakuListDialog = ({ open, onOpenChange }: DanmakuListDialogProps) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         container={portalContainer}
-        className="flex h-[680px] max-h-[80vh] flex-col sm:max-w-[760px]"
+        className="flex h-[680px] max-h-[85dvh] w-[94vw] flex-col p-4 sm:max-w-[760px] sm:p-6"
         aria-describedby={undefined}
       >
         {/* 内容仅在弹窗打开时挂载，关闭期间不保留数千行的派生数据 */}
@@ -161,9 +161,9 @@ const DanmakuListBody = () => {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="flex items-baseline gap-3 text-xl">
+        <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-9 text-left text-lg leading-7">
           {t('list.title')}
-          <span className="text-muted-foreground text-sm font-normal">
+          <span className="text-sm font-normal tracking-normal text-white/65 tabular-nums">
             {filtered
               ? t('list.filteredCount', {
                   shown: formatNumber(rows.length),
@@ -173,21 +173,25 @@ const DanmakuListBody = () => {
           </span>
         </DialogTitle>
       </DialogHeader>
-      <div className="flex gap-2">
-        <Input
-          type="search"
-          value={keyword}
+      <div className="flex flex-col gap-2 sm:flex-row sm:[&>div:first-child]:flex-1">
+        <DialogSearch
+          label={t('list.searchPlaceholder')}
           placeholder={t('list.searchPlaceholder')}
-          aria-label={t('list.searchPlaceholder')}
-          className="min-w-0 flex-1"
-          onChange={(event) => setKeyword(event.target.value)}
+          value={keyword}
+          onChange={setKeyword}
         />
         {showSource && (
           <Select value={sourceId} onValueChange={setSourceId}>
-            <SelectTrigger className="w-56 shrink-0" aria-label={t('list.sourceFilterLabel')}>
+            <SelectTrigger
+              className="w-full shrink-0 rounded-xl border-white/10 bg-white/8 hover:bg-white/12 sm:w-48"
+              aria-label={t('list.sourceFilterLabel')}
+            >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent container={portalContainer}>
+            <SelectContent
+              container={portalContainer}
+              className="player-glass bg-player-popover rounded-xl border-white/12 text-white"
+            >
               <SelectItem value={ALL_SOURCES}>{t('list.allSources')}</SelectItem>
               {list.sources.map((source) => (
                 <SelectItem key={source.id} value={source.id}>
@@ -201,18 +205,7 @@ const DanmakuListBody = () => {
           </Select>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border text-sm">
-        <div
-          className={cn(
-            'text-muted-foreground bg-muted/50 grid shrink-0 gap-3 border-b px-4 py-2 text-xs',
-            rowGridClassName(showSource),
-          )}
-        >
-          <span>{t('list.columns.time')}</span>
-          <span>{t('list.columns.content')}</span>
-          {showSource && <span>{t('list.columns.source')}</span>}
-          <span aria-hidden />
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
         {rows.length === 0 ? (
           <p className="text-muted-foreground flex min-h-0 flex-1 items-center justify-center">
             {filtered ? t('list.noMatch') : t('list.noEnabled')}
@@ -227,7 +220,8 @@ const DanmakuListBody = () => {
               viewport:
                 'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&>div]:!block',
               // 共用组件的默认滑块颜色类未定义（透明），这里显式给出跟随主题的颜色
-              thumb: 'bg-foreground/30',
+              thumb: 'bg-white/25',
+              scrollBar: 'w-1.5',
             }}
             // 可滚动区域需要能获得焦点，才能用键盘滚动
             viewportProps={{ ref: scrollRef, tabIndex: 0 }}
@@ -260,7 +254,7 @@ const DanmakuListBody = () => {
 const rowGridClassName = (showSource: boolean) =>
   // 末列是行内操作位（屏蔽按钮），宽度固定，避免悬停时内容列跳动
   showSource
-    ? 'grid-cols-[4rem_minmax(0,1fr)_9rem_1.5rem]'
+    ? 'grid-cols-[4rem_minmax(0,1fr)_1.5rem] sm:grid-cols-[4rem_minmax(0,1fr)_8rem_1.5rem]'
     : 'grid-cols-[4rem_minmax(0,1fr)_1.5rem]'
 
 /** 只有顶部、底部弹幕在列表里带角标 */
@@ -285,23 +279,29 @@ const DanmakuRow = memo(({ row, translation, current, showSource }: DanmakuRowPr
     <div
       aria-current={current || undefined}
       className={cn(
-        'group border-border/50 grid items-start gap-3 border-b px-4 py-2 leading-5',
+        'group mr-2 grid items-start gap-2 rounded-xl px-3 py-2 leading-5 hover:bg-white/7',
         rowGridClassName(showSource),
-        current && 'bg-accent shadow-[inset_2px_0_0_var(--color-primary)]',
+        current && 'bg-white/14 shadow-[inset_0_1px_rgb(255_255_255/10%)] hover:bg-white/16',
       )}
     >
-      <span className={cn('text-muted-foreground tabular-nums', dimmed)}>
+      <span
+        className={cn(
+          'text-[13px] tabular-nums',
+          current ? 'font-semibold text-white' : 'text-white/60',
+          dimmed,
+        )}
+      >
         {formatTime(row.time)}
       </span>
-      <span className={cn('flex min-w-0 items-start gap-2', dimmed)}>
+      <span className={cn('flex min-w-0 items-start gap-2 max-sm:flex-wrap', dimmed)}>
         {/* 弹幕颜色点带描边，白色和黑色弹幕在浅色、深色主题下都能辨认 */}
         <span
           aria-hidden
-          className="border-foreground/25 mt-1.5 size-2 shrink-0 rounded-full border"
+          className="border-foreground/25 mt-[7px] size-1.5 shrink-0 rounded-full border"
           style={{ backgroundColor: row.color }}
         />
         {/* 全局默认禁止选中文本，这里单独放开，方便用鼠标选中复制弹幕内容 */}
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="min-w-0 break-words whitespace-pre-wrap select-text" lang={CONTENT_LANG}>
             {row.text}
           </span>
@@ -316,14 +316,14 @@ const DanmakuRow = memo(({ row, translation, current, showSource }: DanmakuRowPr
           )}
         </span>
         {modeLabel && (
-          <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-xs">
+          <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-xs text-white/75">
             {modeLabel}
           </span>
         )}
         {row.blocked && (
           // 悬停说明命中的是哪条规则或哪个类型，用来排查误伤；解除屏蔽统一在「弹幕屏蔽」里进行
           <span
-            className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-xs"
+            className="shrink-0 rounded-full bg-white/10 px-1.5 text-xs text-white/75"
             title={describeBlockHit(row.blocked)}
           >
             {t('list.blocked')}
@@ -331,7 +331,13 @@ const DanmakuRow = memo(({ row, translation, current, showSource }: DanmakuRowPr
         )}
       </span>
       {showSource && (
-        <span className={cn('text-muted-foreground truncate', dimmed)} title={row.sourceName}>
+        <span
+          className={cn(
+            'text-muted-foreground truncate max-sm:col-start-2 max-sm:row-start-2 max-sm:text-xs',
+            dimmed,
+          )}
+          title={row.sourceName}
+        >
           {row.sourceName}
         </span>
       )}
@@ -342,7 +348,7 @@ const DanmakuRow = memo(({ row, translation, current, showSource }: DanmakuRowPr
           type="button"
           title={t('list.block')}
           aria-label={t('list.blockAria', { text: row.text })}
-          className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring invisible flex size-5 items-center justify-center rounded group-hover:visible focus-visible:visible focus-visible:ring-2 focus-visible:outline-none"
+          className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring col-end-[-1] row-start-1 flex size-5 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
           onClick={() => blockDanmakuByText(row.originalText, 'list')}
         >
           <span aria-hidden className="icon-[mingcute--forbid-circle-line] size-4" />

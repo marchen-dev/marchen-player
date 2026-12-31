@@ -4,7 +4,6 @@ import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { FieldLayout } from '@renderer/components/modules/settings/views/Layout'
 import { SettingSwitch } from '@renderer/components/modules/shared/setting/SettingSwitch'
 import { Button } from '@renderer/components/ui/button'
-import { Checkbox } from '@renderer/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
 import { ScrollArea } from '@renderer/components/ui/scrollArea'
@@ -25,6 +24,7 @@ import { cn } from '@renderer/lib/utils'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { usePauseForDialog } from '@renderer/services/player-runtime/context'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import { ArrowDownToLine, ArrowRight, ArrowUpToLine, Check, Plus } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,6 +33,7 @@ import { EntryRow } from '../../../EntryRow'
 
 /** 重复添加时已有标签的强调时长 */
 const HIGHLIGHT_DURATION = 1200
+const modeIcons = { scroll: ArrowRight, top: ArrowUpToLine, bottom: ArrowDownToLine }
 
 const ruleKey = (rule: DanmakuBlockRule) => `${rule.type}:${rule.pattern}`
 
@@ -68,7 +69,7 @@ const DanmakuBlockDialog = ({ open, onOpenChange }: DanmakuBlockDialogProps) => 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         container={portalContainer}
-        className="flex max-h-[80vh] flex-col sm:max-w-[560px]"
+        className="flex max-h-[88dvh] w-[94vw] flex-col gap-5 overflow-y-auto p-4 sm:max-w-[560px] sm:p-6"
         aria-describedby={undefined}
       >
         {/* 内容仅在弹窗打开时挂载，关闭期间不做已屏蔽条数的统计 */}
@@ -150,10 +151,10 @@ const DanmakuBlockBody = () => {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="flex items-baseline gap-3 text-xl">
+        <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-9 text-left text-lg leading-7">
           {t('block.title')}
           {enabled && (
-            <span className="text-muted-foreground text-sm font-normal">
+            <span className="text-sm font-normal tracking-normal text-white/65 tabular-nums">
               {t('block.blockedCount', { total: formatNumber(blockedCount) })}
             </span>
           )}
@@ -174,23 +175,20 @@ const DanmakuBlockBody = () => {
         />
       </FieldLayout>
       {/* 总开关关闭时只减弱外观，不禁用：规则仍然保留并且可以编辑 */}
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 flex-col gap-4 transition-opacity',
-          !enabled && 'opacity-50',
-        )}
-      >
-        <div className="flex items-center justify-between text-sm">
+      <div className={cn('flex flex-col gap-4 transition-opacity', !enabled && 'opacity-50')}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium">{t('block.modesTitle')}</span>
-          <div className="flex items-center gap-5">
-            {DANMAKU_BLOCK_MODES.map((mode) => (
-              <label key={mode} className="flex items-center gap-2">
-                <Checkbox
-                  // 未选中时用中性描边，三个并排的亮蓝空框过于抢眼；选中后才用强调色
-                  className="border-foreground/35 data-[state=checked]:border-primary"
-                  checked={modes[mode]}
-                  onCheckedChange={(checked) => {
-                    const value = checked === true
+          <div className="flex flex-wrap items-center gap-1.5">
+            {DANMAKU_BLOCK_MODES.map((mode) => {
+              const Icon = modes[mode] ? Check : modeIcons[mode]
+              return (
+                <button
+                  type="button"
+                  key={mode}
+                  aria-pressed={modes[mode]}
+                  className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/6 px-3 text-white/80 transition-colors hover:bg-white/12 aria-pressed:bg-white/20 aria-pressed:text-white"
+                  onClick={() => {
+                    const value = !modes[mode]
                     captureFeatureUsed(
                       'danmaku_block',
                       value ? 'mode_enable' : 'mode_disable',
@@ -201,22 +199,28 @@ const DanmakuBlockBody = () => {
                       modes: { ...current.modes, [mode]: value },
                     }))
                   }}
-                />
-                {t(`block.modes.${mode}`)}
-              </label>
-            ))}
+                >
+                  <Icon className="size-3.5" aria-hidden />
+                  {t(`block.modes.${mode}`)}
+                </button>
+              )
+            })}
           </div>
         </div>
         <form
-          className="space-y-1.5"
+          className="space-y-2"
           onSubmit={(event) => {
             event.preventDefault()
             submit()
           }}
         >
+          <label className="text-sm font-medium" htmlFor="danmaku-block-input">
+            {t('block.inputLabel')}
+          </label>
           <div className="flex gap-2">
             <Input
               ref={inputRef}
+              id="danmaku-block-input"
               value={input}
               placeholder={t('block.inputPlaceholder')}
               aria-label={t('block.inputLabel')}
@@ -231,7 +235,12 @@ const DanmakuBlockBody = () => {
               }}
             />
             {/* 中性填充：强调色只留给开关和选中态，避免面板上出现大块亮蓝 */}
-            <Button type="submit" variant="secondary" className="shrink-0">
+            <Button
+              type="submit"
+              variant="secondary"
+              className="shrink-0 gap-1.5 rounded-full bg-white/12 px-4 text-white hover:bg-white/20"
+            >
+              <Plus className="size-4" aria-hidden />
               {t('block.add')}
             </Button>
           </div>
@@ -246,17 +255,21 @@ const DanmakuBlockBody = () => {
           )}
         </form>
         {rules.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed px-4 py-8 text-center text-sm">
+          <p className="text-muted-foreground rounded-xl bg-white/5 px-4 py-5 text-center text-sm">
             {t('block.empty')}
           </p>
         ) : (
           <ScrollArea
             type="auto"
-            className="rounded-md border"
+            className="min-w-0"
             // 高度上限必须加在视口上：Radix 视口是实际的滚动元素，加在根节点只会裁掉内容
-            classNames={{ viewport: 'max-h-64', thumb: 'bg-foreground/30' }}
+            classNames={{
+              viewport: 'max-h-56 [&>div]:!block [&>div]:w-full',
+              scrollBar: 'w-1.5',
+              thumb: 'bg-white/25',
+            }}
           >
-            <ul className="flex flex-wrap gap-2 p-3" aria-label={t('block.listLabel')}>
+            <ul className="flex flex-wrap gap-2 px-0.5 py-1 pr-2" aria-label={t('block.listLabel')}>
               {rules.map((rule) => (
                 <RuleChip
                   key={ruleKey(rule)}
@@ -296,7 +309,7 @@ const RuleChip = ({ rule, highlighted, onRemove }: RuleChipProps) => {
     <li
       ref={ref}
       className={cn(
-        'bg-muted flex max-w-full items-center gap-1 rounded-md border py-1 pr-1 pl-2 text-sm transition-shadow',
+        'flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-white/8 bg-white/9 py-1 pr-1 pl-3 text-sm transition-shadow',
         highlighted && 'ring-primary ring-2',
       )}
     >
@@ -307,7 +320,7 @@ const RuleChip = ({ rule, highlighted, onRemove }: RuleChipProps) => {
       <button
         type="button"
         aria-label={t('block.removeRule', { rule: text })}
-        className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring flex size-5 shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:outline-none"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full text-white/65 hover:bg-white/12 hover:text-white focus-visible:ring-2"
         onClick={onRemove}
       >
         <span aria-hidden className="icon-[mingcute--close-line] size-3.5" />

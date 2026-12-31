@@ -33,7 +33,8 @@ export default {
     saveFailed: "Couldn't save the danmaku sources",
     rematch: 'Match danmaku again',
     clearCache: 'Clear danmaku cache',
-    clearCacheConfirm: "This clears cached danmaku for the current video. Local videos will be matched again.",
+    clearCacheConfirm:
+      'This clears cached danmaku for the current video. Local videos will be matched again.',
     clearCacheFailed: "Couldn't clear the danmaku cache. Please try again.",
   },
   matchInfo: {
@@ -106,7 +107,7 @@ export default {
     enable: 'Enable blocking',
     modesTitle: 'Blocked types',
     modes: { scroll: 'Scrolling', top: 'Top', bottom: 'Bottom' },
-    inputPlaceholder: 'Enter a keyword, or write a regex as /…/',
+    inputPlaceholder: 'Keyword or /regex/',
     inputLabel: 'Blocking rule',
     add: 'Add',
     empty: 'No blocking rules yet. You can also hover over a danmaku on screen to block it.',

@@ -48,7 +48,7 @@ export const DanmakuSource = memo(() => {
       </PopoverTrigger>
       <PopoverContent
         container={portalContainer}
-        className="bg-player-popover player-glass mx-2 w-80 border-white/11 text-white shadow-xl"
+        className="bg-player-popover player-glass mx-2 w-80 rounded-2xl border-white/12 text-white shadow-xl"
       >
         <PopoverContentLayout title={t('source.title')}>
           <SourceList />
@@ -111,7 +111,7 @@ const SourceList = memo(() => {
             <Checkbox
               id={item.source}
               checked={item.selected}
-              className="mt-1 shrink-0 border-white/40 bg-white/6 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0 data-[state=checked]:border-[var(--player-settings-accent)] data-[state=checked]:bg-[var(--player-settings-accent)]"
+              className="mt-1 shrink-0 rounded-full border-white/40 bg-white/6 text-white focus-visible:ring-[var(--player-settings-focus)] focus-visible:ring-offset-0 data-[state=checked]:border-[var(--player-settings-accent)] data-[state=checked]:bg-[var(--player-settings-accent)]"
               onCheckedChange={(checked) =>
                 handleCheckDanmaku({
                   checked,
@@ -175,7 +175,8 @@ export const PopoverContentLayout: FC<PopoverContentLayoutProps> = ({ children, 
 }
 
 // outline 在播放器深色色板下是近黑实底，与毛玻璃弹层割裂；改用面板内统一的半透明白底
-const sourceActionClass = 'border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white'
+const sourceActionClass =
+  'rounded-full border-white/12 bg-white/10 text-white hover:bg-white/16 hover:text-white'
 
 const RematchDanmaku = () => {
   const video = useAtomValue(videoAtom)
