@@ -96,7 +96,7 @@ export const VolumeSlider = ({
       </div>
       <span
         aria-hidden
-        className="player-slider-thumb pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+        className="player-slider-thumb no-drag-region pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
         style={{ left: `${visibleValue * 100}%` }}
       />
     </div>
