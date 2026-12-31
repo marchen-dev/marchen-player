@@ -2,6 +2,10 @@
 
 本文档为 AI 编码助手（Codex、Claude Code 等）提供本仓库的工作指引。
 
+## 工作方式
+
+默认直接排查、实现和验证。除非用户明确要求，不使用 Marchen 变更流程、CLI 或 `marchen-*` 技能，不创建或更新 `marchen/` 下的变更文件。
+
 ## 项目概述
 
 Marchen Player：本地动漫视频弹幕播放器，拖入视频自动匹配弹幕。Electron + React，同时支持 Web。后端 API 代理弹弹play。
@@ -85,7 +89,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 | ----------------- | ------------------------------------------------------------------ |
 | Jotai             | 全局 UI 状态（`atoms/`，自定义 store `jotaiStore` 支持组件外访问） |
 | TanStack Query    | 服务端数据（gcTime=10min, staleTime=5min）                         |
-| Dexie (IndexedDB) | 持久化（`database/`，`MARCHEN_PLAYER_DB`，当前 v1）                |
+| Dexie (IndexedDB) | 持久化（`database/`，`MARCHEN_PLAYER_DB`，当前 v2，影视库通过复合索引读取播放信息与截图）                |
 | RxJS              | player-loading 状态机                                              |
 
 关键 atom：`videoAtom`、`playerSettingSheetAtom`，设置类在 `atoms/settings/`。
@@ -128,7 +132,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 调度是全量后台翻译（`schedule.ts`）：只翻含汉字且不含假名的文本，统一转简体后按文本去重，被屏蔽的不翻；每批从当前播放位置之后最近的未翻译文本取起，翻到片尾再回头，因此跳转无需特殊处理。Worker 内逐条调用引擎（比整批快约 40%）。
 - 翻译资源预下载：界面语言有对应的翻译模型时（`policy.ts` 的 `translationTargetForLanguage`，目前是 English，伪本地化按英文），不等用户开启翻译就在空闲时把引擎与模型下载好（`preload.ts` 负责时机，`service.preload` 只下载、不改设置、不启动引擎，与主动开启共用同一个下载任务）。条件集中在 `policy.ts` 的 `shouldPreloadTranslation`：环境支持、本机缺资源、没有退出标记（`appSettingAtom.translationPreloadOptOut`：清除过模型或在询问里选过「不用」，主动开启翻译时清掉）、不在省流量模式；Web 端还要等本次运行里打开过视频。预下载期间设置行显示「准备中」（状态 `preparing`），失败不提示。简体中文界面不预下载。
 - 下载确认：界面语言就是目标语言时开启翻译不再确认（省流量模式除外），简体中文界面首次开启仍先确认，规则是 `shouldConfirmTranslationDownload`；确认弹窗由 `useTranslationDownloadConfirm`（`components/modules/shared/TranslationDownloadConfirm.tsx`）提供，设置行与加载提示共用。
-- 首次询问：界面语言不是中文、用户从未对弹幕翻译做过选择（`appSettingAtom.danmakuTranslationPrompt`）时，弹幕加载完成后由 `MatchNotifications` 单独询问一次是否翻译，带「翻译」「不用」，停留 12 秒，同一次运行最多问一次，条件是 `shouldAskDanmakuTranslation`。在设置里操作过弹幕翻译、或翻译已经开着，都算做过选择。
+- 首次询问：界面语言不是中文、用户从未对弹幕翻译做过选择（`appSettingAtom.danmakuTranslationPrompt`）时，弹幕加载完成后由 `MatchNotifications` 单独询问一次是否翻译，带「翻译」「不用」，停留 8 秒，同一次运行最多问一次，条件是 `shouldAskDanmakuTranslation`。在设置里操作过弹幕翻译、或翻译已经开着，都算做过选择。
 - 弹幕翻译选了目标语言时「繁体转简体」置灰并保留原值：有译文的弹幕显示译文，没有译文的仍按原来的开关值决定是否转简体。
 - 引擎只在开关开启、资源就绪且播放页确有需要翻译的弹幕时加载；关闭翻译、离开播放页、清除资源时终止 Worker 释放内存。引擎出错后不自动重启。清除「翻译模型」会同时关闭开关；重置应用在 `resetApp` 里显式清空 OPFS。
 - 服务层只产出状态码（`status.ts`）与数值，不写面向用户的字符串；状态说明由 `services/translation/status-text.ts` 按当前界面语言生成，文案在 `packages/i18n` 的 `danmaku` 命名空间。新增目标语言时扩展 `assets/manifest.ts` 的语言对与 `TranslationTarget`。
@@ -144,7 +148,7 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 ### 播放器提示
 
 - 播放器内使用 `atoms/player-toast.ts` 的 `playerToast.push`。队列位于 `features/player/toast/queue.ts`，由 `PlayerToastHost` 在播放区域内展示。一次显示一条，最多等待三条，同一 key 合并，鼠标悬停或键盘聚焦暂停计时。切换视频或播放失败时清空。
-- 弹幕匹配、选集、重新匹配及设置面板完整导入成功时静默。播放中拖入文件、弹窗内导入文件或链接时，成功汇总提示 2 秒，部分失败或跳过提示 4 秒。失败保留手动匹配或重试入口，部分导入提示跳过数量。播放本身的加载和错误使用中央状态组件。
+- 默认优先播放视频。旧播放器偏好首次升级时一次性开启并写入 `playFirstMigrated`，后续尊重用户手动关闭。后台首次接入在线弹幕时显示番剧、剧集和弹幕数量，零条显示暂无弹幕。关闭弹幕、缓存刷新、示例视频、前台匹配、选集、重新匹配及设置面板完整导入成功时静默。播放中拖入文件、弹窗内导入文件或链接时，成功汇总提示 1.8 秒，部分失败或跳过提示 3.5 秒。失败保留手动匹配或重试入口，部分导入提示跳过数量。播放本身的加载和错误使用中央状态组件。
 
 ### 远程通知
 
@@ -192,6 +196,7 @@ Web 所在的正式、预览及开发 Origin 需由 API 服务允许 CORS，JSON
 桌面端专属，支持 WebDAV（Basic Auth）、Jellyfin、Emby（登录换 token，只存 token）。
 
 - **主进程持有凭证**：`src/main/services/media-sources/`（store / registry / webdav / jellyfin-family / image-proxy）。配置与凭证明文存于 `<userData>/media-sources.json`（产品决定，不用 safeStorage）；renderer 只用 `sourceId` + 条目 `ref` 通过 `mediaSources` IPC 工作，错误以 `{ code, message }` 稳定错误码返回，永远拿不到凭证或带鉴权的地址。
+- 开启优先播放且首次打开直链或媒体源时，主进程在同一租约内渐进共享最多 16 MiB 前缀并计算指纹。播放器不等指纹，后台弹幕匹配仍使用完整前缀。远处跳转可单独请求，前缀超时或预算不足不阻断播放。历史恢复和换链须先核验内容身份，强版本键只在同一地址与大小下有效。
 - **播放复用远程链路**：`createProviderMediaLease` 复用租约、范围读取与 16MB 前缀缓存；`createAuthorizedFetcher` 只在同源请求带鉴权头，跨 origin 重定向去掉。只读原文件，不请求服务端转码。
 - **来源类型**：HISTORY `source.kind = 'provider-item'`，主键为确定性的 `provider:<sourceId>:<encodeURIComponent(itemRef)>`，浏览页用 `bulkGet` 查进度；判断"远程来源"统一用 `isRemoteKind`，不要只写 `kind === 'remote-url'`。内容指纹或大小变化时清空旧记录并重新匹配，而不是拒绝播放。
 - **海报**：统一走主进程代理 `marchen://source-image/...`（打包后页面是 secure scheme，局域网 HTTP 图片会被混合内容拦截），renderer 不直接请求服务器图片。
@@ -231,7 +236,7 @@ src/
     ├── hooks/  request/  database/  router/  providers/  initialize/  constants/  lib/
 
 packages/{electron-ipc,shared,player-loading,sparkle-updater,i18n}
-marchen/                  # 变更规划（changes / archive / ideas），配合 /marchen:* 技能使用
+marchen/                  # 变更规划（changes / archive / ideas）
 docs/                     # 发布、部署、可观测性文档
 ```
 
