@@ -7,7 +7,7 @@ import { requestArtwork } from '@renderer/services/library/artwork-sync'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sceneStyle, useFixedBackdrops } from './artwork'
+import { sceneStyle, useFixedBackdrops, useLocalBackdrop } from './artwork'
 import { PlaybackButton } from './PlaybackButton'
 import { episodeName, summaryLine } from './selectors'
 
@@ -16,7 +16,6 @@ interface HeroProps {
   enabled: boolean
   onInitialArtwork: (source: 'tmdb' | 'local' | 'none') => void
   watching: LibraryEntry[]
-  localScenes: (Scene & { row: LibraryEntry })[]
   onPlay: (entry: LibraryEntry) => void
   onDetails: (entry: LibraryEntry, anchor: HTMLElement) => void
 }
@@ -24,7 +23,6 @@ export function Hero({
   children,
   enabled,
   onInitialArtwork,
-  localScenes,
   watching,
   onPlay,
   onDetails,
@@ -40,14 +38,16 @@ export function Hero({
   }, [ids, enabled])
   const remote = useFixedBackdrops(candidates.map((row) => row.item))
   const scenes: (Scene & { row: LibraryEntry; source: 'tmdb' | 'local' })[] = []
+  const [local, pending] = useLocalBackdrop(candidates, remote)
   // 只追加已经按顺序确定的作品，后到的图不能改变当前索引。
   for (const [i, row] of candidates.entries()) {
-    if (remote[i] === undefined) break
-    const frame = remote[i] ?? localScenes.find((x) => x.row === row)
+    if (remote[i] === undefined || i === pending) break
+    const frame = remote[i] ?? local[i]
     if (frame) scenes.push({ ...frame, row, source: remote[i] ? 'tmdb' : 'local' })
     if (scenes.length === 4) break
   }
-  const source = scenes[0]?.source ?? (remote.includes(undefined) ? undefined : 'none')
+  const waiting = pending !== -1 || remote.includes(undefined)
+  const source = scenes[0]?.source ?? (waiting ? undefined : 'none')
   useEffect(() => {
     if (enabled && source) onInitialArtwork(source)
   }, [enabled, source, onInitialArtwork])
@@ -96,9 +96,7 @@ export function Hero({
     </div>
   )
   if (!entry || !entry.next)
-    return withRail(
-      remote.includes(undefined) ? <div className="library-hero" aria-busy="true" /> : null,
-    )
+    return withRail(waiting ? <div className="library-hero" aria-busy="true" /> : null)
   const { item, next } = entry
   const title = episodeName(next.title)
   return withRail(

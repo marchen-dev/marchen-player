@@ -1,5 +1,5 @@
 import type { DB_Library } from '@renderer/database/schemas/library'
-import { selectBackdrop } from '@renderer/page/library/artwork'
+import { nextLocalBackdrop, selectBackdrop } from '@renderer/page/library/artwork'
 import { cachedBackdrop, loadBackdrop } from '@renderer/services/library/scenes'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -69,5 +69,17 @@ describe('影视库横幅首次选图', () => {
     cancel()
     await vi.advanceTimersByTimeAsync(500)
     expect(commit).not.toHaveBeenCalled()
+  })
+})
+
+describe('轮播截图按需解码', () => {
+  it('横幅未决时保持顺序，满四张后不再读取截图', () => {
+    expect(nextLocalBackdrop([undefined, null], [])).toBe(-1)
+    expect(nextLocalBackdrop([frame, frame, frame, frame, null], [])).toBe(-1)
+    expect(nextLocalBackdrop([frame, frame, frame, null, null], [null, null, null, frame])).toBe(-1)
+  })
+  it('横幅缺失时仅处理下一个候选，跳过已经失败的截图', () => {
+    expect(nextLocalBackdrop([frame, null, null], [])).toBe(1)
+    expect(nextLocalBackdrop([frame, null, null], [null, null])).toBe(2)
   })
 })

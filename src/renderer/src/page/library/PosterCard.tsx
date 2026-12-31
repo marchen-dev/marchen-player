@@ -1,7 +1,10 @@
 import type { LibraryEntry } from './selectors'
+import { readThumbnails } from '@renderer/database/lib/library-playback'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { imageUrl, posterSources } from '@renderer/services/library/artwork'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
+import { replaceEqualDeep } from '@tanstack/react-query'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArtworkImage } from './ArtworkImage'
@@ -14,7 +17,7 @@ export interface CardEvents {
 export const PosterCard = memo(
   ({ entry, wide, onPlay, onDetails }: CardEvents & { entry: LibraryEntry; wide: boolean }) => {
     const { t } = useTranslation('library')
-    const { item, position, next, thumbnail } = entry
+    const { item, position, next } = entry
     const cardRef = useRef<HTMLElement>(null)
     useEffect(() => {
       const card = cardRef.current
@@ -38,7 +41,6 @@ export const PosterCard = memo(
     const direct = wide && !!next
     const sources = wide
       ? [
-          thumbnail,
           imageUrl(next?.stillPath, 'w300'),
           imageUrl(item.artwork?.backdropPath, 'w1280'),
           ...posterSources(item),
@@ -84,7 +86,13 @@ export const PosterCard = memo(
           }
         >
           {direct ? (
-            <PlaybackArtwork sources={sources} playable position={position} />
+            <WatchingArtwork
+              key={next.fileHash}
+              hash={next.fileHash}
+              sources={sources}
+              playable
+              position={position}
+            />
           ) : (
             <span className="library-art">
               <i className="icon-[mingcute--movie-line]" />
@@ -106,5 +114,29 @@ export const PosterCard = memo(
       </article>
     )
   },
+  // 补图会重新查询整张作品表，内容相同的卡片继续复用。
+  (prev, next) =>
+    prev.wide === next.wide &&
+    prev.onPlay === next.onPlay &&
+    prev.onDetails === next.onDetails &&
+    replaceEqualDeep(prev.entry, next.entry) === prev.entry,
 )
 PosterCard.displayName = 'PosterCard'
+
+// 只给挂载的继续观看卡读截图。索引返回前保持原占位，避免短暂显示海报。
+function WatchingArtwork({
+  hash,
+  sources,
+  ...props
+}: React.ComponentProps<typeof PlaybackArtwork> & { hash?: string }) {
+  const thumbnail = useLiveQuery(
+    async () => (hash ? ((await readThumbnails([hash])).get(hash) ?? null) : null),
+    [hash],
+  )
+  return (
+    <PlaybackArtwork
+      {...props}
+      sources={thumbnail === undefined ? [] : [thumbnail ?? undefined, ...sources]}
+    />
+  )
+}

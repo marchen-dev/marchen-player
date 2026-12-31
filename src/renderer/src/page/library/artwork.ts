@@ -1,15 +1,19 @@
 import type { DB_Library } from '@renderer/database/schemas/library'
 import type { Scene } from '@renderer/services/library/scenes'
 import type { CSSProperties } from 'react'
+import type { LibraryEntry } from './selectors'
+import { readThumbnails } from '@renderer/database/lib/library-playback'
 import { ipcClient } from '@renderer/lib/client'
 import {
   backdropUrl,
   cachedBackdrop,
+  decodeScene,
   loadBackdrop,
   loadPoster,
 } from '@renderer/services/library/scenes'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useEffect, useState } from 'react'
+import { lastEpisode } from './selectors'
 
 // 按剧照色相在四组参考色间连续过渡，粉色跨过 0° 后接暖黄。
 const playbackColors = [
@@ -115,4 +119,55 @@ export function selectBackdrop(item: DB_Library, commit: (scene?: Scene) => void
   }
   void loadBackdrop(item).then(finish)
   return stop
+}
+
+// 只处理轮播实际需要的下一张回退图。已有四张或前一张仍在选图时不再发起读取。
+export function useLocalBackdrop(rows: LibraryEntry[], remote: (Scene | null | undefined)[]) {
+  const [local, setLocal] = useState<(Scene | null)[]>([])
+  const pending = nextLocalBackdrop(remote, local)
+  const item = rows[pending]?.item
+
+  useEffect(() => {
+    if (!item) return
+    const hashes = item.episodes.flatMap((ep) => (ep.fileHash ? [ep.fileHash] : []))
+    const last = lastEpisode(item)?.fileHash
+    let live = true
+    async function load() {
+      const images = await readThumbnails(hashes)
+      const preferred = last && images.get(last)
+      const fallback = images.values().next().value
+      for (const src of new Set([preferred, fallback])) {
+        if (!live || !src) continue
+        const frame = await decodeScene(src)
+        if (frame) return frame
+      }
+      return undefined
+    }
+    void load()
+      .catch((error) => {
+        reportOperationalError('player', 'library.thumbnail', error, true)
+      })
+      .then((frame) => {
+        if (live)
+          setLocal((prev) => {
+            const next = prev.slice()
+            next[pending] = frame || null
+            return next
+          })
+      })
+    return () => {
+      live = false
+    }
+  }, [pending, item])
+  return [local, pending] as const
+}
+
+export function nextLocalBackdrop(remote: (Scene | null | undefined)[], local: (Scene | null)[]) {
+  let count = 0
+  for (let i = 0; i < remote.length && count < 4; i++) {
+    if (remote[i] === undefined) break
+    if (remote[i] || local[i]) count++
+    else if (local[i] === undefined) return i
+  }
+  return -1
 }

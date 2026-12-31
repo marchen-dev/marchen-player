@@ -12,7 +12,7 @@ function sample(image: HTMLImageElement) {
   const canvas = document.createElement('canvas')
   canvas.width = 64
   canvas.height = 36
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return
   ctx.drawImage(image, 0, 0, 64, 36)
   return dominantHue(ctx.getImageData(0, 0, 64, 36).data, 64)
@@ -30,14 +30,38 @@ async function decode(src: string, cors = false) {
   }
 }
 
+// 截图会随进度替换，用内容摘要区分版本。只持久化最近 32 个色相。
+const hueKey = 'marchen:library:snapshot-hues'
+function readHues(): [string, number][] {
+  const entries = JSON.parse(localStorage.getItem(hueKey) ?? '[]')
+  return Array.isArray(entries)
+    ? entries.filter(
+        (pair) => Array.isArray(pair) && typeof pair[0] === 'string' && Number.isFinite(pair[1]),
+      )
+    : []
+}
+
 export async function decodeScene(src: string): Promise<Scene | undefined> {
   const image = await decode(src)
   if (!image || image.naturalWidth / image.naturalHeight < 1.4) return
+  let key: string | undefined
   try {
-    return { src, hue: sample(image) }
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src))
+    key = Array.from(new Uint8Array(digest)).join('.')
+    const cached = readHues().find(([id]) => id === key)
+    if (cached) return { src, hue: cached[1] }
   } catch {
-    return { src }
+    // 缓存不可用时仍可正常取色。
   }
+  let hue: number | undefined
+  try {
+    hue = sample(image)
+    if (key && hue != null)
+      localStorage.setItem(hueKey, JSON.stringify([[key, hue], ...readHues()].slice(0, 32)))
+  } catch {
+    // 取色或写缓存失败不影响图片展示。
+  }
+  return { src, hue }
 }
 
 export const backdropUrl = (item: DB_Library) => imageUrl(item.artwork?.backdropPath, 'w1280')

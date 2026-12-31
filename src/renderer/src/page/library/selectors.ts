@@ -1,4 +1,6 @@
+import type { LibraryPlayback } from '@renderer/database/lib/library-playback'
 import type { DB_Library } from '@renderer/database/schemas/library'
+import { isRemoteKind } from '@marchen-dev/shared/media'
 import { resumeTime } from '@renderer/services/history/progress'
 
 export type LibrarySort = 'added' | 'recent' | 'name'
@@ -77,12 +79,13 @@ export interface LibraryEntry {
   next?: DB_Library['episodes'][number]
   source?: LibrarySource
   position?: EpisodeProgress
-  thumbnail?: string
   continuing?: boolean
 }
 export function playbackPosition(position?: EpisodeProgress) {
   if (!position || !(position.duration > 0 && position.progress > 0)) return
-  return position.progress > position.duration ? { ...position, progress: position.duration } : position
+  return position.progress > position.duration
+    ? { ...position, progress: position.duration }
+    : position
 }
 export function episodeName(title: string) {
   return title.trim().replace(/^(?:第\s*\d+\s*[话話集]|(?:ep(?:isode)?\s*)?\d+)$/i, '')
@@ -94,4 +97,47 @@ export function summaryLine(value: string) {
   const line = value.trim().split(/\r?\n/)[0] ?? ''
   const first = line.match(/^.{8,56}?[。！？!?]/u)?.[0]
   return first ?? line
+}
+
+export function libraryRows(
+  shows: DB_Library[],
+  records: LibraryPlayback[],
+  language: string,
+  providers?: Set<string>,
+) {
+  const available = new Map<string, string>()
+  const progress = new Map<string, EpisodeProgress>()
+  for (const { hash, kind, sourceId, duration, progress: time } of records) {
+    if (kind === 'provider-item' && providers && (!sourceId || !providers.has(sourceId))) continue
+    available.set(hash, kind)
+    if (duration > 0) progress.set(hash, { duration, progress: time })
+  }
+  const byId = new Map<number, LibraryEntry>()
+  for (const original of shows) {
+    let source: LibrarySource | undefined
+    const item = {
+      ...original,
+      episodes: original.episodes.map((ep) => {
+        if (!ep.fileHash) return ep
+        const kind = available.get(ep.fileHash)
+        if (!kind) return { ...ep, fileHash: undefined }
+        if (kind === 'electron-file') source = mergeLibrarySource(source, 'local')
+        else if (isRemoteKind({ kind })) source = mergeLibrarySource(source, 'remote')
+        return ep
+      }),
+    }
+    const resume = continueEpisode(item, progress)
+    const next = resume ?? firstPlayable(item)
+    byId.set(item.animeId, {
+      item,
+      next,
+      source,
+      continuing: !!resume,
+      position: next?.fileHash ? playbackPosition(progress.get(next.fileHash)) : undefined,
+    })
+  }
+  const rows = (list: DB_Library[]) => list.map((item) => byId.get(item.animeId)!)
+  const all = rows(filterLibrary(shows, '', 'added', language))
+  const watching = rows(filterLibrary(shows, '', 'recent', language)).filter((e) => e.continuing)
+  return { byId, watching, all }
 }

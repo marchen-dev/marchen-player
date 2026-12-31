@@ -1,12 +1,11 @@
 import type { DB_Library, DB_LibraryEpisode } from '@renderer/database/schemas/library'
-import type { Scene } from '@renderer/services/library/scenes'
 import type { LibraryCardActions } from './LibraryCardContextMenu'
-import type { EpisodeProgress, LibraryEntry, LibrarySource, Section } from './selectors'
-import { isRemoteKind } from '@marchen-dev/shared/media'
+import type { LibraryEntry, Section } from './selectors'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { useToast } from '@renderer/components/ui/toast'
 import { db } from '@renderer/database/db'
+import { readPlayback } from '@renderer/database/lib/library-playback'
 import { removeLibraryEntry, resetLibraryProgress } from '@renderer/database/lib/library-writer'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
@@ -15,7 +14,6 @@ import { ipcClient } from '@renderer/lib/client'
 import { i18n } from '@renderer/lib/i18n'
 import { checkIsVideoType } from '@renderer/lib/utils'
 import { RouteName } from '@renderer/router'
-import { decodeScene } from '@renderer/services/library/scenes'
 import { selectFileBatch } from '@renderer/services/player-loading/file-playlist'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
@@ -31,141 +29,7 @@ import { EmptyState } from './EmptyState'
 import { Hero } from './Hero'
 import { LibraryShell } from './LibraryShell'
 import { AllTitles, PosterGrid, Rail } from './PosterGrid'
-import {
-  continueEpisode,
-  filterLibrary,
-  firstPlayable,
-  lastEpisode,
-  mergeLibrarySource,
-  playbackPosition,
-} from './selectors'
-
-interface LibraryInfo {
-  available: Set<string>
-  thumbnails: Map<string, string>
-  sources: Map<number, LibrarySource>
-  progress: Map<string, EpisodeProgress>
-}
-
-// 每条历史只扫描一次，不在列表缓存中保留整库的截图和弹幕。
-async function loadInfo(
-  items: DB_Library[],
-  providers?: Set<string>,
-): Promise<LibraryInfo & { fallback: Map<number, string> }> {
-  const fallback = new Map<number, string>()
-  const available = new Set<string>()
-  const thumbnails = new Map<string, string>()
-  const progress = new Map<string, EpisodeProgress>()
-  const latest = items
-    .filter((item) => item.lastWatchedEpisodeId != null)
-    .map((item) => lastEpisode(item)?.fileHash)
-    .filter(Boolean)
-
-  const wanted = new Set(latest)
-  const active = new Set(items.filter((s) => s.lastWatchedEpisodeId != null).map((s) => s.animeId))
-  const sources = new Map<number, LibrarySource>()
-  const owner = new Map<string, number>()
-  for (const s of items) {
-    for (const ep of s.episodes) if (ep.fileHash) owner.set(ep.fileHash, s.animeId)
-  }
-  if (owner.size === 0) return { available, sources, progress, thumbnails, fallback }
-  await db.history
-    .where('hash')
-    .anyOf([...owner.keys()])
-    .each((rec) => {
-      if (
-        !rec.source ||
-        (rec.source.kind === 'provider-item' && providers && !providers.has(rec.source.sourceId))
-      )
-        return
-      available.add(rec.hash)
-      if (rec.thumbnail && wanted.has(rec.hash)) thumbnails.set(rec.hash, rec.thumbnail)
-      const animeId = owner.get(rec.hash)
-      if (rec.duration > 0)
-        progress.set(rec.hash, { duration: rec.duration, progress: rec.progress })
-      const kind = rec.source?.kind
-      if (animeId == null) return
-      if (rec.thumbnail && active.has(animeId) && !fallback.has(animeId))
-        fallback.set(animeId, rec.thumbnail)
-      if (kind === 'electron-file') {
-        sources.set(animeId, mergeLibrarySource(sources.get(animeId), 'local'))
-      } else if (isRemoteKind(rec.source)) {
-        sources.set(animeId, mergeLibrarySource(sources.get(animeId), 'remote'))
-      }
-    })
-  return { available, sources, progress, thumbnails, fallback }
-}
-
-// 元数据刷新不改变文件关联，不应反复读取包含弹幕、字幕和截图的历史表。
-async function loadPlayback(
-  shows: DB_Library[],
-  providers?: Set<string>,
-): Promise<LibraryInfo & { local: Map<number, Scene> }> {
-  const info = await loadInfo(shows, providers)
-  const local = new Map<number, Scene>()
-  const recent = filterLibrary(shows, '', 'recent', i18n.language)
-    .filter((item) => continueEpisode(item, info.progress) && info.fallback.has(item.animeId))
-    .slice(0, 8)
-  for (let i = 0; i < recent.length && local.size < 4; i += 4) {
-    await Promise.all(
-      recent.slice(i, i + 4).map(async (item) => {
-        const hash = lastEpisode(item)?.fileHash
-        const fallback = info.fallback.get(item.animeId)
-        const src = hash && info.thumbnails.get(hash)
-        const previous = viewCache?.playback.local.get(item.animeId)
-        let frame = src ? (previous?.src === src ? previous : await decodeScene(src)) : undefined
-        if (!frame && fallback && fallback !== src) frame = await decodeScene(fallback)
-        if (frame) local.set(item.animeId, frame)
-      }),
-    )
-  }
-  return {
-    available: info.available,
-    progress: info.progress,
-    sources: info.sources,
-    thumbnails: info.thumbnails,
-    local,
-  }
-}
-type Playback = Awaited<ReturnType<typeof loadPlayback>>
-let viewCache: { key: string; playback: Playback } | undefined
-
-function libraryRows(shows: DB_Library[], info: Playback) {
-  const byId = new Map<number, LibraryEntry>()
-  for (const original of shows) {
-    const item = {
-      ...original,
-      episodes: original.episodes.map((ep) =>
-        ep.fileHash && !info.available.has(ep.fileHash) ? { ...ep, fileHash: undefined } : ep,
-      ),
-    }
-    const last = lastEpisode(item)?.fileHash
-    const resume = continueEpisode(item, info.progress)
-    const next = resume ?? firstPlayable(item)
-    byId.set(item.animeId, {
-      item,
-      next,
-      source: info.sources.get(item.animeId),
-      continuing: !!resume,
-      position: next?.fileHash ? playbackPosition(info.progress.get(next.fileHash)) : undefined,
-      thumbnail: resume?.fileHash
-        ? info.thumbnails.get(resume.fileHash)
-        : last
-          ? info.thumbnails.get(last)
-          : undefined,
-    })
-  }
-  const rows = (list: DB_Library[]) => list.map((item) => byId.get(item.animeId)!)
-  const all = rows(filterLibrary(shows, '', 'added', i18n.language))
-  const watching = rows(filterLibrary(shows, '', 'recent', i18n.language)).filter(
-    (e) => e.continuing,
-  )
-  const banner = watching.flatMap((row) => {
-    const frame = info.local.get(row.item.animeId)
-    return frame ? [{ ...frame, row }] : []
-  })
-  return { byId, banner, watching, all }
-}
+import { libraryRows } from './selectors'
 
 export default function Library() {
   const { t } = useTranslation(['library', 'player', 'app'])
@@ -178,32 +42,15 @@ export default function Library() {
   const { data: sources } = useMediaSources()
   // 离开影视库期间可能完成补图，选图前读取最新路径。
   const shows = useLiveQuery(() => db.library.toArray(), [])
-  const playbackKey = useMemo(
-    () =>
-      JSON.stringify(
-        shows?.map((s) => [
-          s.animeId,
-          s.lastWatchedEpisodeId,
-          ...s.episodes.flatMap((ep) => (ep.fileHash ? [ep.fileHash] : [])),
-        ]),
-      ),
-    [shows],
-  )
-  const playback = useLiveQuery(
-    () =>
-      shows
-        ? loadPlayback(shows, sources ? new Set(sources.map((s) => s.id)) : undefined)
-        : undefined,
-    [playbackKey, sources],
-    viewCache?.key === playbackKey ? viewCache?.playback : undefined,
-  )
+  // 进度与作品并行读取。媒体源列表和补图变化只重新计算展示行。
+  const playback = useLiveQuery(readPlayback, [])
   const entries = useMemo(
-    () => (shows && playback ? libraryRows(shows, playback) : undefined),
-    [shows, playback],
+    () =>
+      shows && playback
+        ? libraryRows(shows, playback, i18n.language, sources && new Set(sources.map((s) => s.id)))
+        : undefined,
+    [shows, playback, sources],
   )
-  useEffect(() => {
-    if (shows && playback) viewCache = { key: playbackKey, playback }
-  }, [shows, playback, playbackKey])
   const [section, setSection] = useState<Section | null>(null)
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -350,7 +197,6 @@ export default function Library() {
                 .map((row) => row.item.animeId)
                 .join(',')}
               enabled={!section && !detailEntry}
-              localScenes={entries.banner}
               watching={entries.watching}
               onInitialArtwork={reportHero}
               onPlay={(row) => {

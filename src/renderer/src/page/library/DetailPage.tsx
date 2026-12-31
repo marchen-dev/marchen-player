@@ -1,6 +1,6 @@
 import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import type { LibraryEntry, Section } from './selectors'
-import { db } from '@renderer/database/db'
+import { readPlayback, readThumbnails } from '@renderer/database/lib/library-playback'
 import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
 import { artworkSrc, posterSources } from '@renderer/services/library/artwork'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
@@ -37,38 +37,36 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
   const historyKey = JSON.stringify(
     item.episodes.flatMap((ep) => (ep.fileHash ? [ep.fileHash] : [])),
   )
-  const detail = useLiveQuery(async () => {
-    const preview = entry.thumbnail ? decodeScene(entry.thumbnail) : undefined
+  const info = useLiveQuery(async () => {
     const result = new Map<string, EpisodeInfo>()
     const hashes = item.episodes.flatMap((ep) => (ep.fileHash ? [ep.fileHash] : []))
-    if (hashes.length)
-      await db.history
-        .where('hash')
-        .anyOf(hashes)
-        .each(({ hash, thumbnail, duration, progress }) => {
-          result.set(hash, { thumbnail, duration, progress })
-        })
-    let scene = await preview
-    if (!scene) {
-      const hash = lastEpisode(item)?.fileHash
-      const frames = new Set<string>()
-      const last = hash && result.get(hash)?.thumbnail
-      if (last) frames.add(last)
-      for (const record of result.values()) {
-        if (record.thumbnail) frames.add(record.thumbnail)
-        if (frames.size >= 5) break
-      }
-      for (const src of frames) {
-        if (src === entry.thumbnail) continue
-        scene = await decodeScene(src)
-        if (scene) break
-      }
+    const wanted = new Set(hashes)
+    const [records, thumbnails] = await Promise.all([readPlayback(), readThumbnails(hashes)])
+    for (const { hash, duration, progress } of records) {
+      if (wanted.has(hash))
+        result.set(hash, { duration, progress, thumbnail: thumbnails.get(hash) })
     }
-    return { info: result, scene }
-  }, [historyKey, item.lastWatchedEpisodeId, entry.thumbnail])
-  const info = detail?.info
-  const scene = remote === null ? detail?.scene : remote
-  const ready = remote !== undefined && !!detail
+    return result
+  }, [historyKey])
+  const local = useLiveQuery(async () => {
+    if (remote !== null || !info) return null
+    let scene
+    const hash = lastEpisode(item)?.fileHash
+    const frames = new Set<string>()
+    const last = hash && info.get(hash)?.thumbnail
+    if (last) frames.add(last)
+    for (const record of info.values()) {
+      if (record.thumbnail) frames.add(record.thumbnail)
+      if (frames.size >= 5) break
+    }
+    for (const src of frames) {
+      scene = await decodeScene(src)
+      if (scene) break
+    }
+    return scene ?? null
+  }, [info, item.lastWatchedEpisodeId, remote])
+  const scene = remote === null ? local : remote
+  const ready = scene !== undefined && !!info
   const poster = usePosterTheme(initialArtwork, ready && scene?.hue == null)
   const single = item.totalEpisodes === 1 && item.episodes.length === 1
   const duration = single && next?.fileHash ? info?.get(next.fileHash)?.duration : undefined

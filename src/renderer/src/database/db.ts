@@ -4,7 +4,7 @@ import type { DB_Library } from './schemas/library'
 
 import Dexie from 'dexie'
 import { LOCAL_DB_NAME, TABLES } from './constants'
-import { dbSchema } from './db.schema'
+import { dbSchema, librarySchema } from './db.schema'
 import { assertPersistentMediaPath } from './persistence/media-path'
 
 class LocalDB extends Dexie {
@@ -15,6 +15,7 @@ class LocalDB extends Dexie {
     super(LOCAL_DB_NAME)
     // 新业务存储独立初始化，不搬迁或删除旧 origin/旧数据库的数据。
     this.version(1).stores(dbSchema)
+    this.version(2).stores(librarySchema)
     this.history = this.table(TABLES.HISTORY)
     this.library = this.table(TABLES.LIBRARY)
     this.history.hook('creating', (_primaryKey, record) => assertPersistentMediaPath(record))

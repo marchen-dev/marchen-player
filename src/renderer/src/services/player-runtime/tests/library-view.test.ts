@@ -4,6 +4,7 @@ import {
   episodeName,
   filterLibrary,
   firstPlayable,
+  libraryRows,
   playbackPosition,
   preferGallery,
   summaryLine,
@@ -89,4 +90,26 @@ describe('影视库', () => {
     expect(dominantHue(new Uint8ClampedArray([140, 140, 140, 255]), 1)).toBeUndefined()
     expect(dominantHue(new Uint8ClampedArray([0, 0, 255, 255]), 1)).toBe(240)
   })
+})
+
+it('索引驱动续播并排除已移除媒体源、已删除文件', () => {
+  const item = show({ lastWatchedEpisodeId: 4 })
+  const records = [
+    { hash: 'file-3', kind: 'electron-file', progress: 95, duration: 100 },
+    { hash: 'file-4', kind: 'provider-item', sourceId: 'nas', progress: 5, duration: 100 },
+  ]
+  const connected = libraryRows([item], records, 'zh-CN', new Set(['nas']))
+  expect(connected.watching[0]).toMatchObject({
+    source: 'mixed',
+    next: { episodeId: 5 },
+    position: { progress: 5 },
+  })
+  const removed = libraryRows([item], records, 'zh-CN', new Set())
+  expect(removed.watching[0]).toMatchObject({
+    source: 'local',
+    next: { episodeId: 4 },
+    position: { progress: 95 },
+  })
+  expect(removed.all[0].item.episodes[4].fileHash).toBeUndefined()
+  expect(libraryRows([item], [], 'zh-CN').all[0].next).toBeUndefined()
 })
