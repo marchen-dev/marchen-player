@@ -1,6 +1,63 @@
 # CHANGELOG
 
 
+# [1.3.0](https://github.com/marchen-dev/marchen-player/compare/v1.2.1...v1.3.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **danmaku:** 复制成功在悬停按钮反馈，保留播放器与官网的失败提示 ([89b9620](https://github.com/marchen-dev/marchen-player/commit/89b962096379846f7cb585288b60aab363721be2))
+* **history:** 定位期间只保存已确认的播放进度 ([5ff5a07](https://github.com/marchen-dev/marchen-player/commit/5ff5a076fd509c432f8e403bfad4101015184070))
+* **media:** 区分远程范围错误与失效租约并限制重复重试 ([68d98af](https://github.com/marchen-dev/marchen-player/commit/68d98af3857c7d404bdc71104ed7a6366a71a638))
+* **player:** 加载视频和重连期间允许拖动桌面窗口 ([fcf8492](https://github.com/marchen-dev/marchen-player/commit/fcf849295c584ff1fd891103073e070ddfde7183))
+* **player:** 统一翻译和缓存确认弹窗，隔离通知与弹窗快捷键 ([42d12b6](https://github.com/marchen-dev/marchen-player/commit/42d12b61f6b627e3ae540ceb09d5861f60d53c63))
+* **player:** 修复 Windows 分数缩放下拖动窗口持续变大 ([f1220a8](https://github.com/marchen-dev/marchen-player/commit/f1220a873a0b7d74439d85c4e10cc153276b990f))
+* **player:** 展开错误详情时保持标题和操作按钮位置稳定 ([a9a5056](https://github.com/marchen-dev/marchen-player/commit/a9a5056556404e821a7e5a3ff4b1fa02823049b4))
+* **player:** 弹窗打开时暂停播放并按原状态恢复 ([2f11c65](https://github.com/marchen-dev/marchen-player/commit/2f11c65b8a35b76341bf1441952c5cc24733bfa7))
+* **player:** 避免拖动音量和进度滑块边缘时误触拖拽 ([ecad83e](https://github.com/marchen-dev/marchen-player/commit/ecad83eb52f8d207796fb0375270ecc4f2bbf7ab))
+* **site:** 将官网试玩加载背景换为《FX战士久留美》画面 ([f62d335](https://github.com/marchen-dev/marchen-player/commit/f62d335d47f05d3fa0f960ccc888e97c5d849c98))
+* **subtitles:** 识别误标的 MP4，隔离内嵌扫描失败并保留外挂字幕 ([8823e4d](https://github.com/marchen-dev/marchen-player/commit/8823e4d60e449236c8215d16c444857aca12dba6))
+* **subtitles:** 避免窗口拖动时画布尺寸抖动导致字幕闪烁 ([5afab6e](https://github.com/marchen-dev/marchen-player/commit/5afab6e8f0c459b9d9dc4bbe007059eb34b80b8c))
+* **translation:** 修复热更新时翻译服务和下载确认状态残留 ([36e7c9d](https://github.com/marchen-dev/marchen-player/commit/36e7c9d4e65d261727e8cdb81a92f89a75b0255a))
+* **web:** 保留 EdgeOne 备用部署的默认分文件缓存策略 ([66e4e0a](https://github.com/marchen-dev/marchen-player/commit/66e4e0a32d3aaede7bb4f4f4698d0084bc96d286))
+* **web:** 将客户端下载入口指向官网下载区 ([9f6c144](https://github.com/marchen-dev/marchen-player/commit/9f6c1441a408b9242c22a741ef67fd3733245bbb))
+* **web:** 移除示例番剧开播时的拖入视频引导 ([60f19a9](https://github.com/marchen-dev/marchen-player/commit/60f19a9444beea06294b0488467668d1629d5b08))
+
+
+### Features
+
+* **danmaku:** 按视频记住直接播放选择，关闭弹窗仅跳过本次 ([bd89bf3](https://github.com/marchen-dev/marchen-player/commit/bd89bf37830bdc9ad66991bc6420a8771191fd67))
+* **library:** 增加影视库首屏及封面加载骨架屏 ([1bee32b](https://github.com/marchen-dev/marchen-player/commit/1bee32bedbf50c91b2cdd0c380e39340173421ec))
+* **player:** 支持桌面端拖动画面移动窗口并隔离点击手势 ([9b937ea](https://github.com/marchen-dev/marchen-player/commit/9b937ea26a5e232eae9b224f75efb228328aab5c))
+* **player:** 优化播放控件、分段选择器及拖拽交互 ([f20a137](https://github.com/marchen-dev/marchen-player/commit/f20a137390f43900ce96982c62b0314d91b7eaf7))
+* **player:** 统一弹幕匹配、屏蔽和列表弹窗设计 ([393d52a](https://github.com/marchen-dev/marchen-player/commit/393d52a2d41cfc7f17cc6850516020e76d7b0c2c))
+* **player:** 统一播放提示队列与弹幕、字幕导入反馈 ([f2c533c](https://github.com/marchen-dev/marchen-player/commit/f2c533c48f8bd1efd368d82c7d19fe266dad53ce))
+* **player:** 统一播放器玻璃材质并让提示避开设置侧栏 ([f759b4e](https://github.com/marchen-dev/marchen-player/commit/f759b4e6a2f6a935146580dfc01ce9180a76827f))
+* **player:** 重构弹幕选择弹窗并支持从视频链接导入弹幕 ([84f2873](https://github.com/marchen-dev/marchen-player/commit/84f28736491570b49a4712021be9d547273e8773))
+* **player:** 调整弹幕匹配提示时长并按视频记住主动关闭 ([cf71ce0](https://github.com/marchen-dev/marchen-player/commit/cf71ce04848f708b6fee69315c08da9353fb2119))
+* **player:** 精简音量与长按加速提示，统一播放通知并避让控制栏 ([dd3a958](https://github.com/marchen-dev/marchen-player/commit/dd3a95818571aef0e8affb662df2cc71af7fd969))
+* **player:** 默认优先播放视频并提示后台匹配的剧集与弹幕数量 ([355f1d2](https://github.com/marchen-dev/marchen-player/commit/355f1d2c7e6e25dd327f24a1c38758b9f0d66dbe))
+* **player:** Web 和桌面端记住音量并在开播前恢复 ([937a90d](https://github.com/marchen-dev/marchen-player/commit/937a90df1d2e2629e745eba63343f2042fcd7ba4))
+* **sidebar:** 在桌面侧栏设置上方提供播放记录入口 ([6253388](https://github.com/marchen-dev/marchen-player/commit/62533887271148697ee0df4959868f15f78114f0))
+* **site:** 支持产品截图放大预览 ([3ebd029](https://github.com/marchen-dev/marchen-player/commit/3ebd029114483d57e3edec756d70f6d46529d575))
+* **site:** 移动端优先打开网页版，区分访问设备与桌面下载目标 ([a5d984d](https://github.com/marchen-dev/marchen-player/commit/a5d984d28a12834331ce9367eb3100d3f2b6dccb))
+* **subtitles:** 识别外挂字幕和本地弹幕的文本编码，统一桌面与 Web 解码 ([df366e1](https://github.com/marchen-dev/marchen-player/commit/df366e11b78f0080157d819608feded89332e8e9))
+* **web:** 更换示例番剧为《FX战士久留美》片段并调整官网试玩起点 ([cca6360](https://github.com/marchen-dev/marchen-player/commit/cca636043025018611fe13b99e4a87da7b4553de))
+
+
+### Performance Improvements
+
+* **library:** 用复合索引读取进度并按需加载影视库截图 ([e099d70](https://github.com/marchen-dev/marchen-player/commit/e099d7010af2927702eec56902efb17f753edc81))
+* **library:** 预加载影视库首屏并批量读取缓存截图，减少切换时的灰卡闪烁 ([6867c78](https://github.com/marchen-dev/marchen-player/commit/6867c78d6b06f6d6620565db4ddd3c4406a960bf))
+* **media:** 以强 ETag 和资源地址复用远程视频识别指纹 ([4302f7b](https://github.com/marchen-dev/marchen-player/commit/4302f7bbe2fcdb6382d5644bbdbd93a3bf6a4ca4))
+* **media:** 按需创建媒体输入和元数据，复用读取租约 ([3d615a2](https://github.com/marchen-dev/marchen-player/commit/3d615a28ccc30a8fecfc6ea21757c32ddf95697f))
+* **player:** 共享远程视频前缀并将后台识别与首帧加载解耦 ([4d04ff5](https://github.com/marchen-dev/marchen-player/commit/4d04ff585a0e57e28a0536aacbce4b31192bfd3a))
+
+
+### Reverts
+
+* Revert "docs: 将中英文 README 封面换为夜间版" ([0d45272](https://github.com/marchen-dev/marchen-player/commit/0d45272a41d83fa65f6bae9c24c2102da0854659))
+
 ## [1.2.1](https://github.com/marchen-dev/marchen-player/compare/v1.2.0...v1.2.1) (2026-12-26)
 
 
@@ -29,9 +86,9 @@
 ### Features
 
 * **dialog:** 点击遮罩时提示使用关闭按钮 ([9b94962](https://github.com/marchen-dev/marchen-player/commit/9b9496292bcecba3523305315029ff8e8d8da5c8))
+* **library:** 让首页继续观看进度条跟随 Banner 主题色 ([4d2fb36](https://github.com/marchen-dev/marchen-player/commit/4d2fb36f76a4358479241b257181b2448d6844f4))
 * **library:** 优化可播放剧集的剧照展示并让选集跟随横幅配色 ([f489151](https://github.com/marchen-dev/marchen-player/commit/f489151dae325dc2ad7463a7ef86cd22dda2b422))
 * **library:** 补充播放入口、横幅及选集交互埋点和统计说明 ([17ec445](https://github.com/marchen-dev/marchen-player/commit/17ec445e70421909f5373db05599d46720b40042))
-* **library:** 让首页继续观看进度条跟随 Banner 主题色 ([4d2fb36](https://github.com/marchen-dev/marchen-player/commit/4d2fb36f76a4358479241b257181b2448d6844f4))
 * **library:** 重构影视库浏览和详情页并接入 TMDB 海报与剧照 ([2db76dc](https://github.com/marchen-dev/marchen-player/commit/2db76dc40320197cdcce0d9a37d277cc3923a072))
 * **media-sources:** 支持自定义列表列宽和按媒体属性排序 ([4164eec](https://github.com/marchen-dev/marchen-player/commit/4164eeccbd3eab0d0f078e183e0d5a77aa09a603))
 * **player:** 支持从历史记录加载时跳过续播进度 ([2a219c3](https://github.com/marchen-dev/marchen-player/commit/2a219c37e687963b2dae897cd1e4e3d733b55063))
@@ -55,8 +112,8 @@
 
 ### Features
 
-* **media-sources:** 添加条目右键菜单、详情和从头播放 ([8d2ce4e](https://github.com/marchen-dev/marchen-player/commit/8d2ce4ec5aa4f0d0bda8b528b996bf34f7d84b9d))
 * **media-sources:** 直接恢复浏览目录，整合来源管理、搜索和排序 ([fb0e8f9](https://github.com/marchen-dev/marchen-player/commit/fb0e8f9f62c18e0316d2774ebb7a5e21b4f47030))
+* **media-sources:** 添加条目右键菜单、详情和从头播放 ([8d2ce4e](https://github.com/marchen-dev/marchen-player/commit/8d2ce4ec5aa4f0d0bda8b528b996bf34f7d84b9d))
 * **player:** H5 内核拖动进度条时实时更新画面，松手恢复播放状态 ([df5c797](https://github.com/marchen-dev/marchen-player/commit/df5c79703cf4f297abe29a66b2479ae9d0430e91))
 * **site:** 添加官网中英文分享图 ([dfddc5f](https://github.com/marchen-dev/marchen-player/commit/dfddc5fb63773ea2669593631daae11ff8d31605))
 * **telemetry:** 检测桌面端主进程和渲染进程卡死并记录播放操作 ([7ff46fa](https://github.com/marchen-dev/marchen-player/commit/7ff46fa9f2151b66ab4eb156479c44325ec261ff))
@@ -90,10 +147,10 @@
 * **danmaku:** 保留原文并在上屏时应用繁简和翻译偏好 ([5267d3f](https://github.com/marchen-dev/marchen-player/commit/5267d3fdd7fe45ed6dd5b0da1d2c6c16b7620855))
 * **danmaku:** 暂停后方关联弹幕并优化轨道预排和小窗口布局 ([f79177c](https://github.com/marchen-dev/marchen-player/commit/f79177c9420d7ed8db86a641c5de00937abdc9fd))
 * **danmaku:** 缓冲时暂停弹幕并去重播放状态更新 ([1b31982](https://github.com/marchen-dev/marchen-player/commit/1b31982a8bb37a5cae985dffd17e5b47c7d9b091))
-* **player:** HEVC 视频在 WebCodecs 解码失败时自动回退到 WASM 软解 ([3033418](https://github.com/marchen-dev/marchen-player/commit/3033418239345576de5d7200199c45944e10c895))
-* **player:** 兼容内核跳转、变速和切换音轨时保留画面，避免黑闪 ([9b7e8b0](https://github.com/marchen-dev/marchen-player/commit/9b7e8b053738dff802ac3947a13949a24544b5bf))
 * **player:** 限制音轨探测开销并在切换前校验音频数据 ([03102b7](https://github.com/marchen-dev/marchen-player/commit/03102b78d86607e62999e03ecef92953596b0194))
 * **player:** 音频首帧读取失败时释放未呈现的视频帧 ([d913555](https://github.com/marchen-dev/marchen-player/commit/d913555f9b4112152a0c5ce3ed0cd73b922ed778))
+* **player:** 兼容内核跳转、变速和切换音轨时保留画面，避免黑闪 ([9b7e8b0](https://github.com/marchen-dev/marchen-player/commit/9b7e8b053738dff802ac3947a13949a24544b5bf))
+* **player:** HEVC 视频在 WebCodecs 解码失败时自动回退到 WASM 软解 ([3033418](https://github.com/marchen-dev/marchen-player/commit/3033418239345576de5d7200199c45944e10c895))
 
 
 ### Features
@@ -105,11 +162,11 @@
 
 ### Performance Improvements
 
-* **danmaku:** 复用排序键并跳过格式异常的弹幕 ([a6d085f](https://github.com/marchen-dev/marchen-player/commit/a6d085f6383236ce70bb7f7a49ebbc8a599de75f))
 * **danmaku:** 批量测量并复用布局缓存，补充浏览器性能基准 ([2b388ab](https://github.com/marchen-dev/marchen-player/commit/2b388ab2d629018ba264f72008a0fa9b1a9108bb))
+* **danmaku:** 复用排序键并跳过格式异常的弹幕 ([a6d085f](https://github.com/marchen-dev/marchen-player/commit/a6d085f6383236ce70bb7f7a49ebbc8a599de75f))
+* **player:** 升级 HEVC SIMD 软解并优化兼容内核预取与倍速切换 ([0025d48](https://github.com/marchen-dev/marchen-player/commit/0025d48f723cb007f6f0b625de32580407c5c975))
 * **player:** 兼容内核按媒体时间跳过过期视频帧并统计丢帧 ([b1d0677](https://github.com/marchen-dev/marchen-player/commit/b1d06770016f125fe3c6a738d2d16f30bbadb1bd))
 * **player:** 减少兼容内核逐帧播放调用并延后进度通知 ([2cd468b](https://github.com/marchen-dev/marchen-player/commit/2cd468bce0d57781b4fd0b9a4cec0e2fcc017ddb))
-* **player:** 升级 HEVC SIMD 软解并优化兼容内核预取与倍速切换 ([0025d48](https://github.com/marchen-dev/marchen-player/commit/0025d48f723cb007f6f0b625de32580407c5c975))
 
 ## [1.1.14](https://github.com/marchen-dev/marchen-player/compare/v1.1.13...v1.1.14) (2026-12-19)
 
@@ -121,11 +178,11 @@
 
 ### Features
 
+* 右下角远程通知，内容由 PostHog flag 下发 ([974986d](https://github.com/marchen-dev/marchen-player/commit/974986d1aef8fe6d0a039ec70ad958aa57350478))
 * **player:** 兼容内核支持 Dolby TrueHD，默认音轨为空时自动换轨 ([39e8bda](https://github.com/marchen-dev/marchen-player/commit/39e8bdaeab8284a266d73c987e4edb49f7e208f5))
 * **telemetry:** 支持读取 PostHog flag 的 payload 作为远程配置 ([bcc68d4](https://github.com/marchen-dev/marchen-player/commit/bcc68d413580dbb95237a5b358908d7b6db23252))
 * **telemetry:** 桌面更新的检查、下载与安装埋点 ([004d924](https://github.com/marchen-dev/marchen-player/commit/004d92442bbf30733e04dba1d525fe596f3f2025))
 * **update:** Windows / Linux 先从 R2 镜像检查与下载更新，失败回退 GitHub ([0beee79](https://github.com/marchen-dev/marchen-player/commit/0beee79e7fef7c46ea4c46fa20c635bb8532127b))
-* 右下角远程通知，内容由 PostHog flag 下发 ([974986d](https://github.com/marchen-dev/marchen-player/commit/974986d1aef8fe6d0a039ec70ad958aa57350478))
 
 
 ### Performance Improvements
@@ -169,15 +226,15 @@
 
 ### Bug Fixes
 
-* **player:** 按实际播放时间预排兼容内核音频 ([3a28918](https://github.com/marchen-dev/marchen-player/commit/3a2891840ee9c78fa84ecac892a1d238947b5bd0))
 * **player:** 自动滚动展示链接弹幕导入反馈 ([8c451e9](https://github.com/marchen-dev/marchen-player/commit/8c451e9e4d638eecb3d714cb721727be7b617d6c))
+* **player:** 按实际播放时间预排兼容内核音频 ([3a28918](https://github.com/marchen-dev/marchen-player/commit/3a2891840ee9c78fa84ecac892a1d238947b5bd0))
 
 
 ### Features
 
+* **player:** 长按右方向键临时切换至 3 倍速 ([f455256](https://github.com/marchen-dev/marchen-player/commit/f455256085a682e5ce9162960634f3de1b10200e))
 * **player:** 在播放偏好中加入键盘快捷键弹窗 ([436c3c2](https://github.com/marchen-dev/marchen-player/commit/436c3c2f800aa8f42c0f9cfb82656ff574b9c39a))
 * **player:** 调整弹幕显示区域和字号滑块 ([56fc83d](https://github.com/marchen-dev/marchen-player/commit/56fc83d80b6208657ace13795a40d8497920ba22))
-* **player:** 长按右方向键临时切换至 3 倍速 ([f455256](https://github.com/marchen-dev/marchen-player/commit/f455256085a682e5ce9162960634f3de1b10200e))
 
 ## [1.1.9](https://github.com/marchen-dev/marchen-player/compare/v1.1.8...v1.1.9) (2026-11-17)
 
@@ -199,13 +256,13 @@
 
 ### Features
 
-* **danmaku:** 新增弹幕翻译服务并接入渲染器 ([e34f6d0](https://github.com/marchen-dev/marchen-player/commit/e34f6d09d88f571231c3513aded09dc4456a9d6c))
 * **danmaku:** 新增弹幕翻译设置入口、列表对照与翻译模型清理 ([3e81d93](https://github.com/marchen-dev/marchen-player/commit/3e81d93ef47558c09c51fdd1402cc901e4e52963))
-* **i18n:** renderer 接入界面语言 ([df4dc7a](https://github.com/marchen-dev/marchen-player/commit/df4dc7aaf056d17a1b0e03cabc9a1c7a81a2160d))
+* **danmaku:** 新增弹幕翻译服务并接入渲染器 ([e34f6d0](https://github.com/marchen-dev/marchen-player/commit/e34f6d09d88f571231c3513aded09dc4456a9d6c))
+* **i18n:** 文案包补全全部界面的简体中文与英文文案 ([3293ec5](https://github.com/marchen-dev/marchen-player/commit/3293ec53420dfdf53172b65183ebb12d7cb13f20))
 * **i18n:** 主进程语言同步、镜像与应用菜单多语言 ([f7b7c14](https://github.com/marchen-dev/marchen-player/commit/f7b7c1460c7e4c3ab176e9e29dc513e8d1d7afbf))
 * **i18n:** 放开界面语言，正式构建跟随系统语言并提供语言选项 ([8acaf91](https://github.com/marchen-dev/marchen-player/commit/8acaf91728893ad9624975bb4ed2974db38bb910))
-* **i18n:** 文案包补全全部界面的简体中文与英文文案 ([3293ec5](https://github.com/marchen-dev/marchen-player/commit/3293ec53420dfdf53172b65183ebb12d7cb13f20))
 * **i18n:** 新增 @marchen/i18n 文案包与语言解析 ([67f3a32](https://github.com/marchen-dev/marchen-player/commit/67f3a32ebb8299bcb8243c10651b0e30a6195e4d))
+* **i18n:** renderer 接入界面语言 ([df4dc7a](https://github.com/marchen-dev/marchen-player/commit/df4dc7aaf056d17a1b0e03cabc9a1c7a81a2160d))
 * **main:** 主进程的对话框与失败提示跟随界面语言，下载失败原因带错误码保存 ([fa00709](https://github.com/marchen-dev/marchen-player/commit/fa007097e44c10b69a5c340b5eeaaec9ac2537d2))
 * **player:** 数量格式、默认字幕轨道与弹幕字形跟随界面语言 ([278c1c3](https://github.com/marchen-dev/marchen-player/commit/278c1c3d096b456eb47b56189d9723e73b1d3388))
 * **renderer:** 播放器、影视库、媒体源、下载等全部界面迁移到文案包 ([2ff3abd](https://github.com/marchen-dev/marchen-player/commit/2ff3abd82a8e1a85b0be95c8fe71e50bf53a540c))
@@ -221,10 +278,10 @@
 
 ### Bug Fixes
 
-* **player:** 保留侧栏动画并在展开时隐藏 Windows 窗口按钮 ([579a569](https://github.com/marchen-dev/marchen-player/commit/579a56913a3f73e85301f4de6a71ec157da25ea3))
 * **player:** 同步窗口按钮显隐并保留原生全屏退出入口 ([a22c8be](https://github.com/marchen-dev/marchen-player/commit/a22c8be46bd4e98570e3407913ef84d63b8c8ccb))
-* **player:** 恢复 Windows 窗口按钮透明样式 ([cbc0ffe](https://github.com/marchen-dev/marchen-player/commit/cbc0ffe33b2f062a53b4350266bf2627846e64af))
 * **player:** 收紧控制栏高度并在鼠标离窗时隐藏 ([b6cf3d4](https://github.com/marchen-dev/marchen-player/commit/b6cf3d4da43cf3f3930eb1b86b34e5fbdc8161b5))
+* **player:** 保留侧栏动画并在展开时隐藏 Windows 窗口按钮 ([579a569](https://github.com/marchen-dev/marchen-player/commit/579a56913a3f73e85301f4de6a71ec157da25ea3))
+* **player:** 恢复 Windows 窗口按钮透明样式 ([cbc0ffe](https://github.com/marchen-dev/marchen-player/commit/cbc0ffe33b2f062a53b4350266bf2627846e64af))
 
 ## [1.1.6](https://github.com/marchen-dev/marchen-player/compare/v1.1.5...v1.1.6) (2026-11-09)
 
@@ -341,11 +398,11 @@
 
 ### Features
 
-* **danmaku:** 恢复 seek 后的弹幕快照与播放进度 ([91a5c22](https://github.com/marchen-dev/marchen-player/commit/91a5c22b721883691e5a3a0b1f7a00ccd42b0659))
 * **danmaku:** 支持全局不透明度调整 ([2d2feed](https://github.com/marchen-dev/marchen-player/commit/2d2feed6c2a770bbc6ddb0cb83d9e3198c26bbc5))
+* **danmaku:** 恢复 seek 后的弹幕快照与播放进度 ([91a5c22](https://github.com/marchen-dev/marchen-player/commit/91a5c22b721883691e5a3a0b1f7a00ccd42b0659))
+* **player:** 支持画中画与点击画面暂停播放 ([e0f4951](https://github.com/marchen-dev/marchen-player/commit/e0f4951f7e9d9c55d58f2a14539bba63536461c2))
 * **player:** 打开播放列表与连播前重新扫描剧集 ([24d827f](https://github.com/marchen-dev/marchen-player/commit/24d827f323c7408100322817e4c2aee8b126c4d2))
 * **player:** 播放列表按文件名公共部分分组折叠 ([5a089a5](https://github.com/marchen-dev/marchen-player/commit/5a089a56c5ec24d017074c1e58ebfba66875d4fe))
-* **player:** 支持画中画与点击画面暂停播放 ([e0f4951](https://github.com/marchen-dev/marchen-player/commit/e0f4951f7e9d9c55d58f2a14539bba63536461c2))
 
 ## [1.0.5](https://github.com/marchen-dev/marchen-player/compare/v1.0.4...v1.0.5) (2026-10-10)
 
@@ -410,17 +467,17 @@
 
 ### Bug Fixes
 
+* 修复文件关联打开并简化弹幕复制与设置 ([d70c16c](https://github.com/marchen-dev/marchen-player/commit/d70c16cec8ba2aacfd74bf1673b12ad4dc0a2a28))
 * **ci:** 更新 Electron 44 原生模块 ABI 映射 ([47eb4c0](https://github.com/marchen-dev/marchen-player/commit/47eb4c0792b8fc1f26ec361cd558395534b54175))
 * **ci:** 补齐依赖构建审批并清理过期环境配置 ([c9cc865](https://github.com/marchen-dev/marchen-player/commit/c9cc865ffc92e6592b684297aa6c217d34245e35))
-* 修复文件关联打开并简化弹幕复制与设置 ([d70c16c](https://github.com/marchen-dev/marchen-player/commit/d70c16cec8ba2aacfd74bf1673b12ad4dc0a2a28))
 
 
 ### Features
 
+* 支持B站链接弹幕并完善播放器界面 ([7089c4c](https://github.com/marchen-dev/marchen-player/commit/7089c4c26b26dce3f613f8104565e0a122c88d54))
 * **downloads:** 支持 HTTP 并发下载并优化下载交互与主题 ([e8f04f0](https://github.com/marchen-dev/marchen-player/commit/e8f04f0781a45c40879bb4f417177ffb71d73396))
 * **downloads:** 新增 Electron BT 下载与播放联动 ([5489a55](https://github.com/marchen-dev/marchen-player/commit/5489a552f6104f8b606d0e7623ae17dadabcd274))
 * **player:** 显示远程读取进度与媒体传输信息 ([68ccada](https://github.com/marchen-dev/marchen-player/commit/68ccadaf2fe84bca3b8a24b202b71f7c7c866633))
-* 支持B站链接弹幕并完善播放器界面 ([7089c4c](https://github.com/marchen-dev/marchen-player/commit/7089c4c26b26dce3f613f8104565e0a122c88d54))
 
 # [1.0.0-alpha.1](https://github.com/marchen-dev/marchen-player/compare/v1.0.0-alpha.0...v1.0.0-alpha.1) (2026-09-27)
 
