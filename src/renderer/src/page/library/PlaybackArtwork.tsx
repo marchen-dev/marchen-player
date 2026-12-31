@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArtworkImage } from './ArtworkImage'
 
 interface Props {
-  sources: (string | undefined)[]
+  sources: (string | undefined)[] | undefined
   position?: EpisodeProgress
   playable: boolean
   eager?: boolean

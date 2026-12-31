@@ -8,6 +8,7 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sceneStyle, useFixedBackdrops, useLocalBackdrop } from './artwork'
+import { HeroSkeleton } from './LibrarySkeleton'
 import { PlaybackButton } from './PlaybackButton'
 import { episodeName, summaryLine } from './selectors'
 
@@ -95,8 +96,7 @@ export function Hero({
       {children}
     </div>
   )
-  if (!entry || !entry.next)
-    return withRail(waiting ? <div className="library-hero" aria-busy="true" /> : null)
+  if (!entry || !entry.next) return withRail(waiting ? <HeroSkeleton /> : null)
   const { item, next } = entry
   const title = episodeName(next.title)
   return withRail(

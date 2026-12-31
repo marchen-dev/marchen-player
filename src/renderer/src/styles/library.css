@@ -3,6 +3,7 @@
   --library-ink: hsl(var(--foreground));
   --library-muted: hsl(var(--muted-foreground));
   --library-soft: hsl(var(--muted));
+  --library-skeleton: color-mix(in srgb, var(--library-ink) 9%, var(--library-bg));
   --library-pad: 4.6%;
   color: var(--library-ink);
   background: var(--library-bg);
@@ -468,15 +469,47 @@
   object-fit: cover;
 }
 /* 有候选图片时隐藏缺图标记，所有来源失败后恢复。 */
-.library-art:has(img) > i {
+.library-art:has(img, .library-shimmer) > i {
   visibility: hidden;
 }
+.library-hero-skeleton {
+  background: linear-gradient(165deg, var(--library-soft), var(--library-bg) 90%);
+}
+.library-hero-skeleton > div {
+  display: grid;
+  gap: 21px;
+  margin-left: var(--library-pad);
+  width: min(42%, 470px);
+}
+.library-shelf-skeleton {
+  display: flow-root;
+}
+.library-shelf-skeleton > .library-shimmer {
+  margin: 9px var(--library-pad) 25px;
+}
+.library-hero + .library-shelf-skeleton > .library-shimmer {
+  margin-bottom: 21px;
+}
+.library-shelf-skeleton .library-grid-row {
+  position: static;
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  overflow: hidden;
+  padding-bottom: 14px;
+}
 .library-shimmer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--library-skeleton);
+  pointer-events: none;
+}
+.library-art > .library-shimmer,
+.library-detail-poster > .library-shimmer {
   position: absolute;
   inset: 0;
-  overflow: hidden;
   border-radius: inherit;
-  pointer-events: none;
 }
 @keyframes library-shimmer {
   from {
@@ -1029,10 +1062,10 @@
     background: linear-gradient(
       105deg,
       transparent 15%,
-      rgb(255 255 255 / 75%) 50%,
+      rgb(255 255 255 / 52%) 50%,
       transparent 85%
     );
-    animation: library-shimmer 1.8s ease-in-out infinite;
+    animation: library-shimmer 1.8s ease-in-out 150ms infinite backwards;
   }
   .dark .library-shimmer::before {
     opacity: 0.12;

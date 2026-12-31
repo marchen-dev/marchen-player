@@ -93,7 +93,7 @@ export const PosterCard = memo(
             <PlaybackArtwork
               key={next.fileHash}
               eager={eager}
-              sources={thumbnail === undefined ? [] : [thumbnail ?? undefined, ...sources]}
+              sources={thumbnail === undefined ? undefined : [thumbnail ?? undefined, ...sources]}
               playable
               position={position}
             />

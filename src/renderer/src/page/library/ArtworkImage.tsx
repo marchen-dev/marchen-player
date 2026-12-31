@@ -6,11 +6,13 @@ export function ArtworkImage({
   eager,
   onExhausted,
 }: {
-  sources: (string | undefined)[]
+  /** undefined 表示本地截图尚未读完，空数组表示已确认无图。 */
+  sources: (string | undefined)[] | undefined
   eager?: boolean
   onExhausted?: () => void
 }) {
   const [failed, setFailed] = useState<string[]>([])
+  if (!sources) return <span className="library-shimmer" aria-hidden="true" />
   const src = sources.find((url) => url && !failed.includes(url))
   if (!src) return null
   return (
@@ -26,7 +28,7 @@ export function ArtworkImage({
   )
 }
 
-// 每个候选地址独立计时，快速命中时跳过微光和淡入。
+// 骨架立即占位，快速命中时跳过微光动画和淡入。
 function LoadingImage({
   src,
   onError,
@@ -47,7 +49,7 @@ function LoadingImage({
   }, [phase])
   return (
     <>
-      {phase === 'loading' && <span className="library-shimmer" aria-hidden="true" />}
+      {phase !== 'ready' && <span className="library-shimmer" aria-hidden="true" />}
       <img
         src={src}
         alt=""

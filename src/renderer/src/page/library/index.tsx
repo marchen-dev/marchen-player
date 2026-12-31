@@ -27,6 +27,7 @@ import { DetailPage } from './DetailPage'
 import { EmptyState } from './EmptyState'
 import { Hero } from './Hero'
 import { LibraryShell } from './LibraryShell'
+import { LibrarySkeleton } from './LibrarySkeleton'
 import { AllTitles, PosterGrid, Rail } from './PosterGrid'
 import { useLibraryOverview } from './preview'
 import { libraryRows } from './selectors'
@@ -182,7 +183,9 @@ export default function Library() {
   const headerState = useMemo(() => ({ title: t('app:routes.library'), actions: null }), [t])
   usePageHeader(headerState)
 
-  const content = !entries ? null : !entries.all.length ? (
+  const content = !entries ? (
+    <LibrarySkeleton />
+  ) : !entries.all.length ? (
     <EmptyState />
   ) : (
     <div className="relative size-full">
