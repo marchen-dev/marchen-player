@@ -8,6 +8,7 @@ import { cn } from '../lib/cn'
 import { ControllerPositionContext } from './controller-context'
 import { canStartControllerDrag } from './controller-drag'
 import { resolveControllerPosition } from './controller-position'
+import { GlassFilter } from './GlassFilter'
 
 export interface FloatingControllerProps {
   position?: PersistedControllerPosition
@@ -78,11 +79,13 @@ export const FloatingController = ({
     const root = rootRef.current
     if (!controller || !root || controller.offsetWidth === 0) return
 
+    const width = controller.offsetWidth
+    const height = controller.offsetHeight
     const nextBounds = {
       left: 16,
-      right: Math.max(16, root.clientWidth - controller.offsetWidth - 16),
+      right: Math.max(16, root.clientWidth - width - 16),
       top: 56,
-      bottom: Math.max(56, root.clientHeight - controller.offsetHeight - 24),
+      bottom: Math.max(56, root.clientHeight - height - 24),
     }
     const saved = resolveControllerPosition(position)
     setBounds(nextBounds)
@@ -206,14 +209,15 @@ export const FloatingController = ({
         style={{ x, y }}
         className={cn(
           'absolute top-0 left-0 z-40 w-[min(520px,calc(100%-32px))]',
-          'bg-player-surface cursor-default rounded-xl border border-[var(--player-border)] px-3 py-2',
-          'player-glass text-[var(--player-fg)] shadow-[var(--player-shadow)]',
+          'cursor-default rounded-[18px] border border-[var(--player-border)] px-3 py-2',
+          'player-glass text-[var(--player-fg)]',
           'transition-opacity duration-200 motion-reduce:transition-none',
           visible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
           !positioned && 'opacity-0',
           className,
         )}
       >
+        <GlassFilter variant="controller" />
         <button
           type="button"
           aria-label={dragLabel}

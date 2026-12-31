@@ -73,7 +73,8 @@ export class DanmakuHoverToolbar {
 
     // 原文行与按钮同处一个底色块内；仍然只有这一个工具条元素，不往弹幕节点里加任何东西
     const pill = document.createElement('div')
-    pill.className = 'flex flex-col items-center px-2 py-1 text-white shadow-lg'
+    pill.className =
+      'flex flex-col items-center px-2 py-1 text-white shadow-lg inset-shadow-[0_1px_rgb(255_255_255/0.24)]'
     pill.style.backgroundColor = SURFACE_COLOR
     pill.style.borderRadius = PILL_RADIUS
 
@@ -97,7 +98,10 @@ export class DanmakuHoverToolbar {
         setLabel(copyButton, t('danmaku:hover.copied'))
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           icon.animate(
-            [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1)' }],
+            [
+              { opacity: 0, transform: 'scale(0.8)' },
+              { opacity: 1, transform: 'scale(1)' },
+            ],
             { duration: 150, easing: 'ease-out' },
           )
         }

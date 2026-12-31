@@ -1,6 +1,7 @@
 export { type ControllerPositionPreset, useControllerPosition } from './controls/controller-context'
 export * from './controls/controller-position'
 export * from './controls/FloatingController'
+export { GlassFilter } from './controls/GlassFilter'
 export * from './controls/PlayerIconButton'
 export * from './controls/TimelineScrubber'
 export * from './controls/VolumeSlider'

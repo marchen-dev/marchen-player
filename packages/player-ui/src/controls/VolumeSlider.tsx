@@ -87,7 +87,7 @@ export const VolumeSlider = ({
     >
       <div
         data-volume-track
-        className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--player-track)]"
+        className="relative h-1 w-full overflow-hidden rounded-full bg-[var(--player-track)] shadow-sm transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5"
       >
         <span
           className="absolute inset-y-0 left-0 bg-white"
@@ -96,7 +96,7 @@ export const VolumeSlider = ({
       </div>
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow"
+        className="pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 scale-[0.8333] rounded-full bg-white shadow transition-transform group-hover:scale-100 group-focus-visible:scale-100"
         style={{ left: `${visibleValue * 100}%` }}
       />
     </div>

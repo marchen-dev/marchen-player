@@ -2,12 +2,17 @@ import type { PlayerSettingsSection } from '@renderer/atoms/player-settings-stat
 import type { MediaPresentation } from '@renderer/features/player/session/types'
 import type { PlayerCapabilities, PlaylistEntry } from '@renderer/services/player-runtime'
 import type { PictureInPictureControl } from '../usePictureInPicture'
-import { panelChoiceClassName, SegmentedControl, withControllerPosition } from '@marchen-dev/player-ui'
+import {
+  panelChoiceClassName,
+  SegmentedControl,
+  withControllerPosition,
+} from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
 import {
   getAvailablePlayerSettingsSections,
   normalizePlayerSettingsSection,
 } from '@renderer/atoms/player-settings-state'
+import { noticeSettingsPanelAtom } from '@renderer/atoms/player-toast'
 import { useAppSettingsValue } from '@renderer/atoms/settings/app'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { MatchDanmakuDialog } from '@renderer/components/modules/shared/MatchDanmakuDialog'
@@ -22,8 +27,9 @@ import {
 } from '@renderer/services/player-runtime'
 import { createPlaybackInfoRows } from '@renderer/services/player-runtime/playback-info'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import { m, useReducedMotion } from 'framer-motion'
 import { useAtom, useSetAtom } from 'jotai'
-import { lazy, useEffect, useState } from 'react'
+import { lazy, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AudioTrackSetting } from './items/AudioTrackSetting'
 
@@ -87,6 +93,9 @@ export const PlayerSettingsPanel = ({
   const showTabIcons = (['playback', 'danmaku', 'subtitle', 'playlist'] as const).every(
     (section) => t(`settingsPanel.tabs.${section}`).length <= TAB_ICON_MAX_LABEL_LENGTH,
   )
+  const setNoticePanel = useSetAtom(noticeSettingsPanelAtom)
+  const indicatorId = useId()
+  const reducedMotion = useReducedMotion()
   const [panel, setPanel] = useAtom(playerSettingsPanelAtom)
   const portalContainer = usePlayerPortalContainer()
   const sections = getAvailablePlayerSettingsSections(capabilities)
@@ -110,12 +119,13 @@ export const PlayerSettingsPanel = ({
     <>
       <Sheet open={panel.open} onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}>
         <SheetContent
+          ref={setNoticePanel}
           data-player-settings-panel
           container={portalContainer}
-          classNames={{ sheetOverlay: 'no-drag-region bg-black/30' }}
+          classNames={{ sheetOverlay: 'no-drag-region bg-black/15' }}
           className={cn(
             'no-drag-region w-[var(--player-settings-width)] max-w-none gap-0 overflow-hidden border-white/11 p-0',
-            'bg-player-surface text-[var(--player-settings-fg)] shadow-[-20px_0_60px_rgb(0_0_0/28%)]',
+            'bg-player-surface text-[var(--player-settings-fg)] shadow-[-12px_0_36px_rgb(0_0_0/18%)]',
             'player-glass sm:max-w-none',
           )}
           closeIcon={<i className="icon-[mingcute--close-line] block text-lg" aria-hidden />}
@@ -146,14 +156,22 @@ export const PlayerSettingsPanel = ({
                     className={cn(
                       // 先按名称宽度占位，再平均分掉剩余空间铺满整行（flex-auto）：
                       // 等分会把较长的英文名截掉，只按名称宽度排在宽侧栏里右侧又会空出一块。
-                      'no-drag-region h-10 flex-auto gap-1.5 rounded-lg px-2 text-[var(--player-settings-muted)] shadow-none',
+                      'no-drag-region relative isolate h-10 flex-auto gap-1.5 rounded-full px-2 text-[var(--player-settings-muted)] shadow-none',
                       // 只显示文字时实在放不下才允许收缩截断（悬停看全名）；带图标时名称很短，不收缩
                       !showTabIcons && 'min-w-0',
                       'hover:bg-white/6 hover:text-[var(--player-settings-fg)]',
                       'focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=active]:focus-visible:bg-white/22',
-                      'data-[state=active]:bg-white/14 data-[state=active]:text-[var(--player-settings-fg)] data-[state=active]:shadow-none',
+                      'data-[state=active]:bg-transparent data-[state=active]:text-[var(--player-settings-fg)] data-[state=active]:shadow-none',
                     )}
                   >
+                    {panel.section === section && (
+                      <m.span
+                        aria-hidden
+                        layoutId={reducedMotion ? undefined : indicatorId}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-white/16 shadow-[inset_0_1px_0_rgb(255_255_255/24%),0_2px_6px_rgb(0_0_0/8%)]"
+                      />
+                    )}
                     {showTabIcons && (
                       <i className={cn(sectionIcons[section], 'text-lg')} aria-hidden />
                     )}

@@ -4,7 +4,7 @@ import { m, useReducedMotion } from 'framer-motion'
 import { cornerMotion, useNoticePlacement } from '../player/toast/use-notice-placement'
 
 export const playerNoticeSurface =
-  'no-drag-region bg-player-popover player-glass rounded-2xl border border-white/15 p-5 pr-10 text-white shadow-xl'
+  'no-drag-region bg-player-notice player-glass rounded-2xl border border-white/15 p-5 pr-10 text-white shadow-xl'
 export const noticeAction =
   'border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white'
 

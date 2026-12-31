@@ -17,7 +17,7 @@ export const PanelSection = ({
 
 /** 圆角卡片，行与行之间画分隔线 */
 export const PanelCard = ({ children }: PropsWithChildren) => (
-  <div className="divide-y divide-white/11 rounded-xl bg-white/8 px-4">{children}</div>
+  <div className="divide-y divide-white/8 rounded-xl bg-white/5 px-4">{children}</div>
 )
 
 /**

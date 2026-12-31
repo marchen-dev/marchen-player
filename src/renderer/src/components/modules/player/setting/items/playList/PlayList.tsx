@@ -115,15 +115,15 @@ const PlayList = ({
                             )}
                           </span>
                           {playingVideo && (
-                              <span className="shrink-0 text-xs">{t('playlist.playing')}</span>
-                            )}
+                            <span className="shrink-0 text-xs">{t('playlist.playing')}</span>
+                          )}
                         </button>
                       </TooltipTrigger>
                       <TooltipContent
                         container={portalContainer}
                         side="left"
                         sideOffset={10}
-                        className="max-w-80 border border-white/11 bg-player-popover player-glass text-sm leading-6 [overflow-wrap:anywhere] break-words whitespace-normal text-white shadow-lg"
+                        className="bg-player-tooltip player-glass max-w-80 border border-white/11 text-sm leading-6 [overflow-wrap:anywhere] break-words whitespace-normal text-white shadow-lg"
                       >
                         {entry.name}
                       </TooltipContent>

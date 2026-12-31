@@ -139,7 +139,7 @@ export const SliderField = ({
                   container={portalContainer}
                   side="top"
                   sideOffset={6}
-                  className="bg-player-popover player-glass border border-white/11 text-white shadow-lg"
+                  className="bg-player-tooltip player-glass border border-white/11 text-white shadow-lg"
                 >
                   {t('settingsPanel.resetToDefault')}
                 </TooltipContent>

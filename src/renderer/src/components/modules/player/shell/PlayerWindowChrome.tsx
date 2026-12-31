@@ -1,3 +1,4 @@
+import { GlassFilter } from '@marchen-dev/player-ui'
 import { playerSettingsPanelAtom } from '@renderer/atoms/player'
 import { useWindowFullscreen, useWindowState, WindowState } from '@renderer/atoms/window'
 import { ipcClient } from '@renderer/lib/client'
@@ -70,12 +71,13 @@ export const PlayerWindowChrome = ({
         type="button"
         aria-label={t('shell.closePlayback')}
         className={cn(
-          'no-drag-region bg-player-popover player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-lg px-2 text-xs font-semibold text-white/85 transition-colors',
+          'no-drag-region bg-player-button player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-xl border border-white/12 px-2 text-xs font-semibold text-white/95 shadow-sm transition-colors',
           'hover:text-white hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none',
           belowWindowButtons ? 'top-9 left-2' : 'top-4 left-4',
         )}
         onClick={onClose}
       >
+        <GlassFilter variant="button" />
         <i className="icon-[mingcute--close-line] text-base" aria-hidden />
         <span>{t('common:action.close')}</span>
       </button>
@@ -89,7 +91,7 @@ export const PlayerWindowChrome = ({
           aria-keyshortcuts="S"
           disabled={!screenshot.ready}
           className={cn(
-            'no-drag-region bg-player-popover player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-lg px-2 text-xs font-semibold text-white/85 transition-colors',
+            'no-drag-region bg-player-button player-glass pointer-events-auto absolute flex h-8 cursor-default items-center gap-1 rounded-xl border border-white/12 px-2 text-xs font-semibold text-white/95 shadow-sm transition-colors',
             'hover:text-white hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--player-focus)] focus-visible:outline-none',
             'disabled:pointer-events-none disabled:opacity-40',
             belowWindowButtons ? 'top-9 right-2' : 'top-4 right-4',
@@ -97,6 +99,7 @@ export const PlayerWindowChrome = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => screenshot.take('button')}
         >
+          <GlassFilter variant="button" />
           <i className="icon-[mingcute--camera-2-line] text-base" aria-hidden />
           <span>{t('screenshot.button')}</span>
         </button>

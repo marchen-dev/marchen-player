@@ -42,7 +42,7 @@ export const MobileControllerDock = ({
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
       <div className="mb-3 flex items-center justify-center gap-5">{transport}</div>
-      <div className="rounded-2xl border border-white/10 bg-[var(--player-surface)] px-3 py-2 shadow-[var(--player-shadow)] backdrop-blur-xl">
+      <div className="bg-player-toast player-glass rounded-2xl border border-white/10 px-3 py-2 shadow-[var(--player-shadow)]">
         <div className="flex h-8 items-center gap-2">{timeline}</div>
         <div className="mt-1 flex min-h-11 items-center justify-between gap-1">{actions}</div>
       </div>

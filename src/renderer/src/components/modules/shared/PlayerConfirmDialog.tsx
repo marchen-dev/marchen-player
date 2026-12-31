@@ -48,7 +48,7 @@ export function PlayerConfirmDialog({
         container={container}
         data-player-confirm=""
         aria-busy={pending}
-        className="no-drag-region player-glass bg-player-surface w-[min(440px,calc(100%-2rem))] gap-5 rounded-2xl border-white/15 p-6 text-[var(--player-fg)] [&_[data-dialog-close]]:text-[var(--player-fg-muted)] aria-busy:[&_[data-dialog-close]]:hidden"
+        className="no-drag-region player-glass bg-player-dialog w-[min(440px,calc(100%-2rem))] gap-5 rounded-2xl border-white/15 p-6 text-[var(--player-fg)] [&_[data-dialog-close]]:text-[var(--player-fg-muted)] aria-busy:[&_[data-dialog-close]]:hidden"
         onOpenAutoFocus={() => {
           triggerRef.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null

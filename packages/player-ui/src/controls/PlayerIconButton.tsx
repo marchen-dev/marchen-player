@@ -54,7 +54,7 @@ export const PlayerIconButton = ({
         container={portalContainer}
         side="top"
         sideOffset={8}
-        className="bg-player-popover player-glass border border-white/11 text-white shadow-lg"
+        className="bg-player-tooltip player-glass border border-white/11 text-white shadow-lg"
       >
         {label}
       </TooltipContent>

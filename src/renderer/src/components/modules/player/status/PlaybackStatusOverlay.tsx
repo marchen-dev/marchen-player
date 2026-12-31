@@ -43,7 +43,7 @@ function Indicator({ status }: { status: NonNullable<ReturnType<typeof playbackS
       data-playback-status={status.kind}
       className="pointer-events-none absolute inset-0 z-30 grid place-items-center"
     >
-      <div className="flex items-center gap-2 rounded-lg bg-black/60 px-4 py-2 text-sm text-white">
+      <div className="player-glass bg-player-notice flex items-center gap-2 rounded-full border border-white/12 px-4 py-2 text-sm text-white shadow-md">
         <i
           aria-hidden
           className="icon-[mingcute--loading-line] animate-spin motion-reduce:animate-none"

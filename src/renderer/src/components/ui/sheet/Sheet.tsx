@@ -81,7 +81,7 @@ const SheetContent = ({
   children,
   ...props
 }: SheetContentProps & {
-  ref?: React.RefObject<React.ElementRef<typeof SheetPrimitive.Content>>
+  ref?: React.Ref<React.ElementRef<typeof SheetPrimitive.Content>>
 }) => (
   <SheetPortal container={container}>
     {overlay && <SheetOverlay className={classNames?.sheetOverlay} />}

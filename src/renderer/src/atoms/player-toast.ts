@@ -24,4 +24,5 @@ export const bottomRightBusyAtom = atom(
 )
 
 export const playerToastRootAtom = atom<HTMLElement | null>(null)
+export const noticeSettingsPanelAtom = atom<HTMLElement | null>(null)
 export const noticeControllerRectAtom = atom<DOMRect | null>(null)

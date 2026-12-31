@@ -134,7 +134,7 @@ const SourceList = memo(() => {
                   container={portalContainer}
                   side="left"
                   sideOffset={10}
-                  className="bg-player-popover player-glass max-w-80 border border-white/11 text-sm leading-6 break-words whitespace-normal text-white shadow-lg"
+                  className="bg-player-tooltip player-glass max-w-80 border border-white/11 text-sm leading-6 break-words whitespace-normal text-white shadow-lg"
                 >
                   {danmakuPlatform}
                 </TooltipContent>

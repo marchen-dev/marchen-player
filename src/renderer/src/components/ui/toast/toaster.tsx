@@ -1,5 +1,6 @@
 'use client'
 
+import { GlassFilter } from '@marchen-dev/player-ui'
 import {
   globalToastOpenAtom,
   playerToastBusyAtom,
@@ -64,6 +65,7 @@ export function Toaster() {
             props.className,
           )}
         >
+          {isPlaying && <GlassFilter variant="toast" />}
           {isPlaying && props.variant === 'destructive' && (
             <i
               aria-hidden

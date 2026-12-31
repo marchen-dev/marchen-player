@@ -1,20 +1,97 @@
 @source './';
 /*
- * 播放器统一毛玻璃材质，参考 Infuse：半透明中性灰底 + 强模糊 + 提饱和，让画面颜色透出来。
+ * 播放控件保留画面轮廓，设置与弹层使用更强的模糊以便阅读。
  * 颜色注册为主题色（bg-player-surface / bg-player-popover），定义在全局：
  * 弹层 portal 到播放器根节点之外也有值，且 cn 能正确覆盖 shadcn 原件默认的 bg-popover。
  * static：弹幕悬停工具条在 TS 中以 var() 引用，不经类名扫描，必须始终输出变量。
  */
 @theme static {
-  /* 直接覆盖视频的大面（控制器、设置面板）；保留约一半不透明度，保证亮场景下白色图标可读 */
-  --color-player-surface: rgb(60 60 66 / 50%);
-  /* 叠在其他半透明层之上的下拉、气泡、提示；两层半透明叠加会发虚，因此更实一些 */
-  --color-player-popover: rgb(60 60 66 / 72%);
+  --color-player-surface: rgb(24 24 28 / 45%);
+  --color-player-popover: rgb(24 24 28 / 56%);
+  --color-player-tooltip: rgb(24 24 28 / 55%);
+  --color-player-notice: rgb(24 24 28 / 48%);
+  --color-player-toast: rgb(24 24 28 / 40%);
+  --color-player-dialog: rgb(24 24 28 / 60%);
+  --color-player-button: rgb(24 24 28 / 32%);
+  --color-player-hud: rgb(24 24 28 / 36%);
 }
 
-/* 只负责背景模糊，底色由 bg-player-* 决定；两档材质共用同一模糊参数 */
 @utility player-glass {
-  backdrop-filter: blur(48px) saturate(1.8);
+  /* 不继承外层的 SVG 滤镜，嵌套浮层只取自己的材质。 */
+  --player-lens: initial;
+  --player-blur: 24px;
+  backdrop-filter: var(--player-lens,) blur(var(--player-blur)) saturate(1.2);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  background-image:
+    linear-gradient(115deg, rgb(255 255 255 / 26%), transparent 65%),
+    linear-gradient(295deg, rgb(255 255 255 / 18%), transparent 65%);
+  background-size: 100% 1px;
+  background-position: top, bottom;
+  background-repeat: no-repeat;
+}
+
+.bg-player-button {
+  --player-blur: 4px;
+}
+.bg-player-hud {
+  --player-blur: 6px;
+}
+.bg-player-toast {
+  --player-blur: 10px;
+}
+.bg-player-surface {
+  --player-blur: 12px;
+}
+.bg-player-notice,
+.bg-player-tooltip {
+  --player-blur: 16px;
+}
+.bg-player-dialog {
+  --player-blur: 28px;
+}
+
+[data-player-floating-controller] {
+  --player-blur: 3px;
+  --player-fg-muted: rgb(245 248 250 / 85%);
+
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    inset 0 -1px 0 rgb(0 0 0 / 6%),
+    0 4px 12px rgb(0 0 0 / 10%),
+    0 12px 36px rgb(0 0 0 / 12%);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  /* 贴图作为背景层，不遮挡按钮，也不增加合成滤镜。 */
+  background:
+    var(--player-highlight, none) border-box,
+    linear-gradient(rgb(32 32 36 / 28%), rgb(24 24 28 / 36%)) border-box;
+  background-size: 100% 100%;
+}
+
+.player-glass:is(.bg-player-button, .bg-player-hud, .bg-player-toast) {
+  --player-highlight: initial;
+  background-image: var(
+    --player-highlight,
+    linear-gradient(rgb(255 255 255 / 8%), transparent 12%)
+  );
+  background-size: 100% 100%;
+  background-origin: border-box;
+}
+
+[data-player-floating-controller][inert],
+[data-player-window-chrome][inert] .player-glass {
+  backdrop-filter: none;
+}
+
+[data-player-floating-controller] button i,
+.bg-player-button i {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 32%));
+}
+
+[data-player-settings-panel] {
+  --player-blur: 20px;
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 26%), transparent 70%);
+  background-size: 1px 100%;
+  background-position: left;
 }
 
 [data-player-root] {
@@ -27,12 +104,12 @@
   --player-focus: rgb(255 255 255 / 45%);
   --player-track: rgb(255 255 255 / 16%);
   --player-progress: rgb(238 246 250 / 92%);
-  /* 播放器设置与控制器共用 bg-player-surface 材质，不跟随应用 light/dark 主题。 */
-  --player-settings-raised: rgb(255 255 255 / 8%);
-  --player-settings-selected: rgb(255 255 255 / 14%);
-  --player-settings-border: rgb(255 255 255 / 11%);
+  /* 播放器设置不跟随应用 light/dark 主题。 */
+  --player-settings-raised: rgb(255 255 255 / 5%);
+  --player-settings-selected: rgb(255 255 255 / 18%);
+  --player-settings-border: rgb(255 255 255 / 8%);
   --player-settings-fg: rgb(255 255 255 / 94%);
-  --player-settings-muted: rgb(255 255 255 / 58%);
+  --player-settings-muted: rgb(255 255 255 / 72%);
   /* 品牌蓝只有一个来源，播放器强调色直接引用 */
   --player-settings-accent: var(--brand);
   --player-settings-focus: var(--player-focus);
@@ -41,8 +118,7 @@
 
 @supports not (backdrop-filter: blur(1px)) {
   /* 无法模糊时半透明底会让画面细节干扰文字，统一退回实心底 */
-  .player-glass,
-  [data-player-mobile-dock] > div {
-    background: var(--player-surface-solid, rgb(25 31 37 / 96%));
+  .player-glass {
+    background: var(--player-surface-solid, rgb(25 31 37 / 96%)) !important;
   }
 }

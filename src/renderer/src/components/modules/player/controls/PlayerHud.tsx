@@ -1,4 +1,5 @@
 import type { VolumeFeedback } from './usePlayerHud'
+import { GlassFilter } from '@marchen-dev/player-ui'
 import { useTranslation } from 'react-i18next'
 
 export function PlayerHud({
@@ -27,7 +28,8 @@ export function PlayerHud({
       data-player-hud={value.kind}
       className="pointer-events-none absolute inset-x-0 top-12 flex justify-center"
     >
-      <span className="bg-player-popover player-glass flex h-9 items-center gap-2 rounded-full border border-white/10 px-4 text-sm font-medium text-white tabular-nums shadow-sm">
+      <span className="bg-player-hud player-glass relative flex h-9 items-center gap-2 rounded-full border border-white/10 px-4 text-sm font-medium text-white tabular-nums shadow-sm">
+        <GlassFilter variant="hud" />
         <i aria-hidden className={`${icon} size-[18px]`} />
         {label}
       </span>

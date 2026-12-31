@@ -1,4 +1,5 @@
 import type { ActiveNotice } from '@renderer/features/player/toast/queue'
+import { GlassFilter } from '@marchen-dev/player-ui'
 import {
   playerNoticeAtom,
   playerToast,
@@ -74,6 +75,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         }
       }}
     >
+      <GlassFilter variant="toast" />
       {item.kind === 'success' && (
         <i
           aria-hidden

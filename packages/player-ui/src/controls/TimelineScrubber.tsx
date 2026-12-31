@@ -229,7 +229,7 @@ export const TimelineScrubber = ({
     >
       <div
         data-timeline-track
-        className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--player-track)] transition-[height] group-hover:h-2"
+        className="relative h-1 w-full overflow-hidden rounded-full bg-[var(--player-track)] shadow-sm transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5"
       >
         <span
           className="absolute inset-y-0 left-0 bg-[var(--player-progress)]"
@@ -238,7 +238,7 @@ export const TimelineScrubber = ({
       </div>
 
       <span
-        className="pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow"
+        className="pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 scale-[0.8333] rounded-full bg-white shadow transition-transform group-hover:scale-100 group-focus-visible:scale-100"
         style={{ left: `${progress * 100}%` }}
       />
 
@@ -288,7 +288,7 @@ const PreviewBubble = ({
 
   return (
     <m.output
-      className="pointer-events-none absolute bottom-full mb-3.5 flex w-max flex-col items-center rounded-md bg-black p-1 text-xs text-white tabular-nums"
+      className="player-glass bg-player-surface pointer-events-none absolute bottom-full mb-3.5 flex w-max flex-col items-center rounded-lg border border-white/15 p-1 text-xs text-white tabular-nums shadow-lg"
       style={{ left: placement.center, x: '-50%' }}
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0, transition: { duration: 0.12, ease: 'easeOut' } }}

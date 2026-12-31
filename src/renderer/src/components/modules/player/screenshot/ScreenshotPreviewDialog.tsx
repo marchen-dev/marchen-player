@@ -68,7 +68,7 @@ export const ScreenshotPreviewDialog = ({
         onDoubleClick={(event) => event.stopPropagation()}
         className={cn(
           'w-[min(960px,calc(100%-4rem))] max-w-none gap-0 overflow-hidden rounded-2xl p-0',
-          'bg-player-popover player-glass border-white/11 text-white',
+          'bg-player-tooltip player-glass border-white/11 text-white',
           // 共用组件自带的关闭按钮改成与卡片一致的深色毛玻璃小圆钮
           '[&>button:last-child]:top-3 [&>button:last-child]:right-3 [&>button:last-child]:flex [&>button:last-child]:size-7 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/11 [&>button:last-child]:bg-black/45 [&>button:last-child]:text-white/85 [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-md [&>button:last-child]:hover:text-white',
         )}

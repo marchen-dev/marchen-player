@@ -56,7 +56,7 @@ export const CornerButton = ({
         container={container}
         side="top"
         sideOffset={6}
-        className="bg-player-popover player-glass border border-white/11 text-white shadow-lg"
+        className="bg-player-tooltip player-glass border border-white/11 text-white shadow-lg"
       >
         {label}
       </TooltipContent>
@@ -141,10 +141,7 @@ export const TileButton = ({
         'bg-white/18 text-white group-hover/tile:bg-white/28 group-active/tile:scale-95',
       )}
     >
-      <i
-        className={cn(done ? 'icon-[mingcute--check-line]' : icon, 'text-lg')}
-        aria-hidden
-      />
+      <i className={cn(done ? 'icon-[mingcute--check-line]' : icon, 'text-lg')} aria-hidden />
     </span>
     <span className="text-xs font-medium text-white/90">{children}</span>
   </button>
