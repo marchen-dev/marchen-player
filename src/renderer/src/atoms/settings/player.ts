@@ -30,6 +30,8 @@ import { createSettingATom } from './helper'
 const createPlayerDefaultSettings = () => {
   return {
     enginePreference: 'auto' as EnginePreference,
+    // SDK 音量范围 0～1，临时静音独立于用户设置的音量。
+    volume: 1,
     subtitleScale: 100,
     enableTraditionalToSimplified: false,
     enableAutomaticEpisodeSwitching: false,
@@ -69,6 +71,7 @@ const playerSettingAtom = createSettingATom(
       danmakuFontScale: settings?.danmakuFontScale,
     }),
     enginePreference: normalizeEnginePreference(settings?.enginePreference),
+    volume: Number.isFinite(settings?.volume) ? Math.min(1, Math.max(0, settings.volume)) : 1,
     subtitleScale: normalizeSubtitleScale(settings?.subtitleScale),
     danmakuOpacity: normalizeDanmakuOpacity(settings?.danmakuOpacity),
     danmakuBlock: normalizeDanmakuBlockSettings(settings?.danmakuBlock),

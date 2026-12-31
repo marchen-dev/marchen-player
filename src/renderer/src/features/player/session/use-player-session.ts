@@ -44,6 +44,9 @@ export function usePlayerSession() {
   useEffect(() => {
     const media = latestRef.current
     if (!player || !media || !id) return
+    const settings = jotaiStore.get(playerSettingAtom)
+    // 打开媒体前恢复，避免首帧按默认音量播放。
+    player.setVolume(settings.volume)
     const session = new PlayerRuntime(player, id, media.name)
     const lifetime = new AbortController()
     const { signal } = lifetime
@@ -52,7 +55,7 @@ export function usePlayerSession() {
     )
     const embeddedSample = Boolean(sampleHost) && isSampleKind(media.source)
     const supports = getCompatSupport().supported
-    let preference: Engine = jotaiStore.get(playerSettingAtom).enginePreference ?? 'auto'
+    let preference: Engine = settings.enginePreference ?? 'auto'
     let actual: ActualEngine | undefined
     let generation = 0
     let selection = 0

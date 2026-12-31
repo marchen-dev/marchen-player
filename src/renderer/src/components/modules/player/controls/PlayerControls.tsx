@@ -184,14 +184,28 @@ export const PlayerControls = ({
     commands.setMuted(!runtime.player.getSnapshot().muted)
   }, [commands, runtime])
 
+  const volumeDraggingRef = useRef(false)
+  const rememberVolume = useCallback(
+    (value: number) => {
+      setPlayerSettings((current) => ({ ...current, volume: value }))
+    },
+    [setPlayerSettings],
+  )
+  const applyVolume = useCallback(
+    (next: number) => {
+      commands.setVolume(next)
+      commands.setMuted(false)
+      if (!volumeDraggingRef.current) rememberVolume(next)
+    },
+    [commands, rememberVolume],
+  )
   const changeVolume = useCallback(
     (offset: number) => {
       const next = Math.min(1, Math.max(0, runtime.player.getSnapshot().volume + offset))
-      commands.setMuted(false)
-      commands.setVolume(next)
+      applyVolume(next)
       show({ kind: 'volume', percent: Math.round(next * 100) })
     },
-    [commands, runtime, show],
+    [applyVolume, runtime, show],
   )
 
   const shortcutActions = useMemo(
@@ -293,11 +307,12 @@ export const PlayerControls = ({
                 className={sampleHost ? 'max-[520px]:hidden' : undefined}
                 label={t('controls.volume')}
                 value={muted ? 0 : volume}
-                onDraggingChange={setDragging}
-                onValueChange={(next) => {
-                  commands.setMuted(false)
-                  commands.setVolume(next)
+                onDraggingChange={(active) => {
+                  volumeDraggingRef.current = active
+                  setDragging(active)
+                  if (!active) rememberVolume(runtime.player.getSnapshot().volume)
                 }}
+                onValueChange={applyVolume}
               />
             </>
           }
