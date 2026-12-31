@@ -40,7 +40,7 @@ export function PlaybackError({
     <div
       data-player-compatibility-error={overlay || undefined}
       className={cn(
-        'flex w-full items-center justify-center overflow-auto px-5',
+        'flex h-full w-full [scrollbar-gutter:stable_both-edges] items-center justify-center overflow-auto px-5',
         overlay ? 'absolute inset-0 z-30 bg-black/80 text-white' : 'text-foreground',
       )}
     >
@@ -71,24 +71,27 @@ export function PlaybackError({
           ))}
         </div>
         {(detail || reportable) && (
-          <details className="mt-4 text-xs">
+          <details className="relative mt-4 text-xs">
             <summary className="cursor-pointer py-1 opacity-60 hover:opacity-90">
               {t('failure.details')}
             </summary>
-            {detail && (
-              <p className="mt-2 max-h-32 overflow-auto text-left leading-5 break-words whitespace-pre-wrap opacity-70 select-text">
-                {detail}
-              </p>
-            )}
-            {reportable && (
-              <button
-                type="button"
-                className="mt-2 underline-offset-4 opacity-70 hover:underline"
-                onClick={feedback}
-              >
-                {t('failure.feedback')}
-              </button>
-            )}
+            {/* 详情向下展开，不参与上方错误信息的垂直居中。 */}
+            <div className="absolute inset-x-0 top-full pb-6">
+              {detail && (
+                <p className="mt-2 max-h-32 overflow-auto text-left leading-5 break-words whitespace-pre-wrap opacity-70 select-text">
+                  {detail}
+                </p>
+              )}
+              {reportable && (
+                <button
+                  type="button"
+                  className="mt-2 underline-offset-4 opacity-70 hover:underline"
+                  onClick={feedback}
+                >
+                  {t('failure.feedback')}
+                </button>
+              )}
+            </div>
           </details>
         )}
       </div>
