@@ -76,14 +76,14 @@ class DanmakuTranslationService {
   /** 用户刚确认过首次下载：下一次 reconcile 的下载归因为 first_enable */
   private pendingTrigger: AssetTrigger | null = null
   private lastSetting = ''
-  private subscribed = false
+  private unsubscribe?: () => void
+  private disposed = false
 
   /** 首次使用时订阅设置变化；放在方法里而不是模块顶层，避免仅仅导入就产生副作用 */
   private ensureSubscribed(): void {
-    if (this.subscribed) return
-    this.subscribed = true
+    if (this.unsubscribe || this.disposed) return
     this.lastSetting = this.settingKey()
-    jotaiStore.sub(playerSettingAtom, () => {
+    this.unsubscribe = jotaiStore.sub(playerSettingAtom, () => {
       // 播放器的任何设置变化都会触发，只关心翻译相关的两个字段
       const key = this.settingKey()
       if (key === this.lastSetting) return
@@ -92,6 +92,18 @@ class DanmakuTranslationService {
       this.pendingTrigger = null
       void this.reconcile(trigger)
     })
+  }
+
+  /** 热更新时旧实例仍可能持有上一版设置 atom，停止订阅和未完成的任务。 */
+  dispose(): void {
+    this.disposed = true
+    this.unsubscribe?.()
+    this.epoch++
+    this.download?.controller.abort()
+    this.download = null
+    this.stopEngine()
+    this.session = null
+    setDanmakuTranslationStatus({ state: 'off' })
   }
 
   private get setting() {
@@ -148,6 +160,7 @@ class DanmakuTranslationService {
    */
   async select(target: TranslationTarget | null, confirm: () => Promise<boolean>): Promise<void> {
     this.ensureSubscribed()
+    if (this.disposed) return
     // 用户亲自操作过弹幕翻译，之后不再在加载提示里询问
     markTranslationPromptAnswered()
     if (target === null) {
@@ -160,10 +173,12 @@ class DanmakuTranslationService {
     const files = listTranslationAssets(target)
     // 查询本机存储失败时按「缺失」处理，由后续下载流程给出具体错误
     const missing = await findMissingAssets(files, opfsAssetStore).catch(() => files)
+    if (this.disposed) return
     if (missing.length > 0) {
       const previous = getDanmakuTranslationStatus()
       setDanmakuTranslationStatus({ state: 'confirming' })
       const accepted = await confirm()
+      if (this.disposed) return
       if (!accepted) {
         // 回到确认之前的状态：原来关着就是关，原来在用别的语言就继续用
         setDanmakuTranslationStatus(previous.state === 'confirming' ? { state: 'off' } : previous)
@@ -216,7 +231,7 @@ class DanmakuTranslationService {
       return
     }
     // 查询期间用户可能已经开启翻译或触发了下载
-    if (missing.length === 0 || this.setting.enabled || this.download) return
+    if (this.disposed || missing.length === 0 || this.setting.enabled || this.download) return
     await this.ensureAssets(files, 'preload')
   }
 
@@ -264,6 +279,7 @@ class DanmakuTranslationService {
   }
 
   private async reconcile(trigger: AssetTrigger): Promise<void> {
+    if (this.disposed) return
     const epoch = ++this.epoch
     const stale = () => epoch !== this.epoch
 
@@ -389,6 +405,7 @@ class DanmakuTranslationService {
           error,
           code === 'assets_network',
         )
+        if (this.disposed) return false
         if (this.setting.enabled) setDanmakuTranslationStatus({ state: 'download_failed', code })
         // 预下载失败不打扰用户：回到「未开启」，不进入带重试按钮的失败状态
         else if (getDanmakuTranslationStatus().state === 'preparing')
@@ -516,14 +533,6 @@ class DanmakuTranslationService {
   }
 }
 
-/**
- * 开发态热更新时沿用同一个实例：本模块或它依赖的文件被修改后会重新求值，
- * 若此时新建实例，播放页早先登记的会话与弹幕条目都不在新实例上
- *（React 不会因为依赖模块更新而重跑 effect），表现为开关显示「已开启」却不翻译。
- * 正式构建没有热更新，这段逻辑不生效。
- */
-const hotData = import.meta.hot?.data as { service?: DanmakuTranslationService } | undefined
+export const danmakuTranslation = new DanmakuTranslationService()
 
-export const danmakuTranslation = hotData?.service ?? new DanmakuTranslationService()
-
-if (hotData) hotData.service = danmakuTranslation
+if (import.meta.hot) import.meta.hot.dispose(() => danmakuTranslation.dispose())

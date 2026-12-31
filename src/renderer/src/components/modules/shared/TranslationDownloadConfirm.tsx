@@ -44,28 +44,32 @@ export const useTranslationDownloadConfirm = (
     setPending(null)
   }, [])
 
-  const select = useCallback((target: TranslationTarget | null) => {
-    // 选过一次语言就算用过这个功能，「New」标记不再显示
-    if (target) markNewFeatureSeen('danmaku-translation')
-    const needsConfirm =
-      target !== null &&
-      shouldConfirmTranslationDownload({
-        uiTarget: translationTargetForLanguage(getLanguage()),
-        target,
-        saveData: isSaveDataEnabled(),
-      })
-    void danmakuTranslation.select(target, () =>
-      needsConfirm
-        ? new Promise<boolean>((resolve) => {
-            resolverRef.current = resolve
-            setPending(target)
-          })
-        : Promise.resolve(true),
-    )
-  }, [])
+  const translation = danmakuTranslation
+  const select = useCallback(
+    (target: TranslationTarget | null) => {
+      // 选过一次语言就算用过这个功能，「New」标记不再显示
+      if (target) markNewFeatureSeen('danmaku-translation')
+      const needsConfirm =
+        target !== null &&
+        shouldConfirmTranslationDownload({
+          uiTarget: translationTargetForLanguage(getLanguage()),
+          target,
+          saveData: isSaveDataEnabled(),
+        })
+      void translation.select(target, () =>
+        needsConfirm
+          ? new Promise<boolean>((resolve) => {
+              resolverRef.current = resolve
+              setPending(target)
+            })
+          : Promise.resolve(true),
+      )
+    },
+    [translation],
+  )
 
   // 弹窗还开着时调用方被卸载（关闭设置面板、离开播放页）：按取消处理，不留下悬而未决的确认
-  useEffect(() => () => resolverRef.current?.(false), [])
+  useEffect(() => () => settle(false), [settle, translation])
 
   const dialog = (
     <PlayerConfirmDialog

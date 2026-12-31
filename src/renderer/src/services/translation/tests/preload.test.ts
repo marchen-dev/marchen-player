@@ -229,3 +229,17 @@ describe('预下载的退出标记', () => {
     expect(mocks.markTranslationPromptAnswered).toHaveBeenCalled()
   })
 })
+
+it('热更新释放旧服务后，过期的下载确认不能再开启翻译或启动下载', async () => {
+  const { service, setting, status } = await load()
+  const confirmation = Promise.withResolvers<boolean>()
+  const select = service.select('en', () => confirmation.promise)
+  await settle()
+  expect(status().state).toBe('confirming')
+  service.dispose()
+  confirmation.resolve(true)
+  await select
+  expect(status().state).toBe('off')
+  expect(setting().enabled).toBe(false)
+  expect(mocks.download).not.toHaveBeenCalled()
+})

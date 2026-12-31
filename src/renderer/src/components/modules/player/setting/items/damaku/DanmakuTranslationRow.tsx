@@ -50,7 +50,8 @@ export const DanmakuTranslationRow: FC<DanmakuTranslationRowProps> = ({
   ]
 
   // 首次打开设置时把状态同步到与开关一致（例如启动后开关已是开启）
-  useEffect(() => danmakuTranslation.refresh(), [])
+  const translation = danmakuTranslation
+  useEffect(() => translation.refresh(), [translation])
 
   // pending 是正在等待下载确认的那一项，期间下拉框先显示它，取消后回到原来的选项
   const { pending, select, dialog } = useTranslationDownloadConfirm(portalContainer)
@@ -65,40 +66,15 @@ export const DanmakuTranslationRow: FC<DanmakuTranslationRowProps> = ({
   const mutedClassName = playerMaterial ? 'text-[var(--player-fg-muted)]' : 'text-muted-foreground'
 
   return (
-    <FieldLayout
-      title={
-        <span className="flex min-w-0 flex-col gap-0.5">
+    <div className="space-y-1">
+      <FieldLayout
+        title={
           <span className="flex items-center gap-1.5">
             {t('translation.title')}
             <NewBadge feature="danmaku-translation" playerMaterial={playerMaterial} />
           </span>
-          {description && (
-            <span
-              // 进度数字持续变化，用等宽数字避免文字左右抖动
-              className={cn('text-xs font-normal tabular-nums', mutedClassName)}
-              aria-live="polite"
-            >
-              {description}
-            </span>
-          )}
-        </span>
-      }
-    >
-      <span className="flex shrink-0 items-center gap-2">
-        {failed && (
-          <Button
-            variant="outline"
-            size="sm"
-            className={
-              playerMaterial
-                ? 'border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white'
-                : undefined
-            }
-            onClick={() => danmakuTranslation.retry()}
-          >
-            {t('common:action.retry')}
-          </Button>
-        )}
+        }
+      >
         <SettingSelect
           playerMaterial={playerMaterial}
           container={portalContainer}
@@ -108,8 +84,32 @@ export const DanmakuTranslationRow: FC<DanmakuTranslationRowProps> = ({
           value={unsupported ? OFF : (pending ?? (setting.enabled ? setting.target : OFF))}
           onValueChange={choose}
         />
-      </span>
+      </FieldLayout>
+      {description && (
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn('text-xs font-normal tabular-nums', mutedClassName)}
+            aria-live="polite"
+          >
+            {description}
+          </span>
+          {failed && (
+            <Button
+              variant="outline"
+              size="sm"
+              className={
+                playerMaterial
+                  ? 'border-white/11 bg-white/8 text-white hover:bg-white/14 hover:text-white'
+                  : undefined
+              }
+              onClick={() => translation.retry()}
+            >
+              {t('common:action.retry')}
+            </Button>
+          )}
+        </div>
+      )}
       {dialog}
-    </FieldLayout>
+    </div>
   )
 }

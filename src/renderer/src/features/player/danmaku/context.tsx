@@ -151,14 +151,16 @@ export const NativeDanmakuProvider = ({ children }: PropsWithChildren) => {
   }, [textResolver])
 
   // 播放页挂载期间向翻译服务登记会话；是否真的加载引擎由服务按开关与弹幕内容决定。
-  useEffect(() => danmakuTranslation.attach({ now: () => clock.now() }), [clock])
+  // 热更新替换服务时，当前视频也要重新登记会话和条目。
+  const translation = danmakuTranslation
+  useEffect(() => translation.attach({ now: () => clock.now() }), [clock, translation])
 
   // 翻译范围与画面一致：同一份条目、同一份屏蔽集合，被屏蔽的弹幕不进入翻译。
   // 会话与条目各自独立登记和撤销，两个 effect 谁先谁后都得到相同的结果。
   useEffect(() => {
-    danmakuTranslation.setItems(items, blockedIds)
-    return () => danmakuTranslation.setItems(NO_ITEMS, NO_BLOCKED_IDS)
-  }, [items, blockedIds])
+    translation.setItems(items, blockedIds)
+    return () => translation.setItems(NO_ITEMS, NO_BLOCKED_IDS)
+  }, [items, blockedIds, translation])
 
   const value = useMemo<NativeDanmakuContextValue>(
     () => ({
