@@ -5,14 +5,24 @@ import { useAtomValue } from 'jotai'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function PlaybackStatusOverlay({ dragging }: { dragging: boolean }) {
+export function PlaybackStatusOverlay({
+  dragging,
+  remoteStart,
+}: {
+  dragging: boolean
+  remoteStart: boolean
+}) {
   const engine = useAtomValue(playerEngineStateAtom)
   const snapshot = usePlayerState((s) => s)
-  const status = playbackStatus(snapshot, engine, dragging)
+  const status = playbackStatus(snapshot, engine, dragging, remoteStart)
   if (!status) return null
   return (
     <Indicator
-      key={[snapshot.sessionId, status.kind, status.delay, status.target].join('/')}
+      key={
+        remoteStart && status.kind === 'preparing'
+          ? 'remote-preparing'
+          : [snapshot.sessionId, status.kind, status.delay, status.target].join('/')
+      }
       status={status}
     />
   )

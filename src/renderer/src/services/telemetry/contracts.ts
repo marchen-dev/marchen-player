@@ -81,6 +81,7 @@ export interface TelemetryEventMap {
     result: 'success' | 'failed' | 'cancelled'
     duration_ms: number
     fingerprint: boolean
+    fingerprint_deferred?: boolean
     restoring: boolean
     received_bytes: number
     error_code?: 'remote_import_failed'
@@ -102,6 +103,7 @@ export interface TelemetryEventMap {
     result: 'success' | 'failed' | 'cancelled'
     duration_ms: number
     fingerprint: boolean
+    fingerprint_deferred?: boolean
     restoring: boolean
     received_bytes: number
     error_code?: MediaSourceErrorCode

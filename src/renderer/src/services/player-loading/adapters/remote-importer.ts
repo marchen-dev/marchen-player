@@ -8,10 +8,13 @@ export async function importRemoteVideo(
   url: string,
   recordId?: string,
   signal = new AbortController().signal,
+  playFirst = false,
 ): Promise<VideoInfo> {
   return importRangedVideo({
     historyKey: recordId,
     signal,
+    playFirst,
+    requirePrevious: Boolean(recordId),
     open: (lifetime, onProgress) => openRemoteSource(url, lifetime, onProgress),
     async createSource(range, matchHash, previous) {
       signal.throwIfAborted()
@@ -19,7 +22,11 @@ export async function importRemoteVideo(
         recordId &&
         (previous?.source?.kind !== 'remote-url' ||
           !matchHash ||
-          previous.source.fingerprint?.value !== matchHash ||
+          (previous.source.fingerprint
+            ? previous.source.fingerprint.value !== matchHash
+            : !range.versionKey ||
+              previous.source.pendingVersionKey !== range.versionKey ||
+              previous.source.url !== url) ||
           previous.source.size !== range.size)
       )
         throw new Error('无法确认与原视频内容一致，请作为新视频打开或更换链接')
@@ -39,6 +46,7 @@ export async function importRemoteVideo(
         result: outcome.result,
         duration_ms: outcome.durationMs,
         fingerprint: outcome.fingerprint,
+        fingerprint_deferred: outcome.deferred,
         restoring: Boolean(recordId),
         received_bytes: outcome.receivedBytes,
         ...(outcome.result === 'failed' ? { error_code: 'remote_import_failed' as const } : {}),

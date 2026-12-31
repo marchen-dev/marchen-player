@@ -56,6 +56,11 @@ export function RemoteVideoDialog() {
       setError('')
       markNextPlayerImportSource('remote_url')
       service.loadFromUrl(valid, asNew ? undefined : request?.recordId)
+      if (service.remotePlayFirstSession !== null) {
+        // 已交给播放器处理取消和失败，关闭弹窗不能误取消新会话。
+        submittedRef.current = false
+        setRequest(null)
+      }
     } catch (error) {
       setError(describeError(error, t('remoteDialog.invalid'), { domain: 'remoteMedia' }))
     }
@@ -120,7 +125,7 @@ export function RemoteVideoDialog() {
             <Button type="button" variant="ghost" onClick={close}>
               {t('common:action.cancel')}
             </Button>
-            {error && request?.recordId && (
+            {(error || state.step === 'error') && request?.recordId && (
               <Button
                 type="button"
                 variant="secondary"

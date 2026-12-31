@@ -18,6 +18,7 @@ export async function importProviderVideo(
   sourceId: string,
   itemRef: string,
   signal = new AbortController().signal,
+  playFirst = false,
 ): Promise<VideoInfo> {
   const hash = providerHistoryKey(sourceId, itemRef)
   let provider: MediaSourceKind | undefined
@@ -25,6 +26,7 @@ export async function importProviderVideo(
   return importRangedVideo({
     historyKey: hash,
     signal,
+    playFirst,
     async open(lifetime, onProgress) {
       const resource = await openProviderSource(sourceId, itemRef, lifetime, onProgress)
       provider = resource.kind
@@ -34,6 +36,13 @@ export async function importProviderVideo(
       signal.throwIfAborted()
       restoring = Boolean(previous)
       const old = previous?.source?.kind === 'provider-item' ? previous.source : undefined
+      // 首次尚未算完就退出：签名地址变化会使版本键失效，不能据此直接删除旧记录。
+      if (
+        old?.pendingVersionKey &&
+        old.size === range.size &&
+        old.pendingVersionKey !== range.versionKey
+      )
+        throw new MediaSourceError('content_changed')
       const changed =
         old &&
         (old.size !== range.size ||
@@ -54,6 +63,9 @@ export async function importProviderVideo(
         size: range.size,
         name: range.name,
         // 内容已变化时旧指纹属于旧文件，不能沿用；否则这次没读到指纹，下次读到时会再判一次变化并误删新进度
+        ...(!changed &&
+          !matchHash &&
+          old?.pendingVersionKey && { pendingVersionKey: old.pendingVersionKey }),
         fingerprint: matchHash
           ? { algorithm: 'md5-prefix-16m' as const, value: matchHash, versionKey: range.versionKey }
           : changed
@@ -74,6 +86,7 @@ export async function importProviderVideo(
           result: outcome.result,
           duration_ms: outcome.durationMs,
           fingerprint: outcome.fingerprint,
+          fingerprint_deferred: outcome.deferred,
           restoring,
           received_bytes: outcome.receivedBytes,
           ...(outcome.result === 'failed'

@@ -6,6 +6,7 @@ import {
   createApplicationProtocol,
   createProviderMediaLease,
   createRemoteMediaLease,
+  getRemoteFingerprint,
   releaseSourceMediaLeases,
 } from './media-protocol'
 import { createAuthorizedFetcher, fetchRemoteMedia } from './remote-media'
@@ -38,6 +39,34 @@ describe('远程范围读取', () => {
     ).toBe(true)
     source.close()
     await expect(source.read(0, 1)).rejects.toBeDefined()
+  })
+  it('只探测一次，允许短于 512 字节的文件按 EOF 截断', async () => {
+    const fetcher = vi.fn<typeof fetch>(
+      async () =>
+        new Response(new Uint8Array(80), {
+          status: 206,
+          headers: { 'Content-Range': 'bytes 0-79/80' },
+        }),
+    )
+    const source = await openRemoteRangeSource('https://example.com/tiny', undefined, fetcher)
+    expect(source.size).toBe(80)
+    expect(fetcher).toHaveBeenCalledOnce()
+    expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('Range')).toBe('bytes=0-511')
+    source.close()
+  })
+  it('拒绝跨 EOF 探测的服务仍可回退，首段伪装网页仍拒绝', async () => {
+    const fetcher = rangeFetch().mockResolvedValueOnce(new Response(null, { status: 416 }))
+    const source = await openRemoteRangeSource('https://example.com/video', undefined, fetcher)
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    source.close()
+    await expect(
+      openRemoteRangeSource(
+        'https://example.com/video',
+        undefined,
+        async () =>
+          new Response('<html>', { status: 206, headers: { 'Content-Range': 'bytes 0-5/6' } }),
+      ),
+    ).rejects.toMatchObject({ code: 'unsupported' })
   })
   it.each([
     'file:///secret',
@@ -113,7 +142,7 @@ describe('远程范围读取', () => {
     expect(fetcher).toHaveBeenCalledTimes(3)
     const recovered = rangeFetch().mockRejectedValueOnce(new TypeError('temporary'))
     const source = await openRemoteRangeSource('https://example.com/v', undefined, recovered)
-    expect(recovered).toHaveBeenCalledTimes(3)
+    expect(recovered).toHaveBeenCalledTimes(2)
     source.close()
   })
   it('跨租约只复用同一上游地址的强 ETag，不暴露上游地址和原始版本', async () => {
@@ -131,7 +160,7 @@ describe('远程范围读取', () => {
     })
     const open = (path = 'a') =>
       createRemoteMediaLease(
-        `https://example.com/${  path}`,
+        `https://example.com/${path}`,
         crypto.randomUUID(),
         owner as unknown as WebContents,
       )
@@ -179,10 +208,10 @@ describe('远程范围读取', () => {
       source.read(10, 20),
       source.read(20, 30),
     ])
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
     source.close()
     expect((await requests).every((result) => result.status === 'rejected')).toBe(true)
-    expect(fetcher).toHaveBeenCalledTimes(4)
+    expect(fetcher).toHaveBeenCalledTimes(3)
   })
 })
 
@@ -421,7 +450,7 @@ it('有持续进度的缓冲读取不在 15 秒整体期限被重试', async () 
     }
     body!.close()
     expect((await reading).length).toBe(1024)
-    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(fetcher).toHaveBeenCalledTimes(2)
   } finally {
     source.close()
     vi.useRealTimers()
@@ -502,11 +531,20 @@ describe('媒体源租约', () => {
       expect(
         (await handle(new Request(lease.url, { headers: { Range: 'bytes=0-9' } }))).status,
       ).toBe(206)
+      // 同一个 provider 租约只允许所属窗口触发一次后台指纹读取。
+      const before = fetcher.mock.calls.length
+      expect(await getRemoteFingerprint(lease.id, owner.id + 1)).toBeUndefined()
+      expect(fetcher).toHaveBeenCalledTimes(before)
+      const fingerprint = await getRemoteFingerprint(lease.id, owner.id)
+      expect(fingerprint).toMatch(/^[a-f0-9]{32}$/)
+      expect(await getRemoteFingerprint(lease.id, owner.id)).toBe(fingerprint)
+      expect(fetcher).toHaveBeenCalledTimes(before + 1)
       releaseSourceMediaLeases('src-other')
       expect(
         (await handle(new Request(lease.url, { headers: { Range: 'bytes=0-9' } }))).status,
       ).toBe(206)
       releaseSourceMediaLeases('src-a')
+      expect(await getRemoteFingerprint(lease.id, owner.id)).toBeUndefined()
       expect((await handle(new Request(lease.url))).status).toBe(404)
     } finally {
       owner.emit('destroyed')

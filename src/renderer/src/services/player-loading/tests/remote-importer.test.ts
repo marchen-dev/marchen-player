@@ -95,3 +95,38 @@ it('导入期间发布识别进度，结束后清理且复用读取不再更新�
   expect(jotaiStore.get(remoteImportProgressAtom)).toBeNull()
   releaseRemoteImport(result.source)
 })
+
+it('后台指纹还没完成时关闭，旧结果不随播放引用写回；仅同链接强版本恢复', async () => {
+  const { waitForMatchHash } = await import('../adapters/ranged-import')
+  let resolve!: (hash: string) => void
+  const pending = new Promise<string>((done) => {
+    resolve = done
+  })
+  const firstRange = { ...source(), versionKey: 'same', fingerprint: () => pending }
+  mocks.open.mockResolvedValueOnce(firstRange)
+  const url = 'https://example.com/first'
+  const first = await importRemoteVideo(url, undefined, undefined, true)
+  expect(firstRange.read).not.toHaveBeenCalled()
+  expect(first.source).toMatchObject({ pendingVersionKey: 'same' })
+  const resource = takeRemoteImport(first.source, new AbortController().signal)
+  releaseRemoteImport(first.source)
+  resolve('a'.repeat(32))
+  expect(await waitForMatchHash(first)).toBeUndefined()
+  expect(first.source).toMatchObject({ fingerprint: undefined })
+  resource?.close()
+  mocks.get.mockResolvedValue({ source: first.source })
+  mocks.open.mockResolvedValueOnce({ ...source(), versionKey: 'same' })
+  const resumed = await importRemoteVideo(url, first.hash, undefined, true)
+  expect(resumed.matchHash).toMatch(/^[a-f0-9]{32}$/)
+  releaseRemoteImport(resumed.source)
+  for (const [address, versionKey] of [
+    [url, 'changed'],
+    ['https://example.com/new', 'same'],
+    [url, undefined],
+  ] as const) {
+    mocks.open.mockResolvedValueOnce({ ...source(), versionKey })
+    await expect(importRemoteVideo(address, first.hash, undefined, true)).rejects.toThrow(
+      '无法确认',
+    )
+  }
+})

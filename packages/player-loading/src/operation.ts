@@ -53,18 +53,23 @@ export class LoadingOperations {
         ...deps.importer,
         importFromFile: (file) => deps.importer.importFromFile(file),
         importFromPath: (path) => deps.importer.importFromPath(path),
-        importFromUrl: async (url, recordId) => {
+        importFromUrl: async (url, recordId, _, playFirst) => {
           check()
           if (!deps.importer.importFromUrl) throw new Error('当前环境不支持网络视频')
-          const result = await deps.importer.importFromUrl(url, recordId, signal)
+          const result = await deps.importer.importFromUrl(url, recordId, signal, playFirst)
           if (signal.aborted) deps.importer.releaseImportedVideo?.(result)
           check()
           return result
         },
-        importFromProvider: async (sourceId, itemRef) => {
+        importFromProvider: async (sourceId, itemRef, _, playFirst) => {
           check()
           if (!deps.importer.importFromProvider) throw new Error('当前环境不支持媒体源')
-          const result = await deps.importer.importFromProvider(sourceId, itemRef, signal)
+          const result = await deps.importer.importFromProvider(
+            sourceId,
+            itemRef,
+            signal,
+            playFirst,
+          )
           if (signal.aborted) deps.importer.releaseImportedVideo?.(result)
           check()
           return result

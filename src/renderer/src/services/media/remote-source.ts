@@ -26,6 +26,7 @@ export async function openRemoteSource(
       name: lease.name,
       nativeUrl: lease.url,
       internal: true,
+      fingerprint: () => ipcClient.player.remoteFingerprint({ id }),
       close: () => {
         signal.removeEventListener('abort', close)
         close()

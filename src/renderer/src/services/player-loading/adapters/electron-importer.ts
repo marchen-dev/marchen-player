@@ -11,9 +11,11 @@ import { ipcClient } from '@renderer/lib/client'
 import { releaseRemoteImport } from '@renderer/services/media/remote-handoff'
 import { hashLocalFile } from './local-file-hash'
 import { importProviderVideo } from './provider-importer'
+import { waitForMatchHash } from './ranged-import'
 import { importRemoteVideo } from './remote-importer'
 
 export class ElectronImporter implements VideoImporter {
+  waitForMatchHash = waitForMatchHash
   importFromUrl = importRemoteVideo
   importFromProvider = importProviderVideo
   releaseImportedVideo = (video: VideoInfo) => releaseRemoteImport(video.source)

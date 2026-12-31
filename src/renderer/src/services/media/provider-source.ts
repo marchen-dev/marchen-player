@@ -31,6 +31,7 @@ export async function openProviderSource(
       kind: lease.value.kind,
       nativeUrl: lease.value.url,
       internal: true,
+      fingerprint: () => ipcClient.player.remoteFingerprint({ id }),
       close: () => {
         signal.removeEventListener('abort', close)
         close()

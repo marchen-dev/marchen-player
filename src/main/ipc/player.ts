@@ -4,6 +4,7 @@ import path from 'node:path'
 import {
   createMediaLease,
   createRemoteMediaLease,
+  getRemoteFingerprint,
   getRemoteTransfer,
   releaseMediaLease,
 } from '@main/lib/media-protocol'
@@ -29,6 +30,9 @@ export const playerGroup = {
   createRemoteMediaLease: t.procedure
     .input<{ url: string; id: string }>()
     .action(({ input, context }) => createRemoteMediaLease(input.url, input.id, context.sender)),
+  remoteFingerprint: t.procedure
+    .input<{ id: string }>()
+    .action(({ input, context }) => getRemoteFingerprint(input.id, context.sender.id)),
   remoteTransfer: t.procedure
     .input<{ id: string }>()
     .action(async ({ input, context }) => getRemoteTransfer(input.id, context.sender.id)),

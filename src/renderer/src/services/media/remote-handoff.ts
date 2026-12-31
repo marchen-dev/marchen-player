@@ -24,6 +24,9 @@ export function retainRemoteImport(source: DurableMediaSource, resource: RemoteR
   })
 }
 
+/** 播放引用可在切集后短暂存活，旧导入任务此时已不能更新历史。 */
+export const hasRemoteImport = (source: DurableMediaSource) => pending.has(source)
+
 export function takeRemoteImport(source: DurableMediaSource, signal: AbortSignal) {
   signal.throwIfAborted()
   const entry = pending.get(source)

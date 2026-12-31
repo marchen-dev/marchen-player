@@ -28,6 +28,8 @@ interface RemoteFingerprint {
 export interface RemoteMediaSource extends DurableMediaIdentity {
   kind: 'remote-url'
   url: string
+  /** 前缀未读完就退出时，仅同一强版本可认定为同一文件。 */
+  pendingVersionKey?: string
   fingerprint?: RemoteFingerprint
 }
 
@@ -41,6 +43,8 @@ export interface ProviderMediaSource extends DurableMediaIdentity {
   provider: 'webdav' | 'jellyfin' | 'emby'
   /** WebDAV 为相对根地址的解码路径，Jellyfin/Emby 为 ItemId */
   itemRef: string
+  /** 前缀未读完就退出时，仅同一强版本可认定为同一文件。 */
+  pendingVersionKey?: string
   fingerprint?: RemoteFingerprint
 }
 

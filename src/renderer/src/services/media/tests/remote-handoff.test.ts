@@ -17,6 +17,7 @@ const resource = () =>
     name: 'a.mkv',
     nativeUrl: 'marchen://media/test',
     internal: true,
+    fingerprint: vi.fn(),
     read: vi.fn(),
   }) satisfies Awaited<ReturnType<typeof openRemoteSource>>
 

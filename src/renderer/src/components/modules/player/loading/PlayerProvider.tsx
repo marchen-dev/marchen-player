@@ -42,6 +42,11 @@ export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) 
       </div>
     )
 
+  // 远程优先播放的连接、历史校验和初始化都在播放器内完成。失败和选集仍走原界面。
+  if (service.remotePlayFirstSession !== null && (step === 'importing' || step === 'matching')) {
+    return children
+  }
+
   // 加载中：显示进度条
   // waiting_user：显示进度条 + 对话框
   // ready/idle：显示 children；reloading 时保持当前播放器可见

@@ -359,11 +359,19 @@ export interface DanmakuCache {
 export interface VideoImporter {
   /** 释放加载会话持有的临时导入资源引用；播放层独立管理自己的引用。 */
   releaseImportedVideo?: (video: VideoInfo) => void
-  importFromUrl?: (url: string, recordId?: string, signal?: AbortSignal) => Promise<VideoInfo>
+  /** 首次远程播放只在后台匹配阶段等待识别前缀。 */
+  waitForMatchHash?: (video: VideoInfo) => Promise<string | undefined>
+  importFromUrl?: (
+    url: string,
+    recordId?: string,
+    signal?: AbortSignal,
+    playFirst?: boolean,
+  ) => Promise<VideoInfo>
   importFromProvider?: (
     sourceId: string,
     itemRef: string,
     signal?: AbortSignal,
+    playFirst?: boolean,
   ) => Promise<VideoInfo>
   /** 从 File 对象导入（拖拽/点击选择） */
   importFromFile: (file: File) => Promise<VideoInfo>

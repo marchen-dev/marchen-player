@@ -95,3 +95,113 @@ describe('远程租约识别前缀缓存', () => {
     await expect(cached.stream(0, 32)).rejects.toThrow()
   })
 })
+
+describe('后台指纹与播放共享前缀', () => {
+  function delayed(size = 32) {
+    const f = fixture(size)
+    let body!: ReadableStreamDefaultController<Uint8Array<ArrayBuffer>>
+    const upstream = new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(c) {
+        body = c
+      },
+    })
+    vi.mocked(f.source.stream).mockResolvedValueOnce(upstream)
+    const cached = cacheRemotePrefix(f.source, f.controller.signal)
+    return { ...f, cached, body }
+  }
+
+  it('首个播放块不等完整前缀；取消另一消费者后仍能校验并复用', async () => {
+    const { source, cached, body, data } = delayed()
+    const hash = cached.fingerprint()
+    expect(cached.fingerprint()).toBe(hash)
+    const reader = (await cached.stream(0, 32)).getReader()
+    const other = (await cached.stream(4, 12)).getReader()
+    const pending = other.read()
+    body.enqueue(data.slice(0, 4))
+    expect((await reader.read()).value).toEqual(data.slice(0, 4))
+    await other.cancel()
+    expect((await pending).done).toBe(true)
+    body.enqueue(data.slice(4))
+    body.close()
+    expect(await hash).toBe('b4ffcb23737cec315a4a4d1aa2a620ce')
+    expect((await reader.read()).value).toEqual(data.slice(4))
+    expect((await reader.read()).done).toBe(true)
+    expect(await consume(await cached.stream(0, 32))).toEqual(data)
+    expect(source.stream).toHaveBeenCalledOnce()
+    cached.close()
+  })
+  it('指纹短读时播放从断点接续，不重新请求已消费数据', async () => {
+    const { source, cached, body, data } = delayed()
+    const hash = cached.fingerprint()
+    const reader = (await cached.stream(0, 32)).getReader()
+    body.enqueue(data.slice(0, 8))
+    expect((await reader.read()).value).toEqual(data.slice(0, 8))
+    const next = reader.read()
+    body.close()
+    expect(await hash).toBeUndefined()
+    expect((await next).value).toEqual(data.slice(8))
+    expect(source.stream).toHaveBeenLastCalledWith(8, 32, expect.any(AbortSignal))
+    cached.close()
+  })
+  it('远处索引不等待片头；租约撤销会唤醒等待读取', async () => {
+    const { cached, body, data, controller } = delayed(512 * 1024)
+    const hash = cached.fingerprint()
+    const tail = data.length - 8
+    expect(await consume(await cached.stream(tail, data.length))).toEqual(data.slice(tail))
+    const pending = (await cached.stream(0, 8)).getReader().read()
+    controller.abort()
+    body.close()
+    await expect(pending).rejects.toThrow()
+    expect(await hash).toBeUndefined()
+    cached.close()
+  })
+  it('无预算时优先保留播放器读取，不额外下载指纹', async () => {
+    const { source, controller, data } = fixture()
+    const cached = cacheRemotePrefix(source, controller.signal, new RemotePrefixBudget(0))
+    expect(await cached.fingerprint()).toBeUndefined()
+    expect(source.stream).not.toHaveBeenCalled()
+    expect(await consume(await cached.stream(0, 32))).toEqual(data)
+    cached.close()
+  })
+})
+
+it('独立跳转建连期间，片头播放仍能唤醒预读，关闭后立刻回收预算', async () => {
+  const f = fixture(512 * 1024)
+  const budget = new RemotePrefixBudget(f.data.length)
+  let body!: ReadableStreamDefaultController<Uint8Array<ArrayBuffer>>
+  let resume!: () => void
+  vi.mocked(f.source.stream)
+    .mockResolvedValueOnce(
+      new ReadableStream({
+        start(c) {
+          body = c
+        },
+      }),
+    )
+    .mockImplementationOnce(
+      async () =>
+        new Promise((done) => {
+          resume = () =>
+            done(
+              new ReadableStream({
+                start(c) {
+                  c.close()
+                },
+              }),
+            )
+        }),
+    )
+  const cache = cacheRemotePrefix(f.source, f.controller.signal, budget)
+  const hash = cache.fingerprint()
+  const tail = cache.stream(f.data.length - 2, f.data.length)
+  body.enqueue(f.data.slice(0, 4))
+  const head = cache.stream(0, 8)
+  body.enqueue(f.data.slice(4))
+  body.close()
+  expect(await consume(await head)).toEqual(f.data.slice(0, 8))
+  resume()
+  await (await tail).cancel()
+  expect(await hash).toHaveLength(32)
+  cache.close()
+  expect(budget.reserve(f.data.length)).toBeDefined()
+})

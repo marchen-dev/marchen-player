@@ -81,7 +81,8 @@ FFmpeg/Gateway/media.generation 与 compat_fallback_triggered 为历史版本口
 - `download_state_changed`：新建、完成、失败、选集变化，含类型、选中文件数、容量及已完成字节。`elapsed_ms` 是自任务创建以来的墙钟时间（含暂停），不是纯传输耗时。
 - `download_action_result`：暂停、继续、重试、删除、播放、打开目录及选集操作的结果；删除只记录是否同时删除文件。
 - `download_progress_stalled`：运行任务连续 60 秒无已完成字节增长，每个停滞阶段只报一次；HTTP 排队、暂停和校验阶段不计入。BT 附带本轮接收量、节点数和校验失败次数，不上传节点地址。
-- `remote_import_result`：远程导入成功、失败或取消，含耗时、是否恢复历史、是否取得指纹及读取字节数，不上传指纹值。已选择直接播放或已匹配剧集时，同一上游地址的强 ETag 和大小一致可复用历史指纹。此时 `fingerprint=true`、`received_bytes=0`，只表示跳过识别片段，不含探测和实际播放流量。
+- 优先播放下首次打开直链或媒体源时，`remote_import_result` / `media_source_open_result` 的 `fingerprint_deferred=true` 表示导入完成后才等待指纹结果。此时 `fingerprint=false`、`received_bytes=0` 不是指纹失败或没有网络传输；后台读取耗时归入后续匹配阶段。对比首帧需看实际播放事件，不能只用导入时长。
+- `remote_import_result`：远程导入成功、失败或取消，含耗时、是否恢复历史、是否取得指纹及读取字节数，不上传指纹值。开启优先播放、已选择直接播放或已匹配剧集时，同一上游地址的强 ETag 和大小一致可复用历史指纹。此时 `fingerprint=true`、`received_bytes=0`，只表示跳过识别片段，不含探测和实际播放流量。
 - `video_import_started.source` 增加 `remote_url` / `download`，影视库远程记录仍标为 `library`。
 - `feature_used` 补充弹幕复制结果、节点详情打开、文件列表展开及下载设置保存；不包含弹幕原文或保存目录。
 

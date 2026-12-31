@@ -169,14 +169,17 @@ export async function openRemoteRangeSource(
           }
           const range = response.headers.get('Content-Range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/)
           const total = Number(range?.[3])
+          // 首次探测允许小文件按实际结尾截断，此后每次读取都必须精确匹配。
+          const responseEnd = size ? end : Math.min(end, total)
           const type = response.headers.get('Content-Type') ?? ''
           const encoding = response.headers.get('Content-Encoding')
           if (
             !range ||
             Number(range[1]) !== start ||
-            Number(range[2]) !== end - 1 ||
+            Number(range[2]) !== responseEnd - 1 ||
             !Number.isSafeInteger(total) ||
-            total < end ||
+            total <= start ||
+            total < responseEnd ||
             (encoding && encoding !== 'identity')
           ) {
             await response.body?.cancel()
@@ -210,7 +213,7 @@ export async function openRemoteRangeSource(
             )
             return { bytes: new Uint8Array(), total, response, stream }
           }
-          const bytes = new Uint8Array(end - start)
+          const bytes = new Uint8Array(responseEnd - start)
           let offset = 0
           try {
             while (true) {
@@ -248,7 +251,11 @@ export async function openRemoteRangeSource(
     }
   }
   try {
-    const probe = await request(0, 1)
+    const probe = await request(0, 512).catch((error) => {
+      // 少数服务器拒绝越过 EOF 的 Range，保留原来的两步探测作为回退。
+      if (error instanceof RemoteMediaError && error.httpStatus === 416) return request(0, 1)
+      throw error
+    })
     // 后续读取固定本次最终地址，避免重复重定向到不同签名资源。
     url = probe.response.url ? validateRemoteUrl(probe.response.url) : url
     size = probe.total
@@ -269,7 +276,13 @@ export async function openRemoteRangeSource(
       return (await request(start, end, caller)).bytes
     }
     // 只读取少量内容识别被伪装成二进制响应的网页或清单。
-    const prefix = new TextDecoder().decode(await read(0, Math.min(size, 512))).trimStart()
+    const prefix = new TextDecoder()
+      .decode(
+        probe.bytes.length === Math.min(size, 512)
+          ? probe.bytes
+          : await read(0, Math.min(size, 512)),
+      )
+      .trimStart()
     if (/^(?:#EXTM3U|<!doctype\s+html|<html|<\?xml|<MPD)/i.test(prefix))
       throw new RemoteMediaError('unsupported', '链接返回网页或播放清单，请使用视频文件直链')
     const stream: RemoteRangeSource['stream'] = async (start, end, caller) => {

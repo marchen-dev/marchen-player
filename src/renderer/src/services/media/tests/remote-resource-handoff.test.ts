@@ -16,6 +16,7 @@ it('缩略图独立打开不领取导入租约，主播放随后仍能复用', a
   const resource = (url: string) => ({
     size: 32,
     name: 'a.mkv',
+    fingerprint: vi.fn(),
     read: vi.fn(),
     close: vi.fn(),
     internal: true,
@@ -51,6 +52,7 @@ it('重连跳过失效租约，即使大小相同也要重新核对已有指纹'
     name: 'x.mkv',
     nativeUrl: 'marchen://media/stale',
     internal: true as const,
+    fingerprint: vi.fn(),
     read: vi.fn(),
     close: vi.fn(),
   }

@@ -22,7 +22,7 @@ const leases = new Map<
   string,
   {
     path?: string
-    remote?: Promise<RemoteRangeSource>
+    remote?: Promise<ReturnType<typeof cacheRemotePrefix>>
     owner: number
     controller: AbortController
     meter?: RemoteTransferMeter
@@ -393,4 +393,12 @@ export const isMediaPathInUse = (path: string) =>
 export function getRemoteTransfer(id: string, owner: number) {
   const lease = leases.get(id)
   return lease?.owner === owner ? (lease.meter?.snapshot() ?? null) : null
+}
+
+export async function getRemoteFingerprint(id: string, owner: number) {
+  const lease = leases.get(id)
+  if (lease?.owner !== owner || !lease.remote) return
+  const source = await lease.remote
+  if (lease.controller.signal.aborted) return
+  return source.fingerprint()
 }

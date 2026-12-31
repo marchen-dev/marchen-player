@@ -35,6 +35,14 @@ export async function openPlaybackResource(
       range.close()
       throw new RemoteMediaError('changed', '视频内容已变化，请重新打开')
     }
+    if (
+      reuseImport === 'renew' &&
+      source.pendingVersionKey &&
+      source.pendingVersionKey !== range.versionKey
+    ) {
+      range.close()
+      throw new RemoteMediaError('changed', '视频内容已变化，请重新打开')
+    }
     if (reuseImport === 'renew' && source.fingerprint) {
       try {
         const bytes = await range.read(

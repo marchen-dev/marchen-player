@@ -112,8 +112,10 @@ export class PlayerLoadingService {
               'loadSample',
               'cancel',
             ].includes(cmd.type)
-          )
+          ) {
             this.session++
+            this.remotePlayFirst = false
+          }
           const state = this.currentState
           const operationDeps = this.operations.start(this.deps)
           this.activeDeps = operationDeps
@@ -160,6 +162,13 @@ export class PlayerLoadingService {
   }
 
   private session = 0
+  private remotePlayFirst = false
+
+  /** 从导入到播放共用同一个会话，设置中途变化不切换加载方式。 */
+  get remotePlayFirstSession(): number | null {
+    return this.remotePlayFirst ? this.session : null
+  }
+
   /** 不用 hash 代替媒体会话，同一个文件重开也要隔离旧请求。 */
   get sessionId() {
     return this.session
@@ -554,14 +563,21 @@ export class PlayerLoadingService {
     let video: VideoInfo
     // 在命令开始时固化策略，播放中切换设置只影响下一次加载
     const playFirst = this.readPlayFirst(deps)
+    this.remotePlayFirst =
+      playFirst && (cmd.type === 'loadFromUrl' || cmd.type === 'loadFromProvider')
     return concat(
       of<PipelineEvent>({ type: 'started' }),
       defer(async () => {
         video =
           cmd.type === 'loadFromUrl'
-            ? await deps.importer.importFromUrl!(cmd.url, cmd.recordId)
+            ? await deps.importer.importFromUrl!(cmd.url, cmd.recordId, undefined, playFirst)
             : cmd.type === 'loadFromProvider'
-              ? await deps.importer.importFromProvider!(cmd.sourceId, cmd.itemRef)
+              ? await deps.importer.importFromProvider!(
+                  cmd.sourceId,
+                  cmd.itemRef,
+                  undefined,
+                  playFirst,
+                )
               : cmd.type === 'loadFromFile'
                 ? await deps.importer.importFromFile(cmd.file)
                 : await deps.importer.importFromPath(cmd.path)

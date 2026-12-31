@@ -26,6 +26,17 @@ describe('播放状态提示', () => {
     ).toBeNull()
     expect(playbackStatus(seeking, engine, true)).toBeNull()
   })
+  it('远程优先播放在连接和开核时共用延迟，缓冲、重连仍沿用原策略', () => {
+    for (const status of ['idle', 'opening'] as const) {
+      expect(playbackStatus({ ...playing, status }, engine, false, true)).toEqual({
+        kind: 'preparing',
+        delay: 500,
+      })
+    }
+    expect(playbackStatus(playing, engine, false, true)).toBeNull()
+    expect(playbackStatus({ ...playing, buffering: true }, engine, false, true)?.delay).toBe(800)
+    expect(playbackStatus(playing, { ...engine, reconnecting: true }, false, true)?.delay).toBe(0)
+  })
   it('暂停定位仍可提示，连续定位的延时绑定到最后目标', () => {
     expect(playbackStatus({ ...seeking, paused: true }, engine, false)).toEqual({
       kind: 'buffering',

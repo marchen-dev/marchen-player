@@ -87,16 +87,15 @@ export function executeMatch(
     const match = historyMatch(record === undefined ? await deps.history.get(video.hash) : record)
     if (match) return { type: 'matched' as const, matchOrigin: 'history' as const, match }
 
+    // 首次远程开播与前缀读取并行。这里等待时播放器已经收到 ready。
+    const matchHash = video.matchHash ?? (await deps.importer.waitForMatchHash?.(video))
     // 远程来源没读到识别前缀时没有可靠 hash，直接交给用户手动匹配
-    if (
-      (video.source.kind === 'remote-url' || video.source.kind === 'provider-item') &&
-      !video.matchHash
-    )
+    if ((video.source.kind === 'remote-url' || video.source.kind === 'provider-item') && !matchHash)
       return { type: 'waitingUser' as const, video, matchData: { isMatched: false, matches: [] } }
 
     // 调 API 匹配
     const result = await deps.api.match({
-      hash: video.matchHash ?? video.hash,
+      hash: matchHash ?? video.hash,
       size: video.size,
       name: video.name,
     })

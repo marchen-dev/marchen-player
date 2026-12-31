@@ -46,13 +46,14 @@ import { usePictureInPicture } from './usePictureInPicture'
 /** 双内核共用宿主，控制器、字幕与弹幕跨内核切换保持挂载。 */
 interface PlayerProps {
   dropRef?: Ref<PlayerDropHandler>
+  remoteStart?: boolean
 }
 export const NativePlayer = (props: PlayerProps) => (
   <PlayerProvider options={{ assetsBaseURL: assetsBaseURL() }}>
     <PlayerContent {...props} />
   </PlayerProvider>
 )
-function PlayerContent({ dropRef }: PlayerProps) {
+function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
   const player = usePlayer()
   const [dragging, setDragging] = useState(false)
   const playable = usePlayerState((s) => s.canPlay)
@@ -90,6 +91,22 @@ function PlayerContent({ dropRef }: PlayerProps) {
   useEffect(() => () => ports.sourceLifecycle.dispose(), [ports])
   useEffect(() => ports.fullscreen.subscribe((snapshot) => setFullscreen(snapshot.active)), [ports])
 
+  // URL 弹窗已收起，远程准备期间仍允许 Esc 取消。全屏和弹窗保留自己的按键行为。
+  const preparingRemote =
+    remoteStart && !playable && !fullscreen && !engine?.error && !engine?.reconnecting
+  useEffect(() => {
+    if (!preparingRemote) return
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat)
+        return
+      if (document.querySelector('[role="dialog"][data-state="open"], [aria-modal="true"]')) return
+      event.preventDefault()
+      getPlayerLoadingService().cancel()
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [preparingRemote])
+
   const previewSource = engine?.formatUnsupported ? undefined : preparedVideo?.source
   const preview = useMemo(
     () =>
@@ -124,11 +141,17 @@ function PlayerContent({ dropRef }: PlayerProps) {
   return (
     <PlayerShell rootRef={rootRef} title={title}>
       <PlayerPortalRoot>
-        {preparedVideo && !engine?.error && <PlayerToastHost key={preparedVideo.hash} />}
+        {preparedVideo && !engine?.error && (
+          <PlayerRuntimeProvider runtime={runtime}>
+            <PlayerToastHost key={preparedVideo.hash} />
+          </PlayerRuntimeProvider>
+        )}
         {!sampleHost && <PlayerAnnouncementHost />}
         {!sessionReady && <PlayerWindowChrome onClose={() => getPlayerLoadingService().cancel()} />}
         <PlayerSurface className="absolute inset-0 z-0" />
-        {preparedVideo && <PlaybackStatusOverlay dragging={dragging && playable} />}
+        {(remoteStart || preparedVideo) && (
+          <PlaybackStatusOverlay dragging={dragging && playable} remoteStart={remoteStart} />
+        )}
         <SubtitleSurface />
         <InteractionSurface {...surfaceGestures} />
         {sessionReady && runtime && preparedVideo && ports.subtitles ? (

@@ -65,9 +65,11 @@ export default function VideoPlayer() {
   const preparedVideo = usePlayerLoadingSelector((state) =>
     state.step === 'ready' || state.step === 'reloading' ? state.video : null,
   )
-  // 加载进行中不接受拖入（避免误触打断当前加载）；空态、播放中与加载失败时都可以直接拖入新视频
+  // 远程优先播放从导入时就挂载同一播放器，拿到文件信息时不重建画面与加载计时。
+  const remoteSession = usePlayerLoadingSelector(() => service.remotePlayFirstSession)
   const loadStep = usePlayerLoadingSelector((state) => state.step)
   usePlaybackWindowRestore(loadStep === 'idle' || loadStep === 'error')
+  // 加载进行中不接受拖入（避免误触打断当前加载）；空态、播放中与加载失败时都可以直接拖入新视频
   const dropActive = ['idle', 'ready', 'reloading', 'error'].includes(loadStep)
 
   // 拖拽与 Web input 共用同一格式校验和加载入口。
@@ -106,7 +108,9 @@ export default function VideoPlayer() {
 
   const content = useMemo(
     () =>
-      preparedVideo ? (
+      remoteSession !== null ? (
+        <NativePlayer key={`remote-${remoteSession}`} dropRef={dropRef} remoteStart />
+      ) : preparedVideo ? (
         <NativePlayer key={preparedVideo.hash} dropRef={dropRef} />
       ) : (
         <div key="empty-player" className="flex flex-col items-center gap-5">
@@ -163,6 +167,7 @@ export default function VideoPlayer() {
       ),
     [
       preparedVideo,
+      remoteSession,
       manualImport,
       showRemoteEntry,
       showHistoryEntry,

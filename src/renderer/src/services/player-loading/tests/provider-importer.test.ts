@@ -141,3 +141,31 @@ describe('媒体源条目导入', () => {
     })
   })
 })
+
+it('优先播放下相同强版本和大小可复用上次未匹配的指纹', async () => {
+  const current = { ...range(), versionKey: 'stable' }
+  mocks.get.mockResolvedValue({
+    source: {
+      kind: 'provider-item',
+      size: 3,
+      fingerprint: { versionKey: 'stable', value: 'a'.repeat(32) },
+    },
+  })
+  mocks.open.mockResolvedValueOnce(current)
+  const video = await importProviderVideo('a', 'b', undefined, true)
+  expect(video.matchHash).toBe('a'.repeat(32))
+  expect(current.read).not.toHaveBeenCalled()
+  releaseRemoteImport(video.source)
+})
+
+it('未完成指纹的历史版本无法确认时不消费旧进度，也不删除原记录', async () => {
+  mocks.get.mockResolvedValue({
+    source: { kind: 'provider-item', size: 3, pendingVersionKey: 'old' },
+  })
+  mocks.remove.mockClear()
+  mocks.open.mockResolvedValueOnce({ ...range(), versionKey: 'new' })
+  await expect(importProviderVideo('a', 'b', undefined, true)).rejects.toMatchObject({
+    code: 'content_changed',
+  })
+  expect(mocks.remove).not.toHaveBeenCalled()
+})
