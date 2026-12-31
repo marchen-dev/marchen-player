@@ -1,26 +1,40 @@
-version: 1.2.1
+version: 1.3.0
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-x86_64.AppImage
-    sha512: 4mgKuI2ItQGqlvazi0z0tuC+8PWR9zhdvgJ/9ydQ5sCrw0YG2BcdNnYoXNvVMH4RtN+jDlPwmWGVQeWgkkzL8A==
-    size: 203193093
-    blockMapSize: 211737
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-amd64.deb
-    sha512: YjIRIlq6PLzYfTzyPp8l7j/KPSGol2QX9x6zXTCrrIRvDejOpJytiBsazSoyJC6lgJm2vrSS7wSu+WioR3qaQg==
-    size: 160224576
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.2.1/Marchen-1.2.1-linux-x86_64.AppImage
-sha512: 4mgKuI2ItQGqlvazi0z0tuC+8PWR9zhdvgJ/9ydQ5sCrw0YG2BcdNnYoXNvVMH4RtN+jDlPwmWGVQeWgkkzL8A==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-x86_64.AppImage
+    sha512: vMjFNqfODWyfGv+EDrcp9VeSeZHlwOGVJhh8ROixOY3+by9YuvpnLtjstxAxSY+99iszeGKmvE1yygujm8xwVA==
+    size: 204631486
+    blockMapSize: 208338
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-amd64.deb
+    sha512: tex4yyOdbsceP7qk52dj9cYkKZWvQp2I3/68LggVn2rFOOgSMjivQVNcYh2PSuBz6aVALd96NWCgOOfO78kF3Q==
+    size: 162434616
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-x86_64.AppImage
+sha512: vMjFNqfODWyfGv+EDrcp9VeSeZHlwOGVJhh8ROixOY3+by9YuvpnLtjstxAxSY+99iszeGKmvE1yygujm8xwVA==
 releaseNotes: |
-  # Marchen 1.2.1
+  # Marchen 1.3.0
+
+  ## 先看视频，弹幕随后加载
+
+  - 升级后默认开启「优先播放视频」，无需等待弹幕匹配即可开播。匹配成功后会显示作品名、剧集和弹幕数量。
+  - 如果不想错过开头的弹幕，可在「设置 → 通用」关闭「优先播放视频」。
+  - 在「选择弹幕」中可直接粘贴 B 站或优酷视频链接，导入对应弹幕。
+
+  ## 播放器
+
+  - 控制栏、设置面板和弹幕弹窗采用统一的毛玻璃外观。按住滑块左右拖动，即可切换播放速度或旋转角度。
+  - 拖动画面即可移动播放窗口，加载和重连时也能移动。
+  - 开播时自动恢复上次的音量。
+  - 打开弹幕选择、列表或屏蔽弹窗时自动暂停，关闭后恢复原来的播放状态。
+  - 优化远程视频起播和跳转，修复跳转尚未完成时可能记错播放进度的问题。
+  - 修复 Windows 在部分缩放比例下窗口越拖越大的问题。
+
+  ## 字幕
+
+  - 修复部分 SRT 字幕直接显示定位标签、文字位置不正确的问题。
+  - 导入外挂字幕和本地弹幕时，自动识别 UTF-16、GB18030、Big5 等编码，减少乱码。
+  - 修复拖动播放窗口时字幕偶尔闪烁的问题。
 
   ## 影视库与播放记录
 
-  - 海报、背景图和剧照支持本地缓存，离线也能查看。
-  - 播放记录缩略图随观看进度更新，缺少截图时优先显示分集剧照。
-
-  ## 播放
-
-  - 播放设置新增视频编码，单音轨时默认隐藏音轨选项。
-  - 在「设置 → 通用」开启「开发者模式」可查看解码和网络信息。
-  - 自动模式下，无法识别文件格式时尝试原生播放。
-  - 优化兼容内核的远程视频缓存，减少高码率视频跳转超时。
-releaseDate: 2026-12-26T09:48:21.114Z
+  - 侧栏新增「播放记录」入口，可快速找回看过的视频。
+  - 影视库优先加载首屏内容，减少切换时封面和剧照闪白。
+releaseDate: 2026-12-31T18:15:16.484Z
