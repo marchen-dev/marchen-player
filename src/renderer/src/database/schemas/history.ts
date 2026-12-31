@@ -5,6 +5,8 @@ import type { MediaAudioTrack } from '@renderer/features/player/session/types'
 export interface DB_History {
   /** 用户在弹幕选择弹窗明确选择直接播放，仅对该视频生效。 */
   skipDanmakuMatch?: boolean
+  /** 只隐藏未匹配提示，不跳过后台匹配。 */
+  unmatchedNoticeDismissed?: boolean
   audioTrack?: MediaAudioTrack
   hash: string
   source?:

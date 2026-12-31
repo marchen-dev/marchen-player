@@ -13,6 +13,8 @@ export interface PlayerNotice {
   duration?: number
   actions?: readonly { label: string; run: () => void }[]
   onShown?: () => void
+  /** 仅点击关闭按钮时调用，超时、Esc 和业务操作不触发。 */
+  onCloseClick?: () => void
 }
 export interface ActiveNotice extends PlayerNotice {
   id: number
@@ -51,6 +53,13 @@ export class PlayerToastQueue {
   remove(key: string) {
     this.waiting = this.waiting.filter((item) => item.key !== key)
     if (this.current?.key === key) this.dismiss(this.current.id)
+  }
+
+  closeByButton(id: number) {
+    if (this.current?.id !== id) return
+    const { onCloseClick } = this.current
+    this.dismiss(id)
+    onCloseClick?.()
   }
 
   dismiss(id: number) {

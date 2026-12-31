@@ -20,6 +20,20 @@ export function getMatchInfo(state: ReadyState | ReloadingState) {
   }
 }
 
+/** 前台已经给过选集机会、用户选择直接播放时不再提示。 */
+export function unmatchedNoticeHash(state: LoadingState) {
+  if (
+    state.step !== 'ready' ||
+    state.background ||
+    state.danmakuStatus !== 'unmatched' ||
+    state.playNowFrom === 'waiting_user' ||
+    state.playNowFrom === 'match_failed' ||
+    state.recovery?.message
+  )
+    return
+  return state.video.hash
+}
+
 /** 只提示本次开播后首次接入的在线弹幕。旧缓存刷新、选集和示例均静默。 */
 export function getBackgroundMatchSummary(
   before: LoadingState | undefined,

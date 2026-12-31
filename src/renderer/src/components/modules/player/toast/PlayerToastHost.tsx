@@ -113,7 +113,7 @@ function PlayerToastItem({ item }: { item: ActiveNotice }) {
         type="button"
         aria-label={t('action.close')}
         className="shrink-0 rounded-md p-1 text-white/70 hover:text-white focus-visible:ring-2"
-        onClick={dismiss}
+        onClick={() => playerToast.closeByButton(item.id)}
       >
         <X aria-hidden className="size-4" />
       </button>

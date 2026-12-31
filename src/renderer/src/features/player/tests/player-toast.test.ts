@@ -104,4 +104,27 @@ describe('播放器单提示队列', () => {
     expect(active).toBeNull()
     expect(vi.getTimerCount()).toBe(0)
   })
+  it('未匹配提示超时、操作和切换视频不记忆，仅关闭按钮触发一次', () => {
+    const onCloseClick = vi.fn()
+    const show = () =>
+      queue.push({ key: 'unmatched', kind: 'guide', message: '未匹配', onCloseClick })
+    show()
+    vi.advanceTimersByTime(7999)
+    expect(active?.key).toBe('unmatched')
+    vi.advanceTimersByTime(1)
+    expect(active).toBeNull()
+    show()
+    queue.dismiss(active!.id)
+    show()
+    const stale = active!.id
+    queue.clear()
+    show()
+    queue.closeByButton(stale)
+    expect(onCloseClick).not.toHaveBeenCalled()
+    const id = active!.id
+    queue.closeByButton(id)
+    queue.closeByButton(id)
+    expect(active).toBeNull()
+    expect(onCloseClick).toHaveBeenCalledOnce()
+  })
 })

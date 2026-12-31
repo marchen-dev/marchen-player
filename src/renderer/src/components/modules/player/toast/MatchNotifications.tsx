@@ -11,16 +11,22 @@ import {
 import { playerSettingAtom } from '@renderer/atoms/settings/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { useTranslationDownloadConfirm } from '@renderer/components/modules/shared/TranslationDownloadConfirm'
+import { db } from '@renderer/database/db'
 import { TRANSLATION_ASSETS_BASE } from '@renderer/lib/env'
 import { formatNumber, getLanguage, t } from '@renderer/lib/i18n'
-import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
+import {
+  usePlayerLoadingSelector,
+  usePlayerLoadingService,
+} from '@renderer/services/player-loading/hooks'
 import {
   getBackgroundMatchSummary,
   getMatchInfo,
+  unmatchedNoticeHash,
 } from '@renderer/services/player-loading/match-info'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
+import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import {
   shouldAskDanmakuTranslation,
   translationTargetForLanguage,
@@ -30,7 +36,6 @@ import {
   detectUnsupportedReason,
 } from '@renderer/services/translation/support'
 import { useEffect } from 'react'
-
 import { showMatchAnimeDialog } from '../loading/dialog/hooks'
 
 let translationAskedThisRun = false
@@ -52,7 +57,54 @@ const resolveTranslationPrompt = (
   return ask ? uiTarget : null
 }
 
+function useUnmatchedNotice() {
+  const hash = usePlayerLoadingSelector(unmatchedNoticeHash)
+  useEffect(() => {
+    if (!hash || !jotaiStore.get(playerSettingAtom).enableDanmaku) return
+    let cancelled = false
+    const remove = () => {
+      cancelled = true
+      playerToast.remove('unmatched')
+    }
+    const unsubscribe = jotaiStore.sub(playerSettingAtom, () => {
+      if (!jotaiStore.get(playerSettingAtom).enableDanmaku) remove()
+    })
+    async function show(videoHash: string) {
+      try {
+        if ((await db.history.get(videoHash))?.unmatchedNoticeDismissed) return
+      } catch (error) {
+        reportOperationalError('player', 'history.read_unmatched_notice', error)
+      }
+      if (cancelled) return
+      playerToast.push({
+        key: 'unmatched',
+        kind: 'guide',
+        message: t('player:matchToast.title.unmatched'),
+        actions: [
+          {
+            label: t('player:matchToast.action.unmatched'),
+            run: () => showMatchAnimeDialog(true, videoHash),
+          },
+        ],
+        onCloseClick: () => {
+          void db.history
+            .update(videoHash, { unmatchedNoticeDismissed: true })
+            .catch((error) =>
+              reportOperationalError('player', 'history.dismiss_unmatched_notice', error),
+            )
+        },
+      })
+    }
+    void show(hash)
+    return () => {
+      unsubscribe()
+      remove()
+    }
+  }, [hash])
+}
+
 export function MatchNotifications() {
+  useUnmatchedNotice()
   const service = usePlayerLoadingService()
   const portal = usePlayerPortalContainer()
   const { select, dialog } = useTranslationDownloadConfirm(portal)
@@ -83,6 +135,7 @@ export function MatchNotifications() {
         playerToast.push({
           key: 'match',
           kind: summary.count ? 'success' : 'info',
+          duration: 5000,
           title: summary.title,
           message: summary.count
             ? t('player:matchToast.loaded', { total: formatNumber(summary.count) })
@@ -90,21 +143,13 @@ export function MatchNotifications() {
         })
       }
       if (state.matchOrigin === 'history' && !info.failed && before?.step !== 'reloading') return
-      if (info.unmatched || info.matchFailed || info.failed) {
-        const retry = info.unmatched
-          ? 'unmatched'
-          : info.matchFailed
-            ? 'matchFailed'
-            : info.canRetry
-              ? 'failed'
-              : 'view'
-        const title = info.unmatched
-          ? 'unmatched'
-          : info.matchFailed
-            ? 'matchFailed'
-            : info.recoveryFailed || info.count > 0
-              ? 'updateFailed'
-              : 'loadFailed'
+      if (info.matchFailed || info.failed) {
+        const retry = info.matchFailed ? 'matchFailed' : info.canRetry ? 'failed' : 'view'
+        const title = info.matchFailed
+          ? 'matchFailed'
+          : info.recoveryFailed || info.count > 0
+            ? 'updateFailed'
+            : 'loadFailed'
         playerToast.push({
           key: 'match',
           kind: 'action',
@@ -113,8 +158,7 @@ export function MatchNotifications() {
             {
               label: t(`player:matchToast.action.${retry}`),
               run: () => {
-                if (retry === 'unmatched') showMatchAnimeDialog(true, state.video.hash)
-                else if (retry === 'matchFailed') service.retryMatch()
+                if (retry === 'matchFailed') service.retryMatch()
                 else if (retry === 'failed') service.retryDanmaku()
                 else showPlayerSettingsPanel('danmaku')
               },

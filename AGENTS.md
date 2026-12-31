@@ -150,6 +150,8 @@ idle → importing → hashing → matching → [waiting_user] → loading_danma
 - 播放器内使用 `atoms/player-toast.ts` 的 `playerToast.push`。队列位于 `features/player/toast/queue.ts`，由 `PlayerToastHost` 在播放区域内展示。一次显示一条，最多等待三条，同一 key 合并，鼠标悬停或键盘聚焦暂停计时。切换视频或播放失败时清空。
 - 默认优先播放视频。旧播放器偏好首次升级时一次性开启并写入 `playFirstMigrated`，后续尊重用户手动关闭。后台首次接入在线弹幕时显示番剧、剧集和弹幕数量，零条显示暂无弹幕。关闭弹幕、缓存刷新、示例视频、前台匹配、选集、重新匹配及设置面板完整导入成功时静默。播放中拖入文件、弹窗内导入文件或链接时，成功汇总提示 1.8 秒，部分失败或跳过提示 3.5 秒。失败保留手动匹配或重试入口，部分导入提示跳过数量。播放本身的加载和错误使用中央状态组件。
 
+- 「未匹配到弹幕」使用普通播放器提示队列，8 秒自动消失，悬停或聚焦暂停计时，弹幕关闭时隐藏。只有点击 × 才在该视频 HISTORY 写入 `unmatchedNoticeDismissed`，不影响后台匹配或手动匹配。
+
 ### 远程通知
 
 - 右下角的通知位，内容由 PostHog Feature Flag `announcement` 的 payload 下发（`{ v: 1, notices: [...] }`），发新通知只改后台配置，不发版；新增图标、按钮动作类型或设置页才需要改代码。格式、配置步骤与埋点见 `docs/observability-runbook.md`「远程通知」。
