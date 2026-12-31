@@ -48,7 +48,7 @@ export default {
       playFirst: {
         label: 'Start playback first',
         description:
-          'Play the video right away and add danmaku once it has loaded in the background; the beginning may have no danmaku',
+          'Start the video first. Danmaku will appear when loaded, so you may miss some at the beginning.',
       },
     },
     network: {

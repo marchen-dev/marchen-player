@@ -49,7 +49,7 @@ export default {
       title: '播放',
       playFirst: {
         label: '优先播放视频',
-        description: '先播放视频，弹幕在后台加载完成后接入；开头可能缺少弹幕',
+        description: '先播放视频，弹幕加载完成后自动显示，可能错过开头的弹幕。',
       },
     },
     network: {

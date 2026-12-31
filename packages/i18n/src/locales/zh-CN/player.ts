@@ -93,6 +93,8 @@ export default {
     incomplete: '已导入 {{imported}} 个文件，{{failed}} 个失败，跳过 {{skipped}} 条弹幕',
   },
   matchToast: {
+    loaded: '已加载 {{total}} 条弹幕',
+    empty: '暂无弹幕',
     title: {
       unmatched: '未匹配到弹幕',
       matchFailed: '弹幕匹配失败',

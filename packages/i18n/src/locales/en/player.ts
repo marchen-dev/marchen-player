@@ -88,6 +88,8 @@ export default {
     incomplete: 'Files imported {{imported}} · Failed {{failed}} · Skipped {{skipped}} comments',
   },
   matchToast: {
+    loaded: '{{total}} danmaku loaded',
+    empty: 'No danmaku yet',
     title: {
       unmatched: 'No exact match',
       matchFailed: 'Danmaku match failed',

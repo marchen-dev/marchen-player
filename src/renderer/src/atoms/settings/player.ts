@@ -33,8 +33,9 @@ const createPlayerDefaultSettings = () => {
     subtitleScale: 100,
     enableTraditionalToSimplified: false,
     enableAutomaticEpisodeSwitching: false,
-    // 优先播放：导入后先开播，匹配与在线弹幕在后台接入；默认关闭以保证开头弹幕完整
-    enablePlayFirst: false,
+    // 新用户首次保存就带上迁移标记，之后手动关闭不会被覆盖。
+    playFirstMigrated: true,
+    enablePlayFirst: true,
     enableDanmaku: true,
     danmakuOpacity: 100,
     enableMiniProgress: true,
@@ -56,21 +57,27 @@ const createPlayerDefaultSettings = () => {
   }
 }
 
-const playerSettingAtom = createSettingATom('player', createPlayerDefaultSettings, (settings) => ({
-  // 外观字段迁移并删掉不再使用的旧字段（像素字号、在屏密度），其余字段原样合并。
-  // 字号不能先被默认值填上，否则旧版的像素字段永远轮不到迁移
-  ...normalizeDanmakuAppearance({
-    ...createPlayerDefaultSettings(),
-    ...settings,
-    danmakuFontScale: settings?.danmakuFontScale,
+const playerSettingAtom = createSettingATom(
+  'player',
+  createPlayerDefaultSettings,
+  (settings) => ({
+    // 外观字段迁移并删掉不再使用的旧字段（像素字号、在屏密度），其余字段原样合并。
+    // 字号不能先被默认值填上，否则旧版的像素字段永远轮不到迁移
+    ...normalizeDanmakuAppearance({
+      ...createPlayerDefaultSettings(),
+      ...settings,
+      danmakuFontScale: settings?.danmakuFontScale,
+    }),
+    enginePreference: normalizeEnginePreference(settings?.enginePreference),
+    subtitleScale: normalizeSubtitleScale(settings?.subtitleScale),
+    danmakuOpacity: normalizeDanmakuOpacity(settings?.danmakuOpacity),
+    danmakuBlock: normalizeDanmakuBlockSettings(settings?.danmakuBlock),
+    danmakuTranslation: normalizeDanmakuTranslationSettings(settings?.danmakuTranslation),
+    screenshot: normalizeScreenshotSettings(settings?.screenshot),
   }),
-  enginePreference: normalizeEnginePreference(settings?.enginePreference),
-  subtitleScale: normalizeSubtitleScale(settings?.subtitleScale),
-  danmakuOpacity: normalizeDanmakuOpacity(settings?.danmakuOpacity),
-  danmakuBlock: normalizeDanmakuBlockSettings(settings?.danmakuBlock),
-  danmakuTranslation: normalizeDanmakuTranslationSettings(settings?.danmakuTranslation),
-  screenshot: normalizeScreenshotSettings(settings?.screenshot),
-}))
+  (saved) =>
+    saved.playFirstMigrated ? saved : { ...saved, enablePlayFirst: true, playFirstMigrated: true },
+)
 
 // 加载服务每次加载开始时读取最新偏好，播放中切换只影响下一次加载
 setPlayFirstReader(() => jotaiStore.get(playerSettingAtom).enablePlayFirst)

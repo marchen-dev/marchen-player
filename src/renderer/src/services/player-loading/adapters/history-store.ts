@@ -2,7 +2,7 @@
  * HistoryStore adapter：使用 IndexedDB (Dexie) 管理播放历史
  *
  * 负责历史记录的读写，包括首次创建和后续更新。
- * 首次创建时异步获取动漫封面和新番状态（不阻塞播放）。
+ * 首次匹配时异步获取动漫封面和新番状态（不阻塞播放）。
  * 同时将作品信息写入 library 表。
  */
 
@@ -19,7 +19,7 @@ export class IndexedDBHistoryStore implements HistoryStore {
     assertPersistentMediaPath(entry)
     const { hash } = entry
     // 首次历史和用户来源一起落盘；切换/取消在事务内失败会回滚，不留下半条记录。
-    const created = await db.transaction('rw', db.history, async () => {
+    const firstMatch = await db.transaction('rw', db.history, async () => {
       const check = () => {
         if (!isCurrent()) throw new DOMException('视频已切换或操作已取消', 'AbortError')
       }
@@ -33,11 +33,12 @@ export class IndexedDBHistoryStore implements HistoryStore {
         await db.history.add({ ...historyData, progress: 0, duration: 0 })
       }
       check()
-      return !existing
+      // 优先播放先保存无匹配记录，后台首次匹配后仍需补封面和新番标记。
+      return !existing?.animeId
     })
     if (!isCurrent()) return
     // 作品元数据不在事务中请求，也不阻塞本地导入开播。
-    if (created && entry.animeId) {
+    if (firstMatch && entry.animeId) {
       void this.updateBangumiData(hash, entry.animeId, entry.episodeId, hash)
     } else if (entry.animeId && entry.episodeId) {
       void this.updateLibraryOnReplay(entry.animeId, entry.episodeId, hash)

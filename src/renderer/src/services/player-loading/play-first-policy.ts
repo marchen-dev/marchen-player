@@ -6,7 +6,7 @@
  * 因此由设置模块在自身求值时注册读取器，加载服务只依赖本模块。
  */
 
-let reader: () => boolean = () => false
+let reader: () => boolean = () => true
 
 export function setPlayFirstReader(next: () => boolean): void {
   reader = next

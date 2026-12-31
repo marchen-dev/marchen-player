@@ -1,4 +1,4 @@
-import type { ReadyState, ReloadingState } from '@marchen-dev/player-loading'
+import type { LoadingState, ReadyState, ReloadingState } from '@marchen-dev/player-loading'
 
 /** 匹配库实际加载的数量不受显示开关影响，也不包含另行导入的本地弹幕。 */
 export function getMatchInfo(state: ReadyState | ReloadingState) {
@@ -18,4 +18,27 @@ export function getMatchInfo(state: ReadyState | ReloadingState) {
     unmatched: state.danmakuStatus === 'unmatched',
     matchFailed: Boolean(state.matchError),
   }
+}
+
+/** 只提示本次开播后首次接入的在线弹幕。旧缓存刷新、选集和示例均静默。 */
+export function getBackgroundMatchSummary(
+  before: LoadingState | undefined,
+  state: ReadyState,
+  enabled: boolean,
+) {
+  if (
+    !enabled ||
+    before?.step !== 'ready' ||
+    !before.background ||
+    before.video !== state.video ||
+    state.background ||
+    state.danmakuStatus !== 'loaded' ||
+    (state.matchOrigin !== 'auto' && state.matchOrigin !== 'history') ||
+    before.danmaku.some((entry) => entry.type === 'auto') ||
+    !state.danmaku.some((entry) => entry.type === 'auto' && entry.selected)
+  )
+    return
+  const info = getMatchInfo(state)
+  if (!info.matched || info.failed) return
+  return { title: [info.title, info.episode].filter(Boolean).join(' · '), count: info.count }
 }

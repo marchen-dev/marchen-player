@@ -12,9 +12,12 @@ import { playerSettingAtom } from '@renderer/atoms/settings/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { useTranslationDownloadConfirm } from '@renderer/components/modules/shared/TranslationDownloadConfirm'
 import { TRANSLATION_ASSETS_BASE } from '@renderer/lib/env'
-import { getLanguage, t } from '@renderer/lib/i18n'
+import { formatNumber, getLanguage, t } from '@renderer/lib/i18n'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
-import { getMatchInfo } from '@renderer/services/player-loading/match-info'
+import {
+  getBackgroundMatchSummary,
+  getMatchInfo,
+} from '@renderer/services/player-loading/match-info'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
 import { sampleHost } from '@renderer/services/sample/embed'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
@@ -71,6 +74,21 @@ export function MatchNotifications() {
       )
         return
       const info = getMatchInfo(state)
+      const summary = getBackgroundMatchSummary(
+        before,
+        state,
+        jotaiStore.get(playerSettingAtom).enableDanmaku,
+      )
+      if (summary) {
+        playerToast.push({
+          key: 'match',
+          kind: summary.count ? 'success' : 'info',
+          title: summary.title,
+          message: summary.count
+            ? t('player:matchToast.loaded', { total: formatNumber(summary.count) })
+            : t('player:matchToast.empty'),
+        })
+      }
       if (state.matchOrigin === 'history' && !info.failed && before?.step !== 'reloading') return
       if (info.unmatched || info.matchFailed || info.failed) {
         const retry = info.unmatched
