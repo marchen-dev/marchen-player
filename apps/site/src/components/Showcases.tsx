@@ -129,7 +129,7 @@ function Web() {
             title={site.playback}
             disabled={!finished && !(visible && reduced)}
           >
-            <img src="/screens/web-playback.jpg" loading="lazy" alt="" />
+            <img src="/screens/web-playback-1.3.webp" loading="lazy" alt="" />
           </ImagePreview>
         </div>
       </div>

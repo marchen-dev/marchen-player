@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.2.jpg" alt="Marchen library and danmaku playback" width="900" />
+  <img src="https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/hero-1.3.jpg" alt="Marchen library and danmaku playback" width="900" />
 </p>
 
 ## ✨ Features
@@ -54,9 +54,9 @@
 
 ## 👀 Screenshots
 
-![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-20261226.webp)
+![Danmaku playback](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/playback-1.3.webp)
 
-![Danmaku settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/danmaku-settings-20261226.webp)
+![Danmaku settings](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/danmaku-settings-1.3.webp)
 
 ![Library in dark mode](https://fastly.jsdelivr.net/gh/marchen-dev/marchen-player@main/docs/images/library-dark-1.2.webp)
 

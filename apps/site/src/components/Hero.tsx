@@ -138,7 +138,7 @@ export function Hero() {
           <img src="/screens/library-1.2.webp" alt="" />
         </ImagePreview>
         <ImagePreview title={text.playback} style={{ x: nearX, y: nearY }}>
-          <img src="/screens/playback-1.2.webp" alt="" fetchPriority="high" />
+          <img src="/screens/playback-1.3.webp" alt="" fetchPriority="high" />
         </ImagePreview>
       </div>
     </section>
