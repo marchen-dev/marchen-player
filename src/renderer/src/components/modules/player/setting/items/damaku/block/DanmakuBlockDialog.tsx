@@ -23,6 +23,7 @@ import { buildDanmakuList } from '@renderer/features/player/danmaku/danmaku-list
 import { formatNumber, useLanguage } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { usePauseForDialog } from '@renderer/services/player-runtime/context'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +62,7 @@ interface DanmakuBlockDialogProps {
 
 /** 与弹幕列表弹窗相同：渲染在设置侧栏内部并挂到播放器 portal 容器，保证全屏可见 */
 const DanmakuBlockDialog = ({ open, onOpenChange }: DanmakuBlockDialogProps) => {
+  usePauseForDialog(open)
   const portalContainer = usePlayerPortalContainer()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

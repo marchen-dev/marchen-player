@@ -203,7 +203,54 @@ export class PlayerRuntime {
       this.listeners.delete(listener)
     }
   }
-  start(muteIfBlocked = false) {
+  private openDialogs = 0
+  private dialogResume?: {
+    sessionId: PlayerSnapshot['sessionId']
+    request: number
+    muteIfBlocked: boolean
+  }
+
+  /** 多个弹窗共用一次暂停。换片或收到新的播放控制命令后，旧弹窗不再恢复播放。 */
+  pauseForDialog() {
+    const snapshot = this.player.getSnapshot()
+    if (
+      ++this.openDialogs === 1 &&
+      snapshot.canPlay &&
+      snapshot.status !== 'ended' &&
+      wantsPlayback(snapshot)
+    ) {
+      this.commands.pause()
+      this.dialogResume = {
+        sessionId: snapshot.sessionId,
+        request: this.playbackRequest,
+        muteIfBlocked: false,
+      }
+    }
+    return () => {
+      if (--this.openDialogs || this.destroyed) return
+      const resume = this.dialogResume
+      this.dialogResume = undefined
+      if (!resume || resume.request !== this.playbackRequest) return
+      const current = this.player.getSnapshot()
+      if (
+        current.sessionId !== resume.sessionId ||
+        !current.canPlay ||
+        current.status === 'ended' ||
+        this.failure ||
+        wantsPlayback(current)
+      )
+        return
+      void this.start(resume.muteIfBlocked).catch(commandError)
+    }
+  }
+
+  start(muteIfBlocked = false): Promise<void> {
+    // 弹窗可能先于首帧打开，延后本次自动播放。
+    if (this.openDialogs && !this.destroyed) {
+      const { sessionId, canPlay } = this.player.getSnapshot()
+      if (canPlay) this.dialogResume = { sessionId, request: this.playbackRequest, muteIfBlocked }
+      return Promise.resolve()
+    }
     return this.requestPlayback(() => this.player.play(), muteIfBlocked)
   }
   private async requestPlayback(command: () => Promise<void>, muteIfBlocked = false) {

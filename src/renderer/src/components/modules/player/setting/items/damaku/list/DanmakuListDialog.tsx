@@ -24,7 +24,7 @@ import {
 import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
-import { usePlaybackClock } from '@renderer/services/player-runtime/context'
+import { usePauseForDialog, usePlaybackClock } from '@renderer/services/player-runtime/context'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useTranslationLookup } from '@renderer/services/translation/use-translation-lookup'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -78,6 +78,7 @@ interface DanmakuListDialogProps {
  * 播放器快捷键也继续处于被面板屏蔽的状态，方向键和空格不会误触发快进或暂停。
  */
 const DanmakuListDialog = ({ open, onOpenChange }: DanmakuListDialogProps) => {
+  usePauseForDialog(open)
   const portalContainer = usePlayerPortalContainer()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

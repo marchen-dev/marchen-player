@@ -9,6 +9,7 @@ import { describeError } from '@renderer/lib/errors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { isWeb } from '@renderer/lib/utils'
 import { createLinkImportController } from '@renderer/services/danmaku'
+import { usePauseForDialog } from '@renderer/services/player-runtime/context'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +38,7 @@ export function MatchAnimeDialog({
   const { t } = useTranslation(['player', 'common', 'danmaku'])
   const [tab, setTab] = useState('search')
   const [open, setOpen] = useState(true)
+  usePauseForDialog(open)
   const search = useMatchSearch(matchData)
   const link = useLinkPreview(open && tab === 'link')
   const [file, setFile] = useState<File>()

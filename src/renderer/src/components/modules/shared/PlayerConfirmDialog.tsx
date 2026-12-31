@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@renderer/components/ui/dialog'
+import { usePauseForDialog } from '@renderer/services/player-runtime/context'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,6 +35,7 @@ export function PlayerConfirmDialog({
   onConfirm,
 }: Props) {
   const { t } = useTranslation('common')
+  usePauseForDialog(open)
   const triggerRef = useRef<HTMLElement | null>(null)
   return (
     <Dialog
@@ -73,7 +75,7 @@ export function PlayerConfirmDialog({
         <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
           <Button
             variant="ghost"
-            className="rounded-[9px] focus-visible:ring-1 focus-visible:ring-[var(--player-focus)] focus-visible:ring-offset-0 bg-[var(--player-settings-raised)] text-[var(--player-fg-muted)] hover:bg-[var(--player-settings-selected)] hover:text-[var(--player-fg)]"
+            className="rounded-[9px] bg-[var(--player-settings-raised)] text-[var(--player-fg-muted)] hover:bg-[var(--player-settings-selected)] hover:text-[var(--player-fg)] focus-visible:ring-1 focus-visible:ring-[var(--player-focus)] focus-visible:ring-offset-0"
             disabled={pending}
             onClick={onCancel}
           >
@@ -81,7 +83,7 @@ export function PlayerConfirmDialog({
           </Button>
           <Button
             variant="ghost"
-            className="rounded-[9px] focus-visible:ring-1 focus-visible:ring-[var(--player-focus)] focus-visible:ring-offset-0 border border-[var(--player-settings-border)] bg-[var(--player-settings-selected)] text-[var(--player-fg)] hover:bg-white/20 hover:text-[var(--player-fg)]"
+            className="rounded-[9px] border border-[var(--player-settings-border)] bg-[var(--player-settings-selected)] text-[var(--player-fg)] hover:bg-white/20 hover:text-[var(--player-fg)] focus-visible:ring-1 focus-visible:ring-[var(--player-focus)] focus-visible:ring-offset-0"
             disabled={pending}
             onClick={onConfirm}
           >

@@ -6,6 +6,8 @@ import {
   DialogTrigger,
 } from '@renderer/components/ui/dialog'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { usePauseForDialog } from '@renderer/services/player-runtime/context'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RIGHT_HOLD_RATE } from '../controls/usePlayerShortcuts'
 import { EntryRow } from './EntryRow'
@@ -13,6 +15,8 @@ import { EntryRow } from './EntryRow'
 export const KeyboardShortcuts = ({ fullscreenAvailable }: { fullscreenAvailable: boolean }) => {
   const { t } = useTranslation('player')
   const portalContainer = usePlayerPortalContainer()
+  const [open, setOpen] = useState(false)
+  usePauseForDialog(open)
   const title = t('settingsPanel.shortcuts.title')
   const rows: { label: string; keys: string[]; gesture?: string }[] = [
     {
@@ -43,7 +47,7 @@ export const KeyboardShortcuts = ({ fullscreenAvailable }: { fullscreenAvailable
   }
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <EntryRow label={title} className="rounded-b-xl" />
       </DialogTrigger>

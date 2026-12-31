@@ -2,10 +2,10 @@ import type { ScreenshotCardState } from '@renderer/services/player-runtime/scre
 import type { ScreenshotComposeOptions } from '@renderer/services/player-runtime/screenshot/types'
 import { Dialog, DialogContent, DialogTitle } from '@renderer/components/ui/dialog'
 import { cn } from '@renderer/lib/utils'
-import { usePlayerPortalContainer, usePlayerRuntime } from '@renderer/services/player-runtime'
+import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
+import { usePauseForDialog } from '@renderer/services/player-runtime/context'
 import { screenshotSession } from '@renderer/services/player-runtime/screenshot'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActionButton } from './buttons'
 import { useActionFlash } from './use-action-flash'
@@ -23,28 +23,6 @@ const toggleIcon = (key: ToggleKey, on: boolean) => {
 }
 
 const TOGGLES: readonly ToggleKey[] = ['danmaku', 'subtitle', 'cropLetterbox']
-
-
-/**
- * 打开弹窗时暂停正在播放的视频；关闭时只恢复由弹窗暂停的播放，
- * 用户原本就暂停着的视频保持暂停。
- */
-const usePauseWhileOpen = (open: boolean) => {
-  const runtime = usePlayerRuntime()
-  const pausedByPreviewRef = useRef(false)
-  useEffect(() => {
-    if (!open) return
-    if (runtime.state.status === 'playing') {
-      runtime.commands.pause()
-      pausedByPreviewRef.current = true
-    }
-    return () => {
-      if (!pausedByPreviewRef.current) return
-      pausedByPreviewRef.current = false
-      void runtime.commands.play()
-    }
-  }, [open, runtime])
-}
 
 /**
  * 截图预览弹窗：大图显示当前合成结果，底部切换弹幕 / 字幕 / 裁剪黑边，以及保存、复制。
@@ -64,7 +42,7 @@ export const ScreenshotPreviewDialog = ({
 }) => {
   const { t } = useTranslation('player')
   const container = usePlayerPortalContainer()
-  usePauseWhileOpen(state.previewOpen)
+  usePauseForDialog(state.previewOpen)
 
   // 复制只闪 ✓，弹窗不关闭，便于继续调整后再复制
   const [copied, copy] = useActionFlash(() => screenshotSession.copy('manual'))

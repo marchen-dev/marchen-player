@@ -206,3 +206,48 @@ it('已销毁会话的迟到指令不能操作复用播放器上的新媒体', (
   expect(player.setMuted).not.toHaveBeenCalled()
   expect(player.beginScrub).not.toHaveBeenCalled()
 })
+
+it('重叠弹窗只暂停一次，最后一个关闭后恢复播放', () => {
+  const { runtime, player, update } = fixture()
+  update({ status: 'playing', paused: false })
+  const closeMatch = runtime.pauseForDialog()
+  expect(player.pause).toHaveBeenCalledTimes(1)
+  update({ status: 'paused', paused: true })
+  const closeConfirm = runtime.pauseForDialog()
+  closeMatch()
+  expect(player.play).not.toHaveBeenCalled()
+  closeConfirm()
+  expect(player.play).toHaveBeenCalledTimes(1)
+})
+
+it('打开弹窗前已暂停，关闭后保持暂停', () => {
+  const { runtime, player } = fixture()
+  const close = runtime.pauseForDialog()
+  close()
+  expect(player.pause).not.toHaveBeenCalled()
+  expect(player.play).not.toHaveBeenCalled()
+})
+
+it.each(['pause', 'change', 'destroy', 'ended'])('弹窗关闭时不覆盖后续状态 %s', (action) => {
+  const { runtime, player, update } = fixture()
+  update({ status: 'playing', paused: false })
+  const close = runtime.pauseForDialog()
+  update({ status: 'paused', paused: true })
+  if (action === 'pause') runtime.commands.pause()
+  if (action === 'change') update({ sessionId: 8 })
+  if (action === 'destroy') runtime.destroy()
+  if (action === 'ended') update({ status: 'ended' })
+  close()
+  expect(player.play).not.toHaveBeenCalled()
+})
+
+it('匹配弹窗早于视频就绪时，自动播放等到关闭后再开始', async () => {
+  const { runtime, player, update } = fixture()
+  update({ status: 'opening', canPlay: false })
+  const close = runtime.pauseForDialog()
+  update({ status: 'ready', canPlay: true })
+  await runtime.start()
+  expect(player.play).not.toHaveBeenCalled()
+  close()
+  expect(player.play).toHaveBeenCalledTimes(1)
+})
