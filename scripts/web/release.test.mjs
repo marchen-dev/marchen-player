@@ -44,6 +44,15 @@ it('edgeOne 只发布 out/web，所有资源声明相同 COEP，HashRouter 不�
   assert.ok(config.headers.find(rule => rule.source === '/*').headers.some(header => header.key === 'Cross-Origin-Embedder-Policy' && header.value === 'credentialless'))
 })
 
+it('edgeOne 保留按文件哈希区分的默认缓存策略', () => {
+  const config = JSON.parse(readFileSync('edgeone.json', 'utf8'))
+  for (const rule of config.headers) {
+    if (rule.source === '/*' || rule.source === '/assets/*') {
+      assert.ok(!rule.headers.some(header => header.key.toLowerCase() === 'cache-control'), rule.source)
+    }
+  }
+})
+
 it('两端读取主备环境变量，地址不再写死在请求策略中', () => {
   const source = readFileSync('src/renderer/src/request/api-route-client.ts', 'utf8')
   assert.ok(!source.includes('dandan-proxy.suemor'))
