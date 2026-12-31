@@ -1,7 +1,24 @@
 import type { BrowserWindow } from 'electron'
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { createPlaybackSize, fitPlaybackBounds } from './playback-size'
+import { createPlaybackSize, fitPlaybackBounds, movePlaybackWindowOnWindows } from './playback-size'
+
+it('在 Windows 连续移动不累积分数缩放误差，手动调整后沿用新尺寸', () => {
+  let bounds = { ...start }
+  const win = {
+    getBounds: () => bounds,
+    setBounds: (next: typeof start) => {
+      bounds = { ...next, width: next.width + 1, height: next.height + 2 }
+    },
+  } as BrowserWindow
+  for (const size of [start, { width: 960, height: 540 }]) {
+    bounds = { ...bounds, ...size }
+    for (let x = 0; x < 60; x++) {
+      movePlaybackWindowOnWindows(win, bounds, x, 50)
+      expect(bounds).toEqual({ x, y: 50, width: size.width + 1, height: size.height + 2 })
+    }
+  }
+})
 
 const area = { x: 0, y: 30, width: 1920, height: 1050 }
 const start = { x: 100, y: 100, width: 1400, height: 900 }

@@ -1,5 +1,27 @@
 import type { BrowserWindow, Rectangle } from 'electron'
 
+type Size = Pick<Rectangle, 'width' | 'height'>
+const lastMoves = new WeakMap<BrowserWindow, { target: Size; actual: Size }>()
+
+// Windows 非整数缩放下，setPosition 会把上次向外取整后的宽高再次用于布局。
+// 移动时保持目标尺寸，只有窗口在两次移动之间被调过大小才重新取值。
+export function movePlaybackWindowOnWindows(
+  win: BrowserWindow,
+  bounds: Rectangle,
+  x: number,
+  y: number,
+) {
+  if (bounds.x === x && bounds.y === y) return
+  const last = lastMoves.get(win)
+  const { width, height } = bounds
+  const target =
+    last && last.actual.width === width && last.actual.height === height
+      ? last.target
+      : { width, height }
+  win.setBounds({ x, y, ...target })
+  lastMoves.set(win, { target, actual: win.getBounds() })
+}
+
 function inside(bounds: Rectangle, area: Rectangle) {
   return {
     ...bounds,

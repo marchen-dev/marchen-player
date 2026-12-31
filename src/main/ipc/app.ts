@@ -21,7 +21,7 @@ import {
 import { isFeedbackAvailable, sendFeedback } from '@main/telemetry/feedback'
 import { getOrCreateTelemetryInstallId, telemetryAppSessionId } from '@main/telemetry/identity'
 import { getMainWindow } from '@main/windows/main'
-import { createPlaybackSize } from '@main/windows/playback-size'
+import { createPlaybackSize, movePlaybackWindowOnWindows } from '@main/windows/playback-size'
 import { performClearData } from '@main/windows/setting'
 import { tipc } from '@marchen-dev/electron-ipc/main'
 import { isVideoFile } from '@marchen-dev/shared/media'
@@ -60,12 +60,14 @@ export const appGroup = {
       )
         return
       if (!Number.isSafeInteger(input?.x) || !Number.isSafeInteger(input?.y)) return
-      const { width, height } = win.getBounds()
+      const bounds = win.getBounds()
+      const { width, height } = bounds
       const area = screen.getDisplayMatching({ x: input.x, y: input.y, width, height }).workArea
       // 跨屏时允许窗口部分移出工作区，但保留可抓取的顶部区域。
       const x = Math.max(area.x - width + 80, Math.min(input.x, area.x + area.width - 80))
       const y = Math.max(area.y, Math.min(input.y, area.y + area.height - 48))
-      win.setPosition(x, y)
+      if (process.platform === 'win32') movePlaybackWindowOnWindows(win, bounds, x, y)
+      else win.setPosition(x, y)
     }),
   setPlaybackRatio: t.procedure.input<{ ratio: number }>().action(async ({ context, input }) => {
     const win = getMainWindow()
