@@ -1,45 +1,27 @@
-version: 1.3.1
+version: 1.3.2
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.1/Marchen-1.3.1-windows-x64-setup.exe
-    sha512: XN4sIjr9ktunAdKKeeedSg5kIk3973vU4tT8McsDm0Jgx/Ci1V0j61nBTJ6orSMSYdj30g0D5mJZDzgs7dP3uw==
-    size: 186841713
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.1/Marchen-1.3.1-windows-x64-setup.exe
-sha512: XN4sIjr9ktunAdKKeeedSg5kIk3973vU4tT8McsDm0Jgx/Ci1V0j61nBTJ6orSMSYdj30g0D5mJZDzgs7dP3uw==
-releaseNotes: "# Marchen 1.3.1\r
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.2/Marchen-1.3.2-windows-x64-setup.exe
+    sha512: 2u4suHCNCFFNYZfCY+nSUxeOw0ccMgLRwRU3g86qtmFgC2HegQDmMDeyPxtvNR35pMP/AIc7ihWX+QMQMSz9qA==
+    size: 186839733
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.2/Marchen-1.3.2-windows-x64-setup.exe
+sha512: 2u4suHCNCFFNYZfCY+nSUxeOw0ccMgLRwRU3g86qtmFgC2HegQDmMDeyPxtvNR35pMP/AIc7ihWX+QMQMSz9qA==
+releaseNotes: "# Marchen 1.3.2\r
 
   \r
 
-  ## 远程播放\r
+  ## 弹幕\r
 
   \r
 
-  - 暂停时继续缓冲，跳转更快，减少反复卡顿。\r
+  - 滚动弹幕会根据播放器宽度自动调整过屏时间，窗口和全屏下的滚动速度更接近。\r
 
-  - 进度条显示缓冲范围，加载时显示下载速度。\r
-
-  - 悬停预览更快，等待时显示加载动画。\r
-
-  - 播放网络视频、访问媒体源和从链接导入弹幕时，均跟随系统代理设置。\r
+  - 在 macOS 上使用兼容内核时，改善了恢复播放或跳转后最初几秒内滚动弹幕卡顿、跳动的问题。\r
 
   \r
 
-  ## 播放与浏览\r
+  ## 播放器\r
 
   \r
 
-  - 关闭视频后返回原页面，保留搜索条件和滚动位置。\r
-
-  - 媒体源显示完整路径，点击目录名即可返回该目录。\r
-
-  - 暂停时控制栏自动隐藏，连播时不再弹出。可在播放设置中开启「始终显示底部进度条」。\r
-
-  \r
-
-  ## 修复\r
-
-  \r
-
-  - 修复影视库中重新匹配后剧集关联错误、观看进度缺失的问题。\r
-
-  - 修复部分 MKV 视频跳转后 PGS 字幕不显示的问题。\r\n"
-releaseDate: 2027-01-01T19:01:16.343Z
+  - 修复控制栏自动隐藏后，鼠标指针在设置面板及其下拉菜单中消失的问题。\r\n"
+releaseDate: 2027-01-01T23:35:45.704Z
