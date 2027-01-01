@@ -100,11 +100,11 @@ importers:
         specifier: workspace:*
         version: link:packages/electron-ipc
       '@marchen-dev/player':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       '@marchen-dev/player-react':
-        specifier: 0.1.0
-        version: 0.1.0(@marchen-dev/player@0.1.0)(react@19.3.1)
+        specifier: 0.2.0
+        version: 0.2.0(@marchen-dev/player@0.2.0)(react@19.3.1)
       '@marchen-dev/player-ui':
         specifier: workspace:*
         version: link:packages/player-ui
@@ -1151,14 +1151,14 @@ packages:
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
 
-  '@marchen-dev/player-react@0.1.0':
-    resolution: {integrity: sha512-212HAqusTr+FwI6vtFbhSn5hA2aOGsYKhe54CMiqjmpeG2huweJzYmV+LRDm6WrNJKKPy0MxxUYmpVdeYvJJhg==}
+  '@marchen-dev/player-react@0.2.0':
+    resolution: {integrity: sha512-P2qO+evM8IovKVOsgBVa8KZOBglE2OM8XKYknMlQKKiZlR7gYcvxGPQwitdcoHjHVWSQmUZQshKOjHTx4K9/Iw==}
     peerDependencies:
-      '@marchen-dev/player': 0.1.0
+      '@marchen-dev/player': 0.2.0
       react: ^19.0.0
 
-  '@marchen-dev/player@0.1.0':
-    resolution: {integrity: sha512-vZ9xf+P+Q7o5QWqw5g+5V0Zg2GcdmPUae2HkZPRi4YvkkzQ04F+1oM90sU738g6eGhnBEIQgLSKyiYqAKczjWg==}
+  '@marchen-dev/player@0.2.0':
+    resolution: {integrity: sha512-cnnmOU4KBbBMMyY2knCsn0O27zUV8HBIIUqwFjfn7j2KQbFDWXdUwI7fxsCy4vvFE6RzwkRCcAbgbbhMidrHdg==}
     hasBin: true
 
   '@mediabunny/ac3@1.66.8':
@@ -8508,13 +8508,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@marchen-dev/player-react@0.1.0(@marchen-dev/player@0.1.0)(react@19.3.1)':
+  '@marchen-dev/player-react@0.2.0(@marchen-dev/player@0.2.0)(react@19.3.1)':
     dependencies:
-      '@marchen-dev/player': 0.1.0
+      '@marchen-dev/player': 0.2.0
       react: 19.3.1
       use-sync-external-store: 1.7.0(react@19.3.1)
 
-  '@marchen-dev/player@0.1.0': {}
+  '@marchen-dev/player@0.2.0': {}
 
   '@mediabunny/ac3@1.66.8(mediabunny@1.66.8(patch_hash=bb637206b4ccb262c22313f35cf20fb0ce34010d558f8d7433c70b6163e9415b))':
     dependencies:
