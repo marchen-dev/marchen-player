@@ -1,12 +1,17 @@
 import { providerHistoryKey } from '@marchen-dev/shared/media'
 import { MediaSourceError } from '@marchen-dev/shared/media-sources'
+import { db } from '@renderer/database/db'
 import { releaseRemoteImport } from '@renderer/services/media/remote-handoff'
 import { describe, expect, it, vi } from 'vitest'
 import { importProviderVideo } from '../adapters/provider-importer'
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), remove: vi.fn(), open: vi.fn() }))
 vi.mock('@renderer/database/db', () => ({
-  db: { history: { get: mocks.get, delete: mocks.remove } },
+  db: {
+    history: { get: mocks.get, delete: mocks.remove },
+    library: { get: vi.fn(), update: vi.fn() },
+    transaction: async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)(),
+  },
 }))
 vi.mock('@renderer/services/media/provider-source', () => ({ openProviderSource: mocks.open }))
 vi.mock('@renderer/components/ui/toast', () => ({ toast: vi.fn() }))
@@ -98,12 +103,19 @@ describe('媒体源条目导入', () => {
     mocks.get.mockResolvedValue(undefined)
     const first = await importProviderVideo('src-1', 'item-1')
     mocks.get.mockResolvedValue({
+      animeId: 9,
       source: { ...first.source, fingerprint: { algorithm: 'md5-prefix-16m', value: 'other' } },
+    })
+    vi.mocked(db.library.get).mockResolvedValueOnce({
+      episodes: [{ episodeId: 1, fileHash: first.hash }, { episodeId: 2, fileHash: 'keep' }],
     })
     mocks.remove.mockClear()
     const changed = await importProviderVideo('src-1', 'item-1')
     expect(mocks.remove).toHaveBeenCalledWith(first.hash)
     expect(changed.hash).toBe(first.hash)
+    expect(db.library.update).toHaveBeenCalledWith(9, {
+      episodes: [{ episodeId: 1, fileHash: undefined }, { episodeId: 2, fileHash: 'keep' }],
+    })
     mocks.get.mockResolvedValue({ source: { ...first.source, size: 99 } })
     mocks.remove.mockClear()
     releaseRemoteImport(changed.source)

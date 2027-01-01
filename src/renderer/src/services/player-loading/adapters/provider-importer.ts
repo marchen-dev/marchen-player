@@ -2,7 +2,7 @@ import type { VideoInfo } from '@marchen-dev/player-loading'
 import type { MediaSourceKind } from '@marchen-dev/shared/media-sources'
 import { providerHistoryKey } from '@marchen-dev/shared/media'
 import { MediaSourceError } from '@marchen-dev/shared/media-sources'
-import { db } from '@renderer/database/db'
+import { deleteHistoryRecord } from '@renderer/database/lib/history-writer'
 import { openProviderSource } from '@renderer/services/media/provider-source'
 import { telemetry } from '@renderer/services/telemetry/client'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
@@ -50,7 +50,7 @@ export async function importProviderVideo(
             old.fingerprint !== undefined &&
             old.fingerprint.value !== matchHash))
       if (changed) {
-        await db.history.delete(hash)
+        await deleteHistoryRecord(hash)
         restoring = false
         void notifyContentChanged()
       }

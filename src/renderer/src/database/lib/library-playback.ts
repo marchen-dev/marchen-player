@@ -1,3 +1,4 @@
+import type { DB_Library } from '../schemas/library'
 import { db } from '../db'
 import { playbackIndex, providerIndex, thumbnailIndex } from '../db.schema'
 
@@ -39,4 +40,40 @@ export async function readThumbnails(hashes: string[]) {
       : index.inAnyRange([...new Set(hashes)].map((hash) => [[hash], [hash, []]] as const))
   const keys = await query.keys()
   return new Map(keys as unknown as [string, string][])
+}
+
+function missingWatchMarker(item: DB_Library) {
+  // 手动重置只清剧集 ID，保留观看时间，不能把它重新加回继续观看。
+  return item.lastWatchedEpisodeId == null && !item.lastWatchedAt
+}
+
+/** 旧版优先播放可能只保存了进度。用已有索引筛选，只按主键读取待修复的剧集。 */
+export async function recoverWatchMarkers(shows: DB_Library[], playback: LibraryPlayback[]) {
+  const missing = shows.filter(missingWatchMarker)
+  if (!missing.length) return
+  const played = new Set(
+    playback.filter((row) => row.progress > 0 && row.duration > 0).map((row) => row.hash),
+  )
+  for (const show of missing) {
+    if (!show.episodes.some((ep) => ep.fileHash && played.has(ep.fileHash))) continue
+    await db.transaction('rw', db.library, db.history, async () => {
+      const current = await db.library.get(show.animeId)
+      if (!current || !missingWatchMarker(current)) return
+      let latest: { lastWatchedEpisodeId: number; lastWatchedAt: string } | undefined
+      for (const { episodeId, fileHash } of current.episodes) {
+        if (!fileHash || !played.has(fileHash)) continue
+        const record = await db.history.get(fileHash)
+        if (
+          record?.animeId !== current.animeId ||
+          record.episodeId !== episodeId ||
+          !(record.progress > 0 && record.duration > 0) ||
+          !record.updatedAt ||
+          (latest && latest.lastWatchedAt >= record.updatedAt)
+        )
+          continue
+        latest = { lastWatchedEpisodeId: episodeId, lastWatchedAt: record.updatedAt }
+      }
+      if (latest) await db.library.update(current.animeId, latest)
+    })
+  }
 }

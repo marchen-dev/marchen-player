@@ -6,6 +6,7 @@ import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { db } from '@renderer/database/db'
 import { markEpisodeStarted } from '@renderer/database/lib/library-writer'
 import { ipcClient } from '@renderer/lib/client'
+import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { registerUpdatePreparation } from '../update-preparation'
@@ -29,6 +30,7 @@ export const usePlaybackSessionObservers = ({
   hash,
   source,
 }: PlaybackSessionObserversOptions) => {
+  const loading = usePlayerLoadingService()
   const { enableAutomaticEpisodeSwitching } = usePlayerSettingsValue()
   const [playlist, setPlaylist] = useState<ReadonlyArray<PlaylistEntry>>([])
   const playlistRef = useRef(playlist)
@@ -88,11 +90,23 @@ export const usePlaybackSessionObservers = ({
   useEffect(() => {
     // 示例视频不进入 HISTORY：不同步进度，也不截取历史缩略图
     if (!runtime || !hash || !source || isSampleKind(source)) return
+    let active = true
+    const isCurrent = (animeId: number, episodeId: number) => {
+      const state = loading.currentState
+      return (
+        active &&
+        (state.step === 'ready' || state.step === 'reloading') &&
+        state.video.hash === hash &&
+        state.match.animeId === animeId &&
+        state.match.episodeId === episodeId
+      )
+    }
     const history = new PlaybackHistoryAdapter({
       runtime,
       hash,
       repository: db.history,
-      markStarted: markEpisodeStarted,
+      markStarted: (animeId, episodeId, fileHash) =>
+        markEpisodeStarted(animeId, episodeId, fileHash, () => isCurrent(animeId, episodeId)),
       onError: (error) => console.error('同步播放历史失败', error),
     })
     const unregisterUpdate = registerUpdatePreparation(async () => {
@@ -108,14 +122,20 @@ export const usePlaybackSessionObservers = ({
     }
     const unsubscribePlaying = runtime.subscribe(notifyPlaying)
     notifyPlaying()
+    const matches = loading.state$.subscribe((state) => {
+      if (state.step === 'ready' || state.step === 'reloading')
+        history.setMatch(state.video.hash, state.match.animeId, state.match.episodeId)
+    })
     history.start()
     return () => {
+      active = false
       unregisterUpdate()
       unsubscribePlaying()
       void ipcClient?.app.updatePlaybackState({ playing: false }).catch(console.error)
+      matches.unsubscribe()
       history.dispose()
     }
-  }, [hash, ports, runtime, source])
+  }, [hash, loading, ports, runtime, source])
 
   // 不依赖已知的下一集：追更时最新一集播完，结束时重新扫描才能续上刚下载好的新集
   useEffect(() => {

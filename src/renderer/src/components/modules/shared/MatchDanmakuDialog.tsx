@@ -7,10 +7,10 @@
 
 import type { MatchedVideo } from '@marchen-dev/player-loading'
 import { db } from '@renderer/database/db'
-import { handleRematchLibraryUpdate } from '@renderer/database/lib/library-writer'
 import { ipcClient } from '@renderer/lib/client'
 import { apiClient } from '@renderer/request'
 import { RouteName, useCurrentRoute } from '@renderer/router'
+import { historyStore } from '@renderer/services/player-loading/adapters/history-store'
 import { usePlayerLoadingState } from '@renderer/services/player-loading/hooks'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { usePlayerPortalContainer } from '@renderer/services/player-runtime'
@@ -63,13 +63,9 @@ export const MatchDanmakuDialog = () => {
   const handleUpdateHistory = async (params?: MatchedVideo) => {
     if (!params || !hash) return
 
-    // 读取旧的 animeId，用于更新 library 关联
-    const oldHistory = await db.history.get(hash)
-    const oldAnimeId = oldHistory?.animeId
-
     if (isLibraryPage) {
-      // 影视库页面：直接更新 history 记录（播放器未运行）
-      await db.history.update(hash, {
+      await historyStore.save({
+        hash,
         skipDanmakuMatch: undefined,
         animeId: params.animeId,
         episodeId: params.episodeId,
@@ -79,15 +75,12 @@ export const MatchDanmakuDialog = () => {
       })
     } else {
       // 播放中：通过 service 重新匹配（热更新弹幕）
-      // 读取历史期间可能切集或重开同一文件，不能把旧选择提交给新媒体。
+      // 切集或重开同一文件后不能提交旧选择。关联随匹配结果一起保存。
       const state = service.currentState
       if (service.sessionId !== session || state.step !== 'ready' || state.video.hash !== hash)
         return
       service.rematch(params)
     }
-
-    // 更新 library 表的关联关系
-    handleRematchLibraryUpdate(oldAnimeId, params.animeId, params.episodeId, hash)
   }
 
   if (!open || !hash) return null

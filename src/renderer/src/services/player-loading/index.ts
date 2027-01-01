@@ -13,7 +13,7 @@ import { installPlayerLoadingTelemetry } from '@renderer/services/telemetry/play
 
 import { DandanplayAPI } from './adapters/dandanplay-api'
 import { ElectronImporter } from './adapters/electron-importer'
-import { IndexedDBHistoryStore } from './adapters/history-store'
+import { historyStore } from './adapters/history-store'
 import { IndexedDBCache } from './adapters/indexeddb-cache'
 import { WebImporter } from './adapters/web-importer'
 import { readPlayFirst } from './play-first-policy'
@@ -31,7 +31,7 @@ export function getPlayerLoadingService(): PlayerLoadingService {
       api: new DandanplayAPI(),
       cache: new IndexedDBCache(),
       importer: isWeb ? new WebImporter() : new ElectronImporter(),
-      history: new IndexedDBHistoryStore(),
+      history: historyStore,
       // 读取最新偏好；service 在每次加载开始时调用一次，播放中切换只影响下一次加载
       policy: { playFirst: readPlayFirst },
     })

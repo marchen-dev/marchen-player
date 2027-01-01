@@ -3,7 +3,6 @@ import type { PlayerRuntime } from '@renderer/features/player/session/runtime'
 import type { PlaybackState } from '@renderer/features/player/session/types'
 
 export interface PlaybackHistoryRepository {
-  get: (hash: string) => Promise<DB_History | undefined>
   update: (hash: string, changes: Partial<DB_History>) => PromiseLike<unknown>
 }
 
@@ -30,6 +29,7 @@ export class PlaybackHistoryAdapter {
   private disposed = false
   private lastSavedAt = Number.NEGATIVE_INFINITY
   private started = false
+  private match?: { animeId: number; episodeId: number }
   private confirmed?: PlaybackState
   private lastStatus: PlaybackState['status'] = 'idle'
 
@@ -72,19 +72,21 @@ export class PlaybackHistoryAdapter {
   private markStartedForState(state: PlaybackState): void {
     if (this.started || (state.status !== 'ready' && state.status !== 'playing')) return
     this.started = true
-    void this.markAsStarted()
+    this.markIfReady()
   }
 
-  private async markAsStarted(): Promise<void> {
-    if (!this.options.markStarted) return
-    try {
-      const record = await this.options.repository.get(this.options.hash)
-      if (record?.animeId && record.episodeId) {
-        await this.options.markStarted(record.animeId, record.episodeId, this.options.hash)
-      }
-    } catch (error) {
-      this.onError(error)
-    }
+  /** 优先播放时匹配可能晚于开播，甚至在暂停后才完成。两者到齐再标记。 */
+  setMatch(hash: string, animeId: number, episodeId: number): void {
+    if (this.disposed || hash !== this.options.hash || !animeId || !episodeId) return
+    if (this.match?.animeId === animeId && this.match.episodeId === episodeId) return
+    this.match = { animeId, episodeId }
+    this.markIfReady()
+  }
+
+  private markIfReady(): void {
+    if (!this.started || !this.match || !this.options.markStarted) return
+    const { animeId, episodeId } = this.match
+    void this.options.markStarted(animeId, episodeId, this.options.hash).catch(this.onError)
   }
 
   private async persist(state: PlaybackState, force: boolean, strict = false): Promise<void> {

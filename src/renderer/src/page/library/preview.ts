@@ -1,6 +1,6 @@
 import type { LibraryEntry } from './selectors'
 import { db } from '@renderer/database/db'
-import { readPlayback, readThumbnails } from '@renderer/database/lib/library-playback'
+import { readPlayback, readThumbnails, recoverWatchMarkers } from '@renderer/database/lib/library-playback'
 import { i18n } from '@renderer/lib/i18n'
 import { artworkSrc, posterSources } from '@renderer/services/library/artwork'
 import {
@@ -16,7 +16,7 @@ import {
 import { backdropUrl, decodeScene } from '@renderer/services/library/scenes'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { lastEpisode, libraryRows, watchingSources } from './selectors'
 
 export function useLibraryOverview() {
@@ -26,6 +26,12 @@ export function useLibraryOverview() {
     // 进入页面后，较早发起的悬停查询不能覆盖实时数据。
     cancelLibraryPreview()
     if (shows && playback) rememberOverview({ shows, playback })
+  }, [shows, playback])
+  useEffect(() => {
+    if (!shows || !playback) return
+    void recoverWatchMarkers(shows, playback).catch((error) =>
+      reportOperationalError('player', 'library.recover', error, true),
+    )
   }, [shows, playback])
   return shows && playback ? { shows, playback } : cachedOverview()
 }

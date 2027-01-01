@@ -84,18 +84,7 @@ describe('playbackHistoryAdapter', () => {
   it('只有媒体 ready 后才更新最近观看，加载失败不会污染', async () => {
     const { runtime, emit } = createRuntime()
     const markStarted = vi.fn(async () => {})
-    const repository = {
-      get: vi.fn(async () => ({
-        hash: 'hash',
-        source: { kind: 'electron-file' as const, path: '/video.mkv', name: 'video.mkv', size: 1 },
-        animeId: 1,
-        episodeId: 2,
-        progress: 0,
-        duration: 0,
-        updatedAt: '',
-      })),
-      update: vi.fn(async () => 1),
-    }
+    const repository = { update: vi.fn(async () => 1) }
     const adapter = new PlaybackHistoryAdapter({
       runtime,
       hash: 'hash',
@@ -103,12 +92,65 @@ describe('playbackHistoryAdapter', () => {
       markStarted,
     })
     adapter.start()
+    adapter.setMatch('hash', 1, 2)
     expect(markStarted).not.toHaveBeenCalled()
 
     emit('metadata', mediaSnapshot({ duration: 120 }))
     await vi.waitFor(() => expect(markStarted).toHaveBeenCalledWith(1, 2, 'hash'))
     emit('play', mediaSnapshot({ duration: 120, paused: false }))
     expect(markStarted).toHaveBeenCalledOnce()
+    adapter.dispose()
+  })
+
+  it('优先播放后暂停，后台匹配到达才补写一次，忽略旧视频和销毁后的结果', () => {
+    const { runtime, emit } = createRuntime()
+    const markStarted = vi.fn(async () => {})
+    const options = {
+      runtime,
+      hash: 'hash',
+      repository: { update: vi.fn(async () => 1) },
+      markStarted,
+    }
+    const adapter = new PlaybackHistoryAdapter(options)
+    adapter.start()
+    adapter.setMatch('hash', 0, 0)
+    emit('play', mediaSnapshot())
+    emit('pause', mediaSnapshot({ paused: true, currentTime: 5 }))
+    adapter.setMatch('previous', 1, 1)
+    expect(markStarted).not.toHaveBeenCalled()
+    adapter.setMatch('hash', 1, 2)
+    adapter.setMatch('hash', 1, 2)
+    emit('play', mediaSnapshot())
+    expect(markStarted).toHaveBeenCalledWith(1, 2, 'hash')
+    adapter.dispose()
+    const next = new PlaybackHistoryAdapter(options)
+    next.start()
+    next.dispose()
+    next.setMatch('hash', 1, 3)
+    expect(markStarted).toHaveBeenCalledOnce()
+  })
+
+  it('重新匹配成功时观看标记跟随新剧集，相同匹配的重复通知不刷新观看时间', () => {
+    const { runtime, emit } = createRuntime()
+    const markStarted = vi.fn(async () => {})
+    const adapter = new PlaybackHistoryAdapter({
+      runtime,
+      hash: 'hash',
+      repository: { update: vi.fn(async () => 1) },
+      markStarted,
+    })
+    adapter.start()
+    emit('play', mediaSnapshot())
+    adapter.setMatch('hash', 1, 1)
+    adapter.setMatch('hash', 1, 1)
+    adapter.setMatch('hash', 1, 2)
+    adapter.setMatch('hash', 2, 3)
+    adapter.setMatch('hash', 2, 3)
+    expect(markStarted.mock.calls).toEqual([
+      [1, 1, 'hash'],
+      [1, 2, 'hash'],
+      [2, 3, 'hash'],
+    ])
     adapter.dispose()
   })
 
@@ -119,7 +161,7 @@ describe('playbackHistoryAdapter', () => {
     const adapter = new PlaybackHistoryAdapter({
       runtime,
       hash: 'hash',
-      repository: { get: vi.fn(async () => historyRecord({ progress: 40 })), update },
+      repository: { update },
       now: () => now,
     })
 
@@ -141,7 +183,7 @@ describe('playbackHistoryAdapter', () => {
     const adapter = new PlaybackHistoryAdapter({
       runtime,
       hash: 'hash',
-      repository: { get: vi.fn(), update },
+      repository: { update },
       now: () => 0,
     })
     adapter.start()
@@ -178,7 +220,7 @@ describe('playbackHistoryAdapter', () => {
     const adapter = new PlaybackHistoryAdapter({
       runtime,
       hash: 'hash',
-      repository: { get: vi.fn(), update },
+      repository: { update },
     })
     adapter.start()
     emit('metadata', mediaSnapshot({ currentTime: 0 }))
@@ -193,7 +235,7 @@ describe('playbackHistoryAdapter', () => {
     const adapter = new PlaybackHistoryAdapter({
       runtime,
       hash: 'hash',
-      repository: { get: vi.fn(async () => historyRecord()), update },
+      repository: { update },
     })
 
     adapter.start()
@@ -220,7 +262,7 @@ describe('playbackSnapshotAdapter', () => {
       logicalId: 'video',
       video,
       snapshot: { capture },
-      repository: { get: vi.fn(), update },
+      repository: { update },
       onError,
       now: () => now,
     })
@@ -401,7 +443,7 @@ it('协调器接管初始位置后，历史观察者不重复 seek', async () =>
   const adapter = new PlaybackHistoryAdapter({
     runtime,
     hash: 'hash',
-    repository: { get: async () => historyRecord({ progress: 40 }), update: vi.fn(async () => 1) },
+    repository: { update: vi.fn(async () => 1) },
   })
   adapter.start()
   runtime.commands.seek(70)
@@ -417,7 +459,6 @@ it('更新前 flush 必须传播写入失败，不能把日志降级当作保存
     runtime,
     hash: 'hash',
     repository: {
-      get: vi.fn(async () => historyRecord({})),
       update: vi.fn(async () => {
         throw new Error('磁盘写入失败')
       }),
