@@ -7,6 +7,7 @@ import {
   getRemoteFingerprint,
   getRemoteTransfer,
   releaseMediaLease,
+  remotePlayback,
 } from '@main/lib/media-protocol'
 import { findSubtitleFallbacks } from '@main/lib/subtitle-fonts'
 import { showFileSelectionDialog } from '@main/modules/showDialog'
@@ -33,6 +34,9 @@ export const playerGroup = {
   remoteFingerprint: t.procedure
     .input<{ id: string }>()
     .action(({ input, context }) => getRemoteFingerprint(input.id, context.sender.id)),
+  remotePlayback: t.procedure
+    .input<{ id: string; intent?: import('@marchen-dev/player/remote').PlaybackIntent | null }>()
+    .action(({ input, context }) => remotePlayback(input.id, context.sender.id, input.intent)),
   remoteTransfer: t.procedure
     .input<{ id: string }>()
     .action(async ({ input, context }) => getRemoteTransfer(input.id, context.sender.id)),

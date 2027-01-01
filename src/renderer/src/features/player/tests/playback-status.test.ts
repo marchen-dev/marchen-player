@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { playbackStatus } from '../status/playback-status'
-import { canRenewSource } from '../status/recovery-policy'
+import { canRenewSource, rebufferSeconds } from '../status/recovery-policy'
 
 const playing = {
   status: 'playing',
@@ -71,4 +71,20 @@ it('仅桌面远程源可续租一次，直链鉴权错误、文件变化与无�
   expect(canRenewSource('provider-item', { code: 'source_changed' }, false)).toBe(false)
   expect(canRenewSource('remote-url', { code: 'range' }, false)).toBe(false)
   expect(canRenewSource('remote-url', { ...expired, httpStatus: 503 }, false)).toBe(false)
+})
+
+describe('远程卡顿恢复', () => {
+  const stalled = { ...playing, playbackIntent: 'play' as const, buffering: true, playbackRate: 1 }
+  it('首次起播、定位、切核、用户暂停时不延迟', () => {
+    expect(rebufferSeconds(stalled, false)).toBe(0)
+    expect(rebufferSeconds({ ...stalled, ...seeking, buffering: true }, true)).toBe(0)
+    expect(rebufferSeconds({ ...stalled, switchingEngine: true }, true)).toBe(0)
+    expect(rebufferSeconds({ ...stalled, paused: true }, true)).toBe(0)
+    expect(rebufferSeconds({ ...stalled, playbackIntent: 'pause' }, true)).toBe(0)
+    expect(rebufferSeconds({ ...stalled, buffering: false }, true)).toBe(0)
+  })
+  it('正常播放耗尽后，按倍速积累两秒数据', () => {
+    expect(rebufferSeconds(stalled, true)).toBe(2)
+    expect(rebufferSeconds({ ...stalled, playbackRate: 1.5 }, true)).toBe(3)
+  })
 })

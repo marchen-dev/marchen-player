@@ -1,8 +1,10 @@
+import type { PlaybackIntent } from '@marchen-dev/player/remote'
 import type { RemoteRangeSource } from '@marchen-dev/shared/media/remote'
 import type { WebContents } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
+import { RemoteBuffer } from '@marchen-dev/player/remote'
 import { UserError } from '@marchen-dev/shared/errors'
 import { isVideoFile } from '@marchen-dev/shared/media'
 import { SOURCE_IMAGE_HOST } from '@marchen-dev/shared/media-sources'
@@ -26,6 +28,7 @@ const leases = new Map<
     owner: number
     controller: AbortController
     meter?: RemoteTransferMeter
+    buffer?: RemoteBuffer
     /** 媒体源租约所属来源，用于移除来源时撤销 */
     sourceId?: string
   }
@@ -149,7 +152,12 @@ export function remoteFailureResponse(error: unknown) {
   })
 }
 
-async function remoteResponse(source: RemoteRangeSource, id: string, request: Request) {
+async function remoteResponse(
+  source: RemoteRangeSource,
+  id: string,
+  request: Request,
+  buffer?: RemoteBuffer,
+) {
   const headers = {
     'Content-Type': fromFilename(source.name) || 'application/octet-stream',
     'Accept-Ranges': 'bytes',
@@ -187,7 +195,10 @@ async function remoteResponse(source: RemoteRangeSource, id: string, request: Re
   const openNext = async () => {
     signal.throwIfAborted()
     const next = Math.min(end, offset + REMOTE_LIMITS.chunk)
-    reader = (await source.stream(offset, next, signal)).getReader()
+    const stream = buffer
+      ? await buffer.stream(offset, next, signal, !new URL(request.url).searchParams.has('aux'))
+      : await source.stream(offset, next, signal)
+    reader = stream.getReader()
     offset = next
   }
   await openNext()
@@ -341,6 +352,7 @@ export function createApplicationProtocol(
               new Request(request, {
                 signal: AbortSignal.any([request.signal, lease.controller.signal]),
               }),
+              lease.buffer,
             )
           } catch (error) {
             response = remoteFailureResponse(error)
@@ -392,7 +404,36 @@ export const isMediaPathInUse = (path: string) =>
 /** 仅读取当前窗口所属租约，不返回 URL、路径等来源信息。 */
 export function getRemoteTransfer(id: string, owner: number) {
   const lease = leases.get(id)
-  return lease?.owner === owner ? (lease.meter?.snapshot() ?? null) : null
+  if (lease?.owner !== owner || !lease.meter) return null
+  return { ...lease.meter.snapshot(), ...lease.buffer?.snapshot() }
+}
+
+// Only the main playback session enables read-ahead. Imports and diagnostics stay demand-driven.
+export async function remotePlayback(id: string, owner: number, intent?: PlaybackIntent | null) {
+  const lease = leases.get(id)
+  if (lease?.owner !== owner || !lease.remote) return
+  if (intent === null) {
+    lease.buffer?.close()
+    delete lease.buffer
+    return
+  }
+  // Delayed position messages cannot resurrect a released session.
+  if (intent) {
+    lease.buffer?.update(intent)
+    return
+  }
+  const source = await lease.remote
+  if (lease.controller.signal.aborted) return
+  if (!lease.buffer) {
+    // 桌面端以 10 分钟或 256 MiB 为目标，SDK 低于任一目标的一半时补充。
+    const buffer = new RemoteBuffer(source, {
+      aheadSeconds: 600,
+      maxBytes: 256 * 1024 * 1024,
+      backBufferBytes: 32 * 1024 * 1024,
+    })
+    lease.buffer = buffer
+    lease.controller.signal.addEventListener('abort', () => buffer.close(), { once: true })
+  }
 }
 
 export async function getRemoteFingerprint(id: string, owner: number) {

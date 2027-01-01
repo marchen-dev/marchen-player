@@ -2,7 +2,15 @@ import type { RemoteMediaSource } from '@marchen-dev/shared/media'
 import { expect, it, vi } from 'vitest'
 import { openPlaybackResource } from '../../player-runtime/platform/media-resource'
 import { releaseRemoteImport, retainRemoteImport } from '../remote-handoff'
-const mocks = vi.hoisted(() => ({ open: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  open: vi.fn(),
+  control: vi.fn(async () => {}),
+  range: vi.fn(async () => ({ size: 32, read: vi.fn() })),
+}))
+vi.mock('@renderer/lib/client', () => ({
+  ipcClient: { player: { remotePlayback: mocks.control } },
+}))
+vi.mock('../range-source', () => ({ openRangeSource: mocks.range }))
 vi.mock('../remote-source', () => ({ openRemoteSource: mocks.open }))
 
 it('缩略图独立打开不领取导入租约，主播放随后仍能复用', async () => {
@@ -34,7 +42,14 @@ it('缩略图独立打开不领取导入租约，主播放随后仍能复用', a
   expect(mocks.open).toHaveBeenCalledTimes(1)
   releaseRemoteImport(source)
   expect(imported.close).not.toHaveBeenCalled()
+  const borrowed = await openPlaybackResource(source, new AbortController().signal)
+  expect(borrowed.url).toBe('marchen://media/imported?aux')
+  expect(mocks.open).toHaveBeenCalledTimes(1)
+  expect(mocks.control).toHaveBeenCalledWith({ id: 'imported' })
   primary.close()
+  expect(imported.close).not.toHaveBeenCalled()
+  borrowed.close()
+  expect(mocks.control).toHaveBeenCalledWith({ id: 'imported', intent: null })
   expect(imported.close).toHaveBeenCalledOnce()
 })
 

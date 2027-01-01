@@ -11,11 +11,14 @@ import { activeRemoteLeaseAtom } from '../../media/remote-progress'
 import { openRemoteSource } from '../../media/remote-source'
 import { MediaSourceOwner } from '../../media/source-owner'
 
+// Only share the exact playback object, never a URL or a provider credential.
+const playing = new WeakMap<DurableMediaSource, { url: string; acquire: () => () => void }>()
+
 /** 原生 URL 与 兼容读取描述共用一份平台授权；关闭内核不提前撤销其他消费者的租约。 */
 export async function openPlaybackResource(
   source: DurableMediaSource,
   signal: AbortSignal,
-  reuseImport: boolean | 'renew' = false,
+  reuseImport: boolean | 'renew' | 'retry' = false,
 ) {
   signal.throwIfAborted()
   let release: () => void
@@ -26,11 +29,23 @@ export async function openPlaybackResource(
   if (isRemoteKind(source)) {
     // 只有主播放会话可以领取导入资源，缩略图等短任务不能提前消费并释放它。
     if (reuseImport === 'renew') releaseRemoteImport(source)
-    const range =
-      (reuseImport === true ? takeRemoteImport(source, signal) : undefined) ??
-      (source.kind === 'remote-url'
-        ? await openRemoteSource(source.url, signal)
-        : await openProviderSource(source.sourceId, source.itemRef, signal))
+    const shared = !reuseImport ? playing.get(source) : undefined
+    const borrow = async (entry: NonNullable<typeof shared>) => {
+      const close = entry.acquire()
+      try {
+        const range = await openRangeSource(`${entry.url}?aux`, signal)
+        return { ...range, nativeUrl: `${entry.url}?aux`, close, versionKey: undefined }
+      } catch (error) {
+        close()
+        throw error
+      }
+    }
+    const range = shared
+      ? await borrow(shared)
+      : ((reuseImport === true ? takeRemoteImport(source, signal) : undefined) ??
+        (source.kind === 'remote-url'
+          ? await openRemoteSource(source.url, signal)
+          : await openProviderSource(source.sourceId, source.itemRef, signal)))
     if (range.size !== source.size) {
       range.close()
       throw new RemoteMediaError('changed', '视频内容已变化，请重新打开')
@@ -60,7 +75,34 @@ export async function openPlaybackResource(
     }
     url = range.nativeUrl
     remoteLeaseId = new URL(url).pathname.slice(1)
-    release = range.close
+    if (reuseImport) {
+      const { ipcClient } = await import('@renderer/lib/client')
+      try {
+        await ipcClient?.player.remotePlayback({ id: remoteLeaseId })
+        signal.throwIfAborted()
+      } catch (error) {
+        range.close()
+        throw error
+      }
+      let refs = 1
+      const drop = () => {
+        if (!--refs) range.close()
+      }
+      const entry = {
+        url,
+        acquire: () => {
+          refs++
+          return drop
+        },
+      }
+      playing.set(source, entry)
+      const id = remoteLeaseId
+      release = () => {
+        if (playing.get(source) === entry) playing.delete(source)
+        void ipcClient?.player.remotePlayback({ id, intent: null }).catch(() => {})
+        drop()
+      }
+    } else release = range.close
     owner = new MediaSourceOwner({ kind: 'electron', source: range, release, remote: true })
     pgsSource = { kind: 'url', url, remote: true }
   } else if (source.kind === 'sample') {
@@ -116,6 +158,7 @@ export async function openPlaybackResource(
   }
   return {
     id: crypto.randomUUID(),
+    remoteLeaseId,
     url,
     get metadata() {
       return primary.metadata

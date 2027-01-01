@@ -8,6 +8,7 @@ import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { playerSettingAtom } from '@renderer/atoms/settings/player'
 import { jotaiStore } from '@renderer/atoms/store'
 import { db } from '@renderer/database/db'
+import { ipcClient } from '@renderer/lib/client'
 import { describeError } from '@renderer/lib/errors'
 import { t } from '@renderer/lib/i18n'
 import { resumeTime } from '@renderer/services/history/progress'
@@ -27,7 +28,7 @@ import { recordPlayerAction } from '@renderer/services/telemetry/player-actions'
 import { getPlayerOperationId } from '@renderer/services/telemetry/player-loading-observer'
 import { useEffect, useRef, useState } from 'react'
 import { toMediaInput } from '../platform/sdk-source'
-import { canRenewSource } from '../status/recovery-policy'
+import { canRenewSource, rebufferSeconds } from '../status/recovery-policy'
 import { appTrack, commandError, PlayerRuntime, wantsPlayback } from './runtime'
 
 /** 同一个逻辑文件只拥有一个 SDK 会话。重新匹配弹幕不改变文件的所有权。 */
@@ -179,13 +180,57 @@ export function usePlayerSession() {
             if (!signal.aborted) reportOperationalError('player', 'format_diagnostics', error, true)
           })
     }
+    let remoteId: string | null = null
+    let seekGeneration = 0
+    let lastSync = -Infinity
+    let advanced = false
+    let startPosition = 0
+    const syncBuffer = (target?: number) => {
+      if (!remoteId || signal.aborted || !ipcClient) return
+      const snapshot = player.getSnapshot()
+      if (!snapshot.duration) return
+      lastSync = performance.now()
+      void ipcClient.player
+        .remotePlayback({
+          id: remoteId,
+          intent: {
+            time: target ?? snapshot.currentTime,
+            duration: snapshot.duration,
+            seeking: target !== undefined,
+            generation: seekGeneration,
+            rebufferSeconds: rebufferSeconds(
+              snapshot,
+              advanced &&
+                target === undefined &&
+                !opening &&
+                !reconnecting &&
+                !audioChange &&
+                !pending,
+            ),
+          },
+        })
+        .catch(() => {})
+    }
     const detach = [
+      player.on('timeupdate', ({ currentTime }) => {
+        if (!remoteId) return
+        const state = player.getSnapshot()
+        if (state.status === 'seeking') return
+        if (state.status === 'playing' && !state.buffering && currentTime > startPosition)
+          advanced = true
+        if (performance.now() - lastSync >= 1000) syncBuffer()
+      }),
       player.on('bufferingchange', ({ buffering }) => {
+        if (remoteId && player.getSnapshot().status !== 'seeking') syncBuffer()
         if (buffering) observer.onWaiting()
         else observer.onPlaying()
       }),
       player.on('seeking', (event) => {
         if (event.reason !== 'seek') return
+        advanced = false
+        startPosition = event.targetTime
+        seekGeneration = event.requestId
+        syncBuffer(event.targetTime)
         recordPlayerAction('seek', event.targetTime)
         const snapshot = player.getSnapshot()
         observer.onSeeking(
@@ -194,7 +239,10 @@ export function usePlayerSession() {
           snapshot.engine === 'native' ? snapshot.buffered : undefined,
         )
       }),
-      player.on('seekend', (event) => observer.onSeekEnd(event)),
+      player.on('seekend', (event) => {
+        if (event.requestId === seekGeneration) syncBuffer()
+        observer.onSeekEnd(event)
+      }),
       player.on('opening', () => {
         actual = player.getSnapshot().engine ?? undefined
         setVideo(player.getVideoElement())
@@ -216,6 +264,9 @@ export function usePlayerSession() {
         fail(cause, e.code, e.nativeCode)
       }),
       player.on('ready', ({ engineFallback: fallback }) => {
+        advanced = false
+        startPosition = player.getSnapshot().currentTime
+        syncBuffer()
         present(
           fallback ??
             (preference === 'auto'
@@ -357,7 +408,12 @@ export function usePlayerSession() {
       try {
         const history = await db.history.get(media.hash)
         signal.throwIfAborted()
-        resource = await openPlaybackResource(media.source, signal, renewing ? 'renew' : !retry)
+        resource = await openPlaybackResource(
+          media.source,
+          signal,
+          renewing ? 'renew' : retry ? 'retry' : true,
+        )
+        remoteId = resource.remoteLeaseId
         signal.throwIfAborted()
         formatUnsupported = false
         const engine = retry ? 'compat' : supports ? preference : 'native'

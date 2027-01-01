@@ -69,3 +69,30 @@ describe('远程播放流量统计', () => {
     expect(source.stream).toHaveBeenCalledOnce()
   })
 })
+
+it('任意采样相位下的匀速下载都统计完整一秒', () => {
+  let now = 0
+  const meter = new RemoteTransferMeter(() => now)
+  for (; now < 3000; now += 10) {
+    meter.add(1024)
+    if (now >= 1000 && now % 130 === 0) expect(meter.snapshot().speed).toBe(102400)
+  }
+})
+it('下载速度平滑过渡，停满一秒清零，恢复时不带入旧速度', () => {
+  let now = 0
+  const meter = new RemoteTransferMeter(() => now)
+  meter.add(1000)
+  expect(meter.snapshot().speed).toBe(1000)
+  now = 500
+  meter.add(3000)
+  const sample = meter.snapshot()
+  expect(sample.speed).toBeGreaterThan(1000)
+  expect(sample.speed).toBeLessThan(4000)
+  expect(meter.snapshot()).toEqual(sample)
+  now = 1499
+  expect(meter.snapshot().speed).toBeGreaterThan(0)
+  now = 1500
+  expect(meter.snapshot()).toEqual({ received: 4000, speed: 0 })
+  meter.add(512)
+  expect(meter.snapshot().speed).toBe(512)
+})

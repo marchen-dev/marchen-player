@@ -28,7 +28,8 @@ it.each([true, false])('远程播放和预览只使用授权读取接口，原�
   )
   if (typeof input === 'string' || input instanceof Blob) throw new Error('expected byte source')
   expect(input.remote).toBe(true)
-  expect(input.maxReadSize).toBe(8 * 1024 * 1024)
+  expect(input.managedBuffer).toBe(true)
+  expect(input.maxReadSize).toBeUndefined()
   expect(input.nativeUrl).toBe(native ? resource.url : undefined)
   expect(JSON.stringify(input)).not.toContain('ticket')
   const signal = new AbortController().signal
