@@ -6,8 +6,12 @@ import { app } from 'electron'
 import { writeLog } from './lib/diagnostic-log'
 import { isDev } from './lib/env'
 import { fileOpenRequests } from './lib/file-open-requests'
+import { configureMacPresentation } from './lib/mac-presentation'
 import { acquireSingleInstance } from './lib/single-instance'
 import './register-schemes'
+
+// Chromium 在 ready 前初始化显示调度，不能等异步 bootstrap。
+configureMacPresentation(app.commandLine, process.platform)
 
 // userData、身份与离线状态都依赖 appData；开发目录必须在任何遥测模块加载前确定。
 if (isDev) app.setPath('appData', path.join(app.getPath('appData'), 'Marchen (dev)'))
