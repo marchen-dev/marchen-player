@@ -38,3 +38,14 @@ export const placePreviewBubble = (
   const caretLimit = Math.max(0, half - CARET_INSET)
   return { center, caretOffset: clamp(pointerX - center, -caretLimit, caretLimit) }
 }
+
+// 输入区间已合并。只画滑块所在区间的剩余部分，跳转后隐藏断开的旧缓存。
+export function bufferedAheadRatio(
+  ranges: readonly (readonly [number, number])[] | undefined,
+  time: number,
+  duration: number,
+) {
+  if (!Number.isFinite(duration) || duration <= 0 || time < 0 || time >= duration) return 0
+  const current = ranges?.find(([start, end]) => start <= time && time < end)
+  return current ? (Math.min(current[1], duration) - time) / duration : 0
+}

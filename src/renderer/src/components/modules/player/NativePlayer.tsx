@@ -2,7 +2,7 @@ import type { Ref } from 'react'
 import type { PlayerDropHandler } from './PlayerFileDrop'
 import type { PlayerRotation } from './setting/PlayerSettingsPanel'
 import { PlayerProvider, PlayerSurface, usePlayer, usePlayerState } from '@marchen-dev/player-react'
-import { isSampleKind } from '@marchen-dev/shared/media'
+import { isSampleKind, isStreamedKind } from '@marchen-dev/shared/media'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { PlayerAnnouncementHost } from '@renderer/components/modules/app/Announcement'
@@ -173,6 +173,7 @@ function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
                   onClose={() => getPlayerLoadingService().cancel()}
                   capabilities={ports.capabilities}
                   onPreview={preview?.request}
+                  remotePreview={isStreamedKind(previewSource)}
                   playlist={playlistActions.playlist}
                   onSelectPlaylist={playlistActions.onSelectPlaylist}
                   onRefreshPlaylist={playlistActions.refreshPlaylist}

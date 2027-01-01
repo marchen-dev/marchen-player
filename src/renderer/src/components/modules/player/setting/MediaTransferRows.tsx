@@ -1,9 +1,9 @@
+import { usePlayerState } from '@marchen-dev/player-react'
+import { formatTime } from '@marchen-dev/player-ui'
 import { isRemoteKind, isStreamedKind } from '@marchen-dev/shared/media'
-import { ipcClient } from '@renderer/lib/client'
-import { activeRemoteLeaseAtom, formatMediaBytes } from '@renderer/services/media/remote-progress'
+import { formatMediaBytes } from '@renderer/services/media/remote-progress'
+import { useRemoteBuffer } from '@renderer/services/media/use-remote-transfer'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
-import { useAtomValue } from 'jotai'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function MediaTransferRows() {
@@ -15,31 +15,9 @@ export function MediaTransferRows() {
   const streamed = usePlayerLoadingSelector(
     (state) => 'video' in state && isStreamedKind(state.video.source),
   )
-  const lease = useAtomValue(activeRemoteLeaseAtom)?.id
-  const [sample, setSample] = useState<{ lease: string; received: number; speed: number } | null>(
-    null,
-  )
-  const stats = sample?.lease === lease ? sample : null
-  useEffect(() => {
-    if (!remote || !lease || !ipcClient) return
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const refresh = async () => {
-      try {
-        const result = await ipcClient!.player.remoteTransfer({ id: lease })
-        if (!cancelled) setSample(result ? { ...result, lease } : null)
-      } catch {
-        if (!cancelled) setSample(null)
-      } finally {
-        if (!cancelled) timer = setTimeout(refresh, 1000)
-      }
-    }
-    void refresh()
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [remote, lease])
+  const { transfer: stats, buffered } = useRemoteBuffer(remote)
+  const currentTime = usePlayerState((s) => s.currentTime)
+  const ahead = buffered?.find(([start, end]) => start <= currentTime && end > currentTime)
   const rows: Array<{ label: string; value: string }> = [
     {
       label: t('mediaInfo.source'),
@@ -51,6 +29,14 @@ export function MediaTransferRows() {
       {
         label: t('mediaInfo.receiveSpeed'),
         value: stats ? `${formatMediaBytes(stats.speed)}/s` : '—',
+      },
+      {
+        label: t('mediaInfo.bufferAhead'),
+        value: ahead ? formatTime(ahead[1] - currentTime) : '—',
+      },
+      {
+        label: t('mediaInfo.cachedBytes'),
+        value: stats?.cachedBytes != null ? formatMediaBytes(stats.cachedBytes) : '—',
       },
       { label: t('mediaInfo.received'), value: stats ? formatMediaBytes(stats.received) : '—' },
     )

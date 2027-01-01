@@ -58,3 +58,78 @@ it('播放中使用现有媒体视图，取消预览不关闭正片', async () =
   expect(open).not.toHaveBeenCalled()
   expect(close).not.toHaveBeenCalled()
 })
+
+function remotePreview(hash: string) {
+  const view = {} as import('@marchen-dev/player').MediaView
+  return new PreviewSession(
+    {
+      kind: 'sample',
+      name: 'test.mp4',
+      sampleId: hash,
+      hash,
+      url: 'https://example.com/test.mp4',
+      size: 100,
+    },
+    0,
+    () => view,
+  )
+}
+
+it('快速扫过未缓存区域只取最后一帧，回到已取过的位置立即返回', async () => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+  const session = remotePreview('hover-burst')
+  const signal = new AbortController().signal
+  send.mockResolvedValue('image')
+  try {
+    const skipped = session.request(5, signal).catch((e) => e.name)
+    await vi.advanceTimersByTimeAsync(80)
+    const last = session.request(10, signal)
+    expect(await skipped).toBe('AbortError')
+    await vi.advanceTimersByTimeAsync(99)
+    expect(send).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await last).toBe('image')
+    expect(await session.request(10, signal)).toBe('image')
+    expect(send).toHaveBeenCalledTimes(1)
+  } finally {
+    session.close()
+    vi.useRealTimers()
+  }
+})
+
+it('已缓冲区域保留快完成的解码，慢请求到期中止，过期结果不回显', async () => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+  const session = remotePreview('hover-decoder')
+  const signal = new AbortController().signal
+  const first = Promise.withResolvers<string>()
+  send
+    .mockImplementationOnce(() => first.promise)
+    .mockImplementationOnce(
+      (_, { signal }) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+    )
+    .mockResolvedValueOnce('latest')
+  try {
+    const old = session.request(1, signal, true).catch((e) => e.name)
+    const slow = session.request(2, signal, true).catch((e) => e.name)
+    expect(await old).toBe('AbortError')
+    first.resolve('old')
+    await vi.advanceTimersByTimeAsync(66)
+    expect(send).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[0][1].signal.aborted).toBe(false)
+    const latest = session.request(3, signal, true)
+    expect(await slow).toBe('AbortError')
+    await vi.advanceTimersByTimeAsync(149)
+    expect(send.mock.calls[1][1].signal.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(send.mock.calls[1][1].signal.aborted).toBe(true)
+    expect(await latest).toBe('latest')
+  } finally {
+    session.close()
+    vi.useRealTimers()
+  }
+})

@@ -314,6 +314,8 @@ export default {
     source: 'Media source',
     remote: 'Remote · HTTP/HTTPS',
     local: 'Local file',
+    bufferAhead: 'Buffered ahead',
+    cachedBytes: 'Remote cache size',
     receiveSpeed: 'Current download speed',
     received: 'Received this session',
     decoder: 'Video decoding',

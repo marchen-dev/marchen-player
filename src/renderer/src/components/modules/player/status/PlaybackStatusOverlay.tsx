@@ -1,6 +1,8 @@
 import { usePlayerState } from '@marchen-dev/player-react'
 import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { playbackStatus } from '@renderer/features/player/status/playback-status'
+import { formatMediaBytes } from '@renderer/services/media/remote-progress'
+import { useRemoteTransfer } from '@renderer/services/media/use-remote-transfer'
 import { useAtomValue } from 'jotai'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +51,22 @@ function Indicator({ status }: { status: NonNullable<ReturnType<typeof playbackS
           className="icon-[mingcute--loading-line] animate-spin motion-reduce:animate-none"
         />
         {t(`shell.${status.kind}`)}
+        {(status.kind === 'preparing' || status.kind === 'buffering') && <Speed />}
       </div>
     </div>
+  )
+}
+
+function Speed() {
+  const stats = useRemoteTransfer()
+  if (!stats?.received) return null
+  return (
+    <span
+      data-remote-speed
+      aria-hidden
+      className="ml-0.5 min-w-[76px] border-l border-white/20 pl-2.5 text-center text-xs leading-[13px] whitespace-nowrap text-white/80 tabular-nums"
+    >
+      {formatMediaBytes(stats.speed)}/s
+    </span>
   )
 }

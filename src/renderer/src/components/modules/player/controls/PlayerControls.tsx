@@ -15,6 +15,7 @@ import { noticeControllerRectAtom } from '@renderer/atoms/player-toast'
 import { usePlayerSettings } from '@renderer/atoms/settings/player'
 import { TooltipProvider } from '@renderer/components/ui/Tooltip'
 import { cn } from '@renderer/lib/utils'
+import { useRemoteBuffer } from '@renderer/services/media/use-remote-transfer'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import {
   resolvePlayerControlAvailability,
@@ -51,7 +52,8 @@ export interface PlayerControlsProps {
   playlist?: readonly PlaylistEntry[]
   onSelectPlaylist?: (entry: PlaylistEntry) => void
   onRefreshPlaylist?: () => void
-  onPreview?: (time: number, signal: AbortSignal) => Promise<string>
+  remotePreview?: boolean
+  onPreview?: (time: number, signal: AbortSignal, buffered: boolean) => Promise<string>
   onPrevious?: () => void
   onNext?: () => void
   onFullscreen?: () => void
@@ -73,6 +75,7 @@ export const PlayerControls = ({
   onSelectPlaylist,
   onRefreshPlaylist,
   onPreview,
+  remotePreview = false,
   onPrevious,
   onNext,
   onFullscreen,
@@ -142,6 +145,7 @@ export const PlayerControls = ({
     keepVisibleOutsideWindow: dragging || seeking || focused || settingsPanelOpen,
   })
 
+  const { buffered } = useRemoteBuffer(showControls && visible)
   const [controllerRect, setControllerRect] = useState<DOMRect | null>(null)
   const setNoticeRect = useSetAtom(noticeControllerRectAtom)
   useLayoutEffect(() => {
@@ -418,6 +422,8 @@ export const PlayerControls = ({
                 {formatTime(currentTime)}
               </time>
               <TimelineScrubber
+                buffered={buffered}
+                remotePreview={remotePreview}
                 label={t('controls.progress')}
                 onPreview={state.status === 'seeking' ? undefined : onPreview}
                 currentTime={currentTime}

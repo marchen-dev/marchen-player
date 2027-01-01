@@ -22,6 +22,14 @@ export class MediaFrameQueue {
   private readonly cache = new Map<string, string>()
   private bytes = 0
   constructor(private readonly capture = captureMediaFrame) {}
+  private cacheKey(request: FrameRequest, approximate: boolean) {
+    const exactKey = `${request.source.hash}:${request.source.size}:${request.time.toFixed(3)}:${request.rotation ?? 0}:${request.maxWidth ?? 0}`
+    // 关键帧预览与精确帧独立缓存，避免同一位置因其他消费者的取帧而变化。
+    return approximate ? `key:${exactKey}` : exactKey
+  }
+  hasPreview(request: FrameRequest) {
+    return this.cache.has(this.cacheKey(request, true))
+  }
   request(
     owner: string,
     request: FrameRequest,
@@ -31,9 +39,7 @@ export class MediaFrameQueue {
   ): Promise<string> {
     request.signal?.throwIfAborted()
     this.cancel(owner)
-    const exactKey = `${request.source.hash}:${request.source.size}:${request.time.toFixed(3)}:${request.rotation ?? 0}:${request.maxWidth ?? 0}`
-    // 关键帧预览与精确帧独立缓存，避免同一位置因其他消费者的取帧而变化。
-    const key = approximate ? `key:${exactKey}` : exactKey
+    const key = this.cacheKey(request, approximate)
     const cached = this.cache.get(key)
     if (cached) {
       this.cache.delete(key)

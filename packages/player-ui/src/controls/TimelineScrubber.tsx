@@ -1,16 +1,22 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import { formatTime } from '../lib/format-time'
-import { placePreviewBubble, timelineTimeFromPointer } from './timeline-scrubber-math'
+import {
+  bufferedAheadRatio,
+  placePreviewBubble,
+  timelineTimeFromPointer,
+} from './timeline-scrubber-math'
 
 export interface TimelineScrubberProps {
+  buffered?: readonly (readonly [number, number])[] | undefined
   label: string
   currentTime: number
   duration: number
   onSeek: (time: number) => void
-  onPreview?: (time: number, signal: AbortSignal) => Promise<string>
+  remotePreview?: boolean
+  onPreview?: (time: number, signal: AbortSignal, buffered: boolean) => Promise<string>
   beginScrub?: () => { move: (time: number) => void; finish: (time?: number) => void } | undefined
   onSeekingChange?: (seeking: boolean) => void
 }
@@ -39,10 +45,12 @@ const LEAVE_GRACE_MS = 80
 
 export const TimelineScrubber = ({
   label,
+  buffered,
   currentTime,
   duration,
   onSeek,
   onPreview,
+  remotePreview = false,
   beginScrub,
   onSeekingChange,
 }: TimelineScrubberProps) => {
@@ -58,35 +66,55 @@ export const TimelineScrubber = ({
   )
   const [drag, setDrag] = useState<ScrubPoint | null>(null)
   const [hover, setHover] = useState<ScrubPoint | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string>()
+  const [preview, setPreview] = useState<{
+    owner: TimelineScrubberProps['onPreview']
+    time: number
+    url?: string
+  }>()
   // 记录最近一帧的宽高比，让图片区在整个悬停过程中尺寸不变；首帧前按 16:9 占位
   const [aspectRatio, setAspectRatio] = useState(DEFAULT_ASPECT_RATIO)
   const disabled = !Number.isFinite(duration) || duration <= 0
   const dragTime = drag?.time ?? null
   const visibleTime = dragTime ?? currentTime
   const progress = disabled ? 0 : clamp(visibleTime / duration, 0, 1)
+  const bufferedWidth = bufferedAheadRatio(buffered, visibleTime, duration)
   const scrub = drag ?? hover
-  // 保留小数，避免向下取整选错最近的关键帧；拖动只更新时间提示。
-  const frameTime = drag === null && hover !== null ? hover.time : null
-
-  // 视频源或旋转变化时 onPreview 会换成新函数，旧帧不再对应当前画面。
-  // seeking 期间 onPreview 会暂时为 undefined，此时保留旧帧，避免预览框塌陷。
-  const previewOwnerRef = useRef(onPreview)
+  // 只合并取图目标，时间标签、拖动和点击仍使用原始位置。
+  const step = remotePreview ? 1 : 0.5
+  const frameTime =
+    drag === null && hover !== null
+      ? Math.min(duration, Math.round(hover.time / step) * step)
+      : null
+  // 取帧期间缓冲条的变化不应重启正在进行的请求。
+  const isBuffered = useEffectEvent(
+    (time: number) => !!buffered?.some(([a, b]) => a <= time && time < b),
+  )
+  const current = !onPreview || preview?.owner === onPreview ? preview : undefined
+  const previewUrl = current?.url
+  const failed = current?.time === frameTime && !previewUrl
+  const pending = !!onPreview && frameTime !== null && current?.time !== frameTime
+  const [loading, setLoading] = useState(false)
+  // 以连续等待时间为准，移动到另一个时间点时沿用已经启动的计时。
   useEffect(() => {
-    if (!onPreview || onPreview === previewOwnerRef.current) return
-    previewOwnerRef.current = onPreview
-    setPreviewUrl(undefined)
-  }, [onPreview])
+    if (!pending) return
+    const timer = window.setTimeout(setLoading, 150, true)
+    return () => {
+      window.clearTimeout(timer)
+      setLoading(false)
+    }
+  }, [pending])
 
   useEffect(() => {
     // 不在这里清空旧帧：新帧到达前继续显示上一帧，预览框尺寸保持不变。
     if (frameTime === null || !onPreview) return
     const controller = new AbortController()
-    void onPreview(frameTime, controller.signal)
+    void onPreview(frameTime, controller.signal, isBuffered(frameTime))
       .then((url) => {
-        if (!controller.signal.aborted) setPreviewUrl(url)
+        if (!controller.signal.aborted) setPreview({ owner: onPreview, time: frameTime, url })
       })
-      .catch(() => {}) // 预览失败不影响播放
+      .catch(() => {
+        if (!controller.signal.aborted) setPreview({ owner: onPreview, time: frameTime })
+      })
     return () => controller.abort()
   }, [onPreview, frameTime])
 
@@ -100,7 +128,7 @@ export const TimelineScrubber = ({
   const endHover = () => {
     cancelLeave()
     setHover(null)
-    setPreviewUrl(undefined)
+    setPreview(undefined)
   }
 
   const scrubPointAt = (element: HTMLElement, clientX: number): ScrubPoint => {
@@ -231,6 +259,13 @@ export const TimelineScrubber = ({
         data-timeline-track
         className="relative h-[5px] w-full overflow-hidden rounded-full bg-[var(--player-track)] shadow-sm transition-[height] duration-150 group-hover:h-1.5 group-focus-visible:h-1.5 motion-reduce:transition-none"
       >
+        {bufferedWidth > 0 && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 bg-white/50"
+            style={{ left: `${progress * 100}%`, width: `${bufferedWidth * 100}%` }}
+          />
+        )}
         <span
           className="absolute inset-y-0 left-0 bg-[var(--player-progress)]"
           style={{ width: `${progress * 100}%` }}
@@ -249,7 +284,8 @@ export const TimelineScrubber = ({
             point={scrub}
             dragging={drag !== null}
             // 没有抽帧能力时只显示时间；seeking 期间 onPreview 暂缺但已有旧帧时继续显示
-            showFrame={Boolean(onPreview || previewUrl)}
+            showFrame={!failed && Boolean(onPreview || previewUrl)}
+            loading={loading && pending}
             previewUrl={previewUrl}
             aspectRatio={aspectRatio}
             onFrameLoad={setAspectRatio}
@@ -263,6 +299,7 @@ export const TimelineScrubber = ({
 interface PreviewBubbleProps {
   point: ScrubPoint
   dragging: boolean
+  loading: boolean
   showFrame: boolean
   previewUrl?: string
   aspectRatio: number
@@ -277,6 +314,7 @@ const PreviewBubble = ({
   point,
   dragging,
   showFrame,
+  loading,
   previewUrl,
   aspectRatio,
   onFrameLoad,
@@ -295,7 +333,7 @@ const PreviewBubble = ({
       exit={{ opacity: 0, y: 4, transition: { duration: 0.1, ease: 'easeIn' } }}
     >
       <m.div
-        className="overflow-hidden rounded-lg bg-white/10"
+        className="relative overflow-hidden rounded-lg bg-black/25"
         // 首次出现即为拖动态（如触屏直接按下）时不播放收缩动画
         initial={false}
         animate={
@@ -306,7 +344,10 @@ const PreviewBubble = ({
         transition={{ duration: 0.15, ease: 'easeOut' }}
       >
         {previewUrl && (
-          <img
+          <m.img
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.12 }}
             src={previewUrl}
             alt=""
             data-player-preview
@@ -317,6 +358,21 @@ const PreviewBubble = ({
             }}
           />
         )}
+        <AnimatePresence>
+          {loading && frameVisible && (
+            <m.span
+              aria-hidden
+              data-preview-loading
+              className="absolute inset-0 grid place-items-center bg-black/25"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+            >
+              <i className="icon-[mingcute--loading-line] size-4 animate-spin text-white/85 [animation-duration:800ms] motion-reduce:animate-none" />
+            </m.span>
+          )}
+        </AnimatePresence>
       </m.div>
       <span className="block px-1.5 py-0.5 text-center">{formatTime(point.time)}</span>
       <span

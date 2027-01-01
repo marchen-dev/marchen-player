@@ -322,6 +322,8 @@ export default {
     source: '媒体来源',
     remote: '远程 · HTTP/HTTPS',
     local: '本地文件',
+    bufferAhead: '前向缓存',
+    cachedBytes: '远程缓存占用',
     receiveSpeed: '当前接收速度',
     received: '本次累计接收',
     decoder: '视频解码',
