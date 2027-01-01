@@ -10,21 +10,28 @@ async function fetchFollowingRedirects(
   headersFor: (url: string) => Record<string, string> | undefined,
 ) {
   let url = validateRemoteUrl(String(input))
+  const method = options?.method?.toUpperCase() ?? 'GET'
+  // 桌面端所有媒体源操作共用 Chromium 网络分区。纯 Node 测试使用注入的 fetch。
+  const send = process.versions.electron ? (await import('./media-request')).requestMedia : fetch
   for (let i = 0; i <= REMOTE_LIMITS.redirects; i++) {
     const extra = headersFor(url)
     const headers = new Headers(options?.headers)
     if (extra) for (const [key, value] of Object.entries(extra)) headers.set(key, value)
-    const response = await fetch(url, { ...options, headers, redirect: 'manual' })
+    const response = await send(url, { ...options, headers, redirect: 'manual' })
     if (![301, 302, 303, 307, 308].includes(response.status)) return response
     const location = response.headers.get('Location')
     await response.body?.cancel()
     if (!location || i === REMOTE_LIMITS.redirects) throw new Error('视频地址重定向失败')
-    url = validateRemoteUrl(new URL(location, url).href)
+    const next = validateRemoteUrl(new URL(location, url).href)
+    // 登录密码在 POST 正文中，仅剥离鉴权头无法阻止跨站转发。
+    if (method === 'POST' && new URL(next).origin !== new URL(url).origin)
+      throw new Error('禁止跨域转发媒体源登录请求')
+    url = next
   }
   throw new Error('视频地址重定向失败')
 }
 
-/** Node fetch 不使用 Electron 会话 Cookie，逐跳约束网络协议。 */
+/** 视频 Range 使用独立网络会话，逐跳约束网络协议。 */
 export const fetchRemoteMedia: typeof fetch = (input, options) =>
   fetchFollowingRedirects(input, options, () => undefined)
 

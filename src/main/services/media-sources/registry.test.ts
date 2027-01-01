@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MediaSourceError } from '@marchen-dev/shared/media-sources'
 import { describe, expect, it, vi } from 'vitest'
-import { errorForStatus } from './errors'
+import { errorForStatus, toMediaSourceError } from './errors'
 import { MediaSourceRegistry } from './registry'
 import { MediaSourceStore } from './store'
 
@@ -141,4 +141,13 @@ describe('媒体源注册表', () => {
     expect(invalidated).toHaveBeenCalledWith(undefined)
     expect(await registry.list()).toEqual([])
   })
+})
+
+it.each([
+  ['net::ERR_CERT_AUTHORITY_INVALID', 'certificate'],
+  ['net::ERR_CERT_DATE_INVALID', 'certificate'],
+  ['net::ERR_PROXY_CONNECTION_FAILED', 'unreachable'],
+  ['net::ERR_NAME_NOT_RESOLVED', 'unreachable'],
+])('将 Electron 网络错误 %s 映射为 %s', (message, code) => {
+  expect(toMediaSourceError(new Error(message)).code).toBe(code)
 })

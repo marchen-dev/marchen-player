@@ -45,10 +45,12 @@ export function toMediaSourceError(error: unknown): MediaSourceError {
       return withCause(new MediaSourceError('unreachable'), error)
     const cause = (error as { cause?: { code?: unknown } }).cause
     const code = typeof cause?.code === 'string' ? cause.code : undefined
-    if (code && CERTIFICATE_CODES.has(code))
+    const chromium = /^net::(ERR_[A-Z0-9_]+)/.exec(error.message)?.[1]
+    if ((code && CERTIFICATE_CODES.has(code)) || chromium?.startsWith('ERR_CERT_'))
       return withCause(new MediaSourceError('certificate'), error)
     // undici 网络失败统一抛 TypeError('fetch failed')，具体原因在 cause 中
-    if (error instanceof TypeError) return withCause(new MediaSourceError('unreachable'), error)
+    if (chromium || error instanceof TypeError)
+      return withCause(new MediaSourceError('unreachable'), error)
   }
   return withCause(new MediaSourceError('invalid_response'), error)
 }

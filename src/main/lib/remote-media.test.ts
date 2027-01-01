@@ -7,7 +7,9 @@ import {
   createProviderMediaLease,
   createRemoteMediaLease,
   getRemoteFingerprint,
+  getRemoteTransfer,
   releaseSourceMediaLeases,
+  remotePlayback,
 } from './media-protocol'
 import { createAuthorizedFetcher, fetchRemoteMedia } from './remote-media'
 const data = new Uint8Array(1024)
@@ -598,4 +600,73 @@ it('撤销会取消退避等待，后续不再请求', async () => {
   controller.abort()
   await expect(request).rejects.toMatchObject({ name: 'AbortError' })
   expect(fetcher).toHaveBeenCalledOnce()
+})
+
+it('主播放与辅助读取共用缓存，其他窗口不能操控缓存，释放后迟到的进度不能重启预读', async () => {
+  const owner = Object.assign(new EventEmitter(), {
+    id: 913,
+    isDestroyed: () => false,
+    getURL: () => 'marchen://app/index.html',
+  })
+  const fetcher = rangeFetch()
+  vi.stubGlobal('fetch', fetcher)
+  try {
+    const lease = await createRemoteMediaLease(
+      'https://example.com/shared.mkv',
+      crypto.randomUUID(),
+      owner as unknown as WebContents,
+    )
+    const handle = createApplicationProtocol('/tmp')
+    const read = async (url: string) => {
+      const response = await handle(new Request(url, { headers: { Range: 'bytes=100-199' } }))
+      expect(response.status).toBe(206)
+      expect((await response.arrayBuffer()).byteLength).toBe(100)
+    }
+    await remotePlayback(lease.id, owner.id + 1)
+    expect(getRemoteTransfer(lease.id, owner.id)?.cachedBytes).toBeUndefined()
+    await remotePlayback(lease.id, owner.id)
+    await read(lease.url)
+    const stats = getRemoteTransfer(lease.id, owner.id)
+    expect(stats?.cachedBytes).toBe(1024)
+    await remotePlayback(lease.id, owner.id + 1, null)
+    await read(`${lease.url}?aux`)
+    expect(getRemoteTransfer(lease.id, owner.id)).toEqual(stats)
+    expect(getRemoteTransfer(lease.id, owner.id + 1)).toBeNull()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    await remotePlayback(lease.id, owner.id, null)
+    await remotePlayback(lease.id, owner.id, {
+      generation: 1,
+      duration: 20,
+      seeking: false,
+      time: 12,
+    })
+    expect(getRemoteTransfer(lease.id, owner.id)?.cachedBytes).toBeUndefined()
+  } finally {
+    owner.emit('destroyed')
+    vi.unstubAllGlobals()
+  }
+})
+
+it('媒体源登录允许同源重定向，不向其他站点转发密码', async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 307, headers: { Location: '/login' } }))
+    .mockResolvedValueOnce(
+      new Response(null, { status: 308, headers: { Location: 'https://other.example.org/login' } }),
+    )
+  vi.stubGlobal('fetch', send)
+  try {
+    const login = createAuthorizedFetcher(
+      { 'X-Emby-Authorization': 'fixture' },
+      'https://nas.local',
+    )
+    await expect(
+      login('https://nas.local/api', { method: 'POST', body: '{"Pw":"test"}' }),
+    ).rejects.toThrow('跨域')
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1][0]).toBe('https://nas.local/login')
+    expect(send.mock.calls[1][1]?.body).toBe('{"Pw":"test"}')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

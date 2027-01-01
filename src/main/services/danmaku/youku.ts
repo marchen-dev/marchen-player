@@ -8,6 +8,7 @@ import type {
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { UserError } from '@marchen-dev/shared/errors'
+import { fetchDanmaku } from './transport'
 
 const APP_KEY = '24679788'
 const API = 'https://acs.youku.com/h5/'
@@ -56,16 +57,20 @@ export class AnonymousClient {
   private cookies = new Map<string, string>()
   constructor(
     private signal: AbortSignal,
-    private fetcher: typeof fetch = fetch,
+    private fetcher: typeof fetch = fetchDanmaku,
   ) {}
   token() {
     return this.cookies.get('_m_h5_tk')?.split('_')[0]
   }
   async request(url: string, body?: URLSearchParams): Promise<unknown> {
-    const host = new URL(url).hostname
+    const target = new URL(url)
+    const host = target.hostname
     if (
       !['acs.youku.com', 'openapi.youku.com'].includes(host) ||
-      new URL(url).protocol !== 'https:'
+      target.protocol !== 'https:' ||
+      target.port ||
+      target.username ||
+      target.password
     )
       throw new Error('接口地址不受支持')
     for (let attempt = 0; attempt < 3; attempt++) {

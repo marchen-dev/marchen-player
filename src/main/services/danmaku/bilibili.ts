@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { UserError } from '@marchen-dev/shared/errors'
 import { parseStringPromise } from 'xml2js'
 import { t } from '../../lib/i18n'
+import { fetchDanmaku } from './transport'
 
 const API = 'https://api.bilibili.com'
 export const BILIBILI_LIMITS = {
@@ -75,7 +76,7 @@ export function recognizeBilibili(input: string): LinkIdentity | null {
 export class BilibiliClient {
   constructor(
     private signal: AbortSignal,
-    private fetcher: typeof fetch = fetch,
+    private fetcher: typeof fetch = fetchDanmaku,
   ) {}
   async request(url: string): Promise<string> {
     const target = new URL(url)
