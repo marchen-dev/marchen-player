@@ -1,6 +1,23 @@
 # CHANGELOG
 
 
+## [1.3.1](https://github.com/marchen-dev/marchen-player/compare/v1.3.0...v1.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **library:** 同步重新匹配的剧集关联，恢复优先播放遗漏的观看进度 ([c4b0fc7](https://github.com/marchen-dev/marchen-player/commit/c4b0fc70153b140ca30b3b9318b705adc3743b19))
+* **subtitles:** 支持链式 SeekHead 和前置索引，修复 PGS 定位 ([432fcc5](https://github.com/marchen-dev/marchen-player/commit/432fcc51a40588e4da9a5a38fbc59a1ae750e300))
+
+
+### Features
+
+* **media-sources:** 展开目录路径并支持横向滚动和逐级返回 ([53209ff](https://github.com/marchen-dev/marchen-player/commit/53209ffed9eba9670bb83890385e0a7edab7c06b))
+* **player:** 优化暂停与自动连播时的控制栏显隐，支持常驻底部进度条 ([6c67c3a](https://github.com/marchen-dev/marchen-player/commit/6c67c3a290a9e339c8d3fc395cda1816f012a989))
+* **player:** 共享远程预读缓存并优化跳转与卡顿恢复 ([478ebbe](https://github.com/marchen-dev/marchen-player/commit/478ebbed8b86903ec087b0701be4c70aad50e5a9))
+* **player:** 关闭播放时返回来源页面并恢复浏览位置 ([a41fe5d](https://github.com/marchen-dev/marchen-player/commit/a41fe5d74545c0914b988767616af086462f9490))
+* **player:** 显示缓冲区间和网速并优化悬停预览 ([edff4e0](https://github.com/marchen-dev/marchen-player/commit/edff4e071363f627639e2290223d78812444133c))
+
 # [1.3.0](https://github.com/marchen-dev/marchen-player/compare/v1.2.1...v1.3.0) (2026-12-31)
 
 
@@ -17,6 +34,7 @@
 * **player:** 避免拖动音量和进度滑块边缘时误触拖拽 ([ecad83e](https://github.com/marchen-dev/marchen-player/commit/ecad83eb52f8d207796fb0375270ecc4f2bbf7ab))
 * **site:** 将官网试玩加载背景换为《FX战士久留美》画面 ([f62d335](https://github.com/marchen-dev/marchen-player/commit/f62d335d47f05d3fa0f960ccc888e97c5d849c98))
 * **subtitles:** 识别误标的 MP4，隔离内嵌扫描失败并保留外挂字幕 ([8823e4d](https://github.com/marchen-dev/marchen-player/commit/8823e4d60e449236c8215d16c444857aca12dba6))
+* **subtitles:** 修复外挂和内嵌 SRT 定位标签显示异常并更新 1.3.0 说明 ([3ec0431](https://github.com/marchen-dev/marchen-player/commit/3ec0431e8ecc853afe7cc98be7df1d97c380702e))
 * **subtitles:** 避免窗口拖动时画布尺寸抖动导致字幕闪烁 ([5afab6e](https://github.com/marchen-dev/marchen-player/commit/5afab6e8f0c459b9d9dc4bbe007059eb34b80b8c))
 * **translation:** 修复热更新时翻译服务和下载确认状态残留 ([36e7c9d](https://github.com/marchen-dev/marchen-player/commit/36e7c9d4e65d261727e8cdb81a92f89a75b0255a))
 * **web:** 保留 EdgeOne 备用部署的默认分文件缓存策略 ([66e4e0a](https://github.com/marchen-dev/marchen-player/commit/66e4e0a32d3aaede7bb4f4f4698d0084bc96d286))
