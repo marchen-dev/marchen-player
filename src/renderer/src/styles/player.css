@@ -191,13 +191,17 @@
   background: var(--player-settings-selected);
 }
 
-/* 控制栏是唯一隐藏状态来源；覆盖子层的 cursor-default，关闭播放器后自动失效。 */
-[data-player-root]:has([data-player-controls][data-controls-visible='false']),
-[data-player-root]:has([data-player-controls][data-controls-visible='false']) * {
-  cursor: none !important;
+/* 设置面板内移动不会唤醒控制栏，面板及其弹出菜单需保留各自的指针样式。 */
+[data-player-root]:has([data-player-controls][data-controls-visible='false']) {
+  &:not(:has([data-player-settings-panel])) {
+    &,
+    & * {
+      cursor: none !important;
+    }
+  }
 }
 
-/* 截图卡片悬停时始终显示指针；选择器比上面的隐藏规则更具体，才能覆盖它。 */
+/* 截图卡片悬停时始终显示指针；与隐藏规则同等优先级，需写在其后。 */
 [data-player-root]:has([data-player-controls][data-controls-visible='false'])
   [data-player-screenshot-card],
 [data-player-root]:has([data-player-controls][data-controls-visible='false'])

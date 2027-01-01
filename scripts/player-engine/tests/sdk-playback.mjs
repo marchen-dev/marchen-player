@@ -171,9 +171,23 @@ try {
       // Exercise the host-owned visual layers across SDK surface replacement.
       await page.mouse.move(600, 400)
       await page.getByRole('button', { name: '设置', exact: true }).last().click()
+      // Re-enter from the right while the controls are hidden. Panel movement
+      // should preserve the cursor without waking the controls behind it.
+      const panel = page.locator('[data-player-settings-panel]')
+      await panel.hover({ trial: true })
+      const { width } = page.viewportSize()
+      await page.mouse.move(width + 10, 300)
+      const hiddenControls = page.locator('[data-player-controls][data-controls-visible="false"]')
+      await hiddenControls.waitFor({ state: 'attached', timeout: 4000 })
+      await page.mouse.move(width - 10, 300)
+      await page.mouse.move(width - 100, 300)
+      assert.equal(await hiddenControls.count(), 1)
+      assert.notEqual(await panel.evaluate((el) => getComputedStyle(el).cursor), 'none')
       await page.getByText('90°', { exact: true }).click()
       await page.getByRole('button', { name: '关闭播放器设置', exact: true }).click()
-      await page.locator('[data-player-settings-panel]').waitFor({ state: 'detached' })
+      await panel.waitFor({ state: 'detached' })
+      await hiddenControls.waitFor({ state: 'attached', timeout: 4000 })
+      assert.equal(await hiddenControls.evaluate((el) => getComputedStyle(el).cursor), 'none')
       await page.evaluate(() => {
         const dataTransfer = new DataTransfer()
         const text = '1\n00:00:00,000 --> 00:00:12,000\nSubtitle test\n'
