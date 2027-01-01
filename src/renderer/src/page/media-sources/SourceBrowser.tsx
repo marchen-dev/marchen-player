@@ -21,7 +21,7 @@ import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useAtom } from 'jotai'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorCodeOf, useBrowse } from './api'
 import { BrowseMenu } from './BrowseMenu'
@@ -204,58 +204,7 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
           </Button>
           <span className="mx-1 h-4 shrink-0 border-l" aria-hidden="true" />
           {picker}
-          <div
-            className={cn('flex min-w-0 flex-1 items-center gap-1', searchOpen && 'max-lg:hidden')}
-          >
-            <Separator />
-            <button
-              type="button"
-              aria-current={!trail.length ? 'location' : undefined}
-              className={cn(
-                'shrink-0 rounded-md px-1 py-1',
-                trail.length && 'text-muted-foreground hover:text-foreground',
-              )}
-              onClick={() => goUp(0)}
-            >
-              {t('browser.root')}
-            </button>
-            {trail.length > 1 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="size-7 shrink-0 p-0"
-                    aria-label={t('browser.breadcrumbLabel')}
-                  >
-                    <i className="icon-[mingcute--more-3-line] text-base" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="max-h-72 max-w-72 overflow-y-auto">
-                  {trail.slice(0, -1).map((crumb, index) => (
-                    <DropdownMenuItem key={crumb.ref} onSelect={() => goUp(index + 1)}>
-                      <span className="truncate" title={crumb.title} lang={CONTENT_LANG}>
-                        {crumb.title}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {trail.length > 0 && (
-              <>
-                <Separator />
-                <span
-                  aria-current="location"
-                  className="text-foreground truncate px-1"
-                  lang={CONTENT_LANG}
-                  title={trail.at(-1)?.title}
-                >
-                  {trail.at(-1)?.title}
-                </span>
-              </>
-            )}
-          </div>
+          <Breadcrumbs trail={trail} goUp={goUp} searchOpen={searchOpen} />
         </nav>
         <div className="text-foreground/75 flex shrink-0 items-center gap-1 [&_button]:p-0 [&_button]:text-lg [&>button]:size-8">
           <label
@@ -745,6 +694,101 @@ function ProgressBar({ ratio, overlay }: { ratio: number; overlay?: boolean }) {
     >
       <span className="bg-primary block h-full" style={{ width: `${Math.round(ratio * 100)}%` }} />
     </span>
+  )
+}
+
+function Breadcrumbs({
+  trail,
+  goUp,
+  searchOpen,
+}: {
+  trail: BrowseCrumb[]
+  goUp: (depth: number) => void
+  searchOpen: boolean
+}) {
+  const { t } = useTranslation('mediaSources')
+  const root = t('browser.root')
+  const pathRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const path = pathRef.current!
+    const updateEdges = () => {
+      const left = path.scrollLeft > 1
+      const right = path.scrollWidth - path.clientWidth - path.scrollLeft > 1
+      path.style.maskImage =
+        left || right
+          ? `linear-gradient(to right, ${left ? 'transparent, black 14px' : 'black'}, ${right ? 'black calc(100% - 14px), transparent' : 'black'})`
+          : ''
+    }
+    const revealCurrent = () => {
+      path.scrollLeft = path.scrollWidth
+      updateEdges()
+    }
+    // 进入目录、调整窗口或收起窄屏搜索框后，优先露出当前目录。
+    revealCurrent()
+    const observer = new ResizeObserver(revealCurrent)
+    observer.observe(path)
+    path.addEventListener('scroll', updateEdges)
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return
+      const before = path.scrollLeft
+      path.scrollLeft += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1)
+      if (path.scrollLeft !== before) event.preventDefault()
+    }
+    path.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      observer.disconnect()
+      path.removeEventListener('scroll', updateEdges)
+      path.removeEventListener('wheel', onWheel)
+    }
+  }, [trail, root])
+
+  return (
+    <div
+      ref={pathRef}
+      className={cn(
+        'flex min-w-0 flex-1 scroll-px-4 [scrollbar-width:none] items-center gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap',
+        searchOpen && 'max-lg:hidden',
+      )}
+    >
+      <Separator />
+      <button
+        type="button"
+        aria-current={!trail.length ? 'location' : undefined}
+        className={cn(
+          'shrink-0 rounded-md px-1 py-1',
+          trail.length && 'text-muted-foreground hover:text-foreground',
+        )}
+        onClick={() => goUp(0)}
+      >
+        {root}
+      </button>
+      {trail.map((crumb, index) => (
+        <Fragment key={crumb.ref}>
+          <Separator />
+          {index === trail.length - 1 ? (
+            <span
+              aria-current="location"
+              className="text-foreground max-w-[calc(100%-1rem)] shrink-0 truncate px-1"
+              lang={CONTENT_LANG}
+              title={crumb.title}
+            >
+              {crumb.title}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground max-w-[calc(100%-1rem)] shrink-0 truncate rounded-md px-1 py-1"
+              lang={CONTENT_LANG}
+              title={crumb.title}
+              onClick={() => goUp(index + 1)}
+            >
+              {crumb.title}
+            </button>
+          )}
+        </Fragment>
+      ))}
+    </div>
   )
 }
 
