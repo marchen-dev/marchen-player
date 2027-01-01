@@ -355,7 +355,6 @@ export default {
   },
   subtitle: {
     imported: 'Loaded subtitles from {{name}}',
-    remoteNoEmbedded: "Embedded subtitles aren't supported for remote videos yet",
     track: 'Subtitle track',
     trackPlaceholder: 'Choose a subtitle track',
     off: 'Off',

@@ -364,7 +364,6 @@ export default {
   },
   subtitle: {
     imported: '已加载字幕「{{name}}」',
-    remoteNoEmbedded: '远程视频暂不支持内嵌字幕',
     track: '字幕轨道',
     trackPlaceholder: '选择字幕轨道',
     off: '关闭字幕',

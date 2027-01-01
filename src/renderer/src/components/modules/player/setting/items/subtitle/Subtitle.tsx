@@ -40,11 +40,6 @@ export const Subtitle = () => {
     // 放在右侧半宽下拉框里总会被截断，所以下拉框占满整行
     <div className="space-y-7">
       <PanelSection title={t('subtitle.track')}>
-        {!embeddedSupported && (
-          <p className="text-sm text-[var(--player-settings-muted)]">
-            {t('subtitle.remoteNoEmbedded')}
-          </p>
-        )}
         <Select value={pendingId ?? selectedId} onValueChange={(value) => void selectTrack(value)}>
           <SelectTrigger
             aria-label={t('subtitle.track')}
