@@ -1,40 +1,32 @@
-version: 1.3.0
+version: 1.3.1
 files:
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-arm64.AppImage
-    sha512: Vj+eWUxfQKWOSJYpk0IezWzuv99EIfqTM3Li5LKDNsOHIZqmKm9o7n5oB5GDuWS77fTmblykhAE6em8QzbjMtA==
-    size: 205584216
-    blockMapSize: 209572
-  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-arm64.deb
-    sha512: yGmnHBc3v5CPIneqdY8s46vrVz6TTwghMkESem73Pol5pti3xdVI3YO9JTydckuBBMXbluMHtKXKr58dHXRI9w==
-    size: 156899452
-path: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.0/Marchen-1.3.0-linux-arm64.AppImage
-sha512: Vj+eWUxfQKWOSJYpk0IezWzuv99EIfqTM3Li5LKDNsOHIZqmKm9o7n5oB5GDuWS77fTmblykhAE6em8QzbjMtA==
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.1/Marchen-1.3.1-linux-arm64.AppImage
+    sha512: VeFePDdqnRQ5MvFgpVvAnvXBZJywva8cZmHzINfhzglta41BK7aZOx1d/1EXfOE1UYAaYIsKt7xeRqF2ui1dsg==
+    size: 205592722
+    blockMapSize: 209886
+  - url: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.1/Marchen-1.3.1-linux-arm64.deb
+    sha512: 547UeJpnQsJLJTvNNTNiQyuOnnL5dcGbuAoc0zPmu1mNk1Q+AJU7cPk8d5ETP2V62gkqHsRQzOAvfsqgp74r3A==
+    size: 156914196
+path: https://github.com/marchen-dev/marchen-player/releases/download/v1.3.1/Marchen-1.3.1-linux-arm64.AppImage
+sha512: VeFePDdqnRQ5MvFgpVvAnvXBZJywva8cZmHzINfhzglta41BK7aZOx1d/1EXfOE1UYAaYIsKt7xeRqF2ui1dsg==
 releaseNotes: |
-  # Marchen 1.3.0
+  # Marchen 1.3.1
 
-  ## 先看视频，弹幕随后加载
+  ## 远程播放
 
-  - 升级后默认开启「优先播放视频」，无需等待弹幕匹配即可开播。匹配成功后会显示作品名、剧集和弹幕数量。
-  - 如果不想错过开头的弹幕，可在「设置 → 通用」关闭「优先播放视频」。
-  - 在「选择弹幕」中可直接粘贴 B 站或优酷视频链接，导入对应弹幕。
+  - 暂停时继续缓冲，跳转更快，减少反复卡顿。
+  - 进度条显示缓冲范围，加载时显示下载速度。
+  - 悬停预览更快，等待时显示加载动画。
+  - 播放网络视频、访问媒体源和从链接导入弹幕时，均跟随系统代理设置。
 
-  ## 播放器
+  ## 播放与浏览
 
-  - 控制栏、设置面板和弹幕弹窗采用统一的毛玻璃外观。按住滑块左右拖动，即可切换播放速度或旋转角度。
-  - 拖动画面即可移动播放窗口，加载和重连时也能移动。
-  - 开播时自动恢复上次的音量。
-  - 打开弹幕选择、列表或屏蔽弹窗时自动暂停，关闭后恢复原来的播放状态。
-  - 优化远程视频起播和跳转，修复跳转尚未完成时可能记错播放进度的问题。
-  - 修复 Windows 在部分缩放比例下窗口越拖越大的问题。
+  - 关闭视频后返回原页面，保留搜索条件和滚动位置。
+  - 媒体源显示完整路径，点击目录名即可返回该目录。
+  - 暂停时控制栏自动隐藏，连播时不再弹出。可在播放设置中开启「始终显示底部进度条」。
 
-  ## 字幕
+  ## 修复
 
-  - 修复部分 SRT 字幕直接显示定位标签、文字位置不正确的问题。
-  - 导入外挂字幕和本地弹幕时，自动识别 UTF-16、GB18030、Big5 等编码，减少乱码。
-  - 修复拖动播放窗口时字幕偶尔闪烁的问题。
-
-  ## 影视库与播放记录
-
-  - 侧栏新增「播放记录」入口，可快速找回看过的视频。
-  - 影视库优先加载首屏内容，减少切换时封面和剧照闪白。
-releaseDate: 2026-12-31T18:15:52.200Z
+  - 修复影视库中重新匹配后剧集关联错误、观看进度缺失的问题。
+  - 修复部分 MKV 视频跳转后 PGS 字幕不显示的问题。
+releaseDate: 2027-01-01T19:01:07.722Z
