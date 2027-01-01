@@ -1,4 +1,4 @@
-import type { BrowserWindow, Rectangle } from 'electron'
+import type { BrowserWindow, Rectangle, WillResizeDetails } from 'electron'
 
 type Size = Pick<Rectangle, 'width' | 'height'>
 const lastMoves = new WeakMap<BrowserWindow, { target: Size; actual: Size }>()
@@ -31,6 +31,17 @@ function inside(bounds: Rectangle, area: Rectangle) {
 }
 
 // 按内容区计算画面比例，保留系统边框和标题栏的尺寸。
+function fitSize(bounds: Size, content: Size, area: Size, ratio: number, preferredWidth: number) {
+  const dx = bounds.width - content.width
+  const dy = bounds.height - content.height
+  const availableWidth = Math.max(1, area.width - dx)
+  const availableHeight = Math.max(1, area.height - dy)
+  const target = Math.min(preferredWidth, availableWidth, availableHeight * ratio)
+  const width = Math.max(1, Math.round(target)) + dx
+  const height = Math.max(1, Math.round(target / ratio)) + dy
+  return { width, height }
+}
+
 export function fitPlaybackBounds(
   bounds: Rectangle,
   content: Rectangle,
@@ -39,13 +50,7 @@ export function fitPlaybackBounds(
   preferredWidth: number,
   anchor = bounds,
 ) {
-  const dx = bounds.width - content.width
-  const dy = bounds.height - content.height
-  const availableWidth = Math.max(1, area.width - dx)
-  const availableHeight = Math.max(1, area.height - dy)
-  const target = Math.min(preferredWidth, availableWidth, availableHeight * ratio)
-  const width = Math.max(1, Math.round(target)) + dx
-  const height = Math.max(1, Math.round(target / ratio)) + dy
+  const { width, height } = fitSize(bounds, content, area, ratio, preferredWidth)
   return inside(
     {
       width,
@@ -57,17 +62,93 @@ export function fitPlaybackBounds(
   )
 }
 
-export function createPlaybackSize(win: BrowserWindow, workArea: (bounds: Rectangle) => Rectangle) {
+interface ResizeStart {
+  bounds: Rectangle
+  content: Rectangle
+  area: Rectangle
+  minimum: number[]
+}
+
+function resizePlaybackOnWindows(
+  { bounds: start, content, area, minimum }: ResizeStart,
+  proposed: Rectangle,
+  // Electron 45 的类型漏掉了 Windows 实际发出的 top。
+  edge: WillResizeDetails['edge'] | 'top',
+  ratio: number,
+) {
+  const left = edge.includes('left')
+  const top = edge.includes('top')
+  // Windows 隐藏标题栏时，will-resize 比 getBounds 多出左、右、下三侧的
+  // 隐形边框。用未拖动的一侧测量，避免把系统边框计入视频比例。
+  const border = Math.max(
+    0,
+    left ? proposed.x + proposed.width - (start.x + start.width) : start.x - proposed.x,
+  )
+  const dx = proposed.width - 2 * border - start.width
+  const dy = proposed.height - border - start.height
+  // 拖角时把指针位移投影到等比例缩放方向，避免横纵轴交替主导导致跳动。
+  const delta =
+    edge === 'left' || edge === 'right'
+      ? dx
+      : edge === 'top' || edge === 'bottom'
+        ? dy * ratio
+        : ((dx * ratio + dy) * ratio) / (ratio * ratio + 1)
+  const width = Math.max(
+    content.width + delta,
+    minimum[0] - (start.width - content.width),
+    (minimum[1] - (start.height - content.height)) * ratio,
+  )
+  const next = fitSize(start, content, area, ratio, width)
+  return inside(
+    {
+      ...next,
+      x: left ? start.x + start.width - next.width : start.x,
+      y: top ? start.y + start.height - next.height : start.y,
+    },
+    area,
+  )
+}
+
+export function createPlaybackSize(
+  win: BrowserWindow,
+  workArea: (bounds: Rectangle) => Rectangle,
+  platform = process.platform,
+) {
   let original: { bounds: Rectangle; minimum: number[] } | undefined
   let ratio = 0
   let preferredWidth = 0
   let fitted: Rectangle | undefined
   let anchor: Rectangle | undefined
+  let drag: ResizeStart | undefined
+  const normal = () =>
+    !win.isDestroyed() && !win.isFullScreen() && !win.isMaximized() && !win.isMinimized()
+  // Windows 的原生比例锁按系统外框计算，窄竖屏会因此多出上下黑边。
+  if (platform === 'win32') {
+    win.on('will-resize', (event, proposed, { edge }) => {
+      if (!ratio || !original || !normal()) return
+      event.preventDefault()
+      // 整次手势使用同一个起点，分数缩放的舍入误差不会逐帧累积。
+      if (!drag) {
+        const bounds = win.getBounds()
+        drag = {
+          bounds,
+          content: win.getContentBounds(),
+          area: workArea(bounds),
+          minimum: win.getMinimumSize(),
+        }
+      }
+      win.setBounds(resizePlaybackOnWindows(drag, proposed, edge, ratio))
+    })
+    win.on('resized', () => {
+      drag = undefined
+    })
+  }
   const apply = () => {
-    if (win.isDestroyed() || win.isFullScreen() || win.isMaximized() || win.isMinimized()) return
+    drag = undefined
+    if (!normal()) return
     if (!ratio) {
       if (!original) return
-      win.setAspectRatio(0)
+      if (platform !== 'win32') win.setAspectRatio(0)
       win.setMinimumSize(original.minimum[0], original.minimum[1])
       win.setBounds(inside(original.bounds, workArea(original.bounds)))
       original = undefined
@@ -90,11 +171,11 @@ export function createPlaybackSize(win: BrowserWindow, workArea: (bounds: Rectan
       anchor = bounds
     original ??= { bounds, minimum: win.getMinimumSize() }
     const next = fitPlaybackBounds(bounds, content, workArea(bounds), ratio, preferredWidth, anchor)
-    win.setAspectRatio(0)
+    if (platform !== 'win32') win.setAspectRatio(0)
     win.setMinimumSize(Math.min(400, next.width), Math.min(240, next.height))
-    win.setBounds(next, process.platform === 'darwin')
-    win.setAspectRatio(ratio)
-    fitted = next
+    win.setBounds(next, platform === 'darwin')
+    if (platform !== 'win32') win.setAspectRatio(ratio)
+    fitted = platform === 'win32' ? win.getBounds() : next
   }
   const update = (value: number) => {
     if (
