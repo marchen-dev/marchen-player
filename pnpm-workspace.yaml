@@ -17,6 +17,7 @@ packages:
 overrides:
   '@electron/rebuild>node-abi': 4.35.0
 patchedDependencies:
+  '@marchen-dev/player@0.2.0': patches/player@0.2.0.patch
   mediabunny@1.66.8: patches/mediabunny@1.66.8.patch
 allowBuilds:
   '@sentry/cli': true

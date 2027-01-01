@@ -55,7 +55,7 @@ export const danmakuFontScaleToPx = (scale: number) =>
   Math.round((DANMAKU_FONT_BASE_PX * scale) / 100)
 
 /**
- * 弹幕速度从慢到快排列，存的是一条弹幕滚过屏幕的毫秒数。
+ * 弹幕速度从慢到快排列，存的是基准窗口下滚过屏幕的毫秒数。
  * 旧版「极慢」17s、「较慢」19s 顺序是反的，这里按真实快慢重新排；已保存的毫秒值不变。
  */
 export const danmakuSpeedLevels = [

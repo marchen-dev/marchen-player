@@ -1,0 +1,211 @@
+diff --git a/dist/dom-danmaku-renderer-842dedb4.d.mts b/dist/dom-danmaku-renderer-842dedb4.d.mts
+--- a/dist/dom-danmaku-renderer-842dedb4.d.mts
++++ b/dist/dom-danmaku-renderer-842dedb4.d.mts
+@@ -10,6 +10,8 @@
+ interface DanmakuConfig {
+   enabled: boolean;
+   duration: number;
++  /** Reference stage width in CSS pixels (default 1280). Set to 0 for a fixed duration. */
++  scrollReferenceWidth: number;
+   fontSize: number;
+   displayArea: number;
+   maxOnScreen: number;
+diff --git a/dist/dom-danmaku-renderer-da206d09.mjs b/dist/dom-danmaku-renderer-da206d09.mjs
+--- a/dist/dom-danmaku-renderer-da206d09.mjs
++++ b/dist/dom-danmaku-renderer-da206d09.mjs
+@@ -22,6 +22,10 @@
+ 	nextExit = 1e400;
+ 	laneHeight = 1;
+ 	laneCount = 0;
++	scrollScale = 1;
++	durationFor(mode) {
++		return this.config.duration * (mode === "scroll" ? this.scrollScale : 1);
++	}
+ 	constructor(config) {
+ 		this.config = config;
+ 	}
+@@ -37,9 +41,10 @@
+ 		if (reset) this.reset();
+ 	}
+ 	/** 保留每条活动弹幕的归一化进度，将后续运动平滑切换到新的持续时间。 */
+-	rebaseDuration(duration, at) {
+-		if (!Number.isFinite(duration) || duration <= 0) return;
++	rebaseDuration(at) {
+ 		for (const record of this.active.values()) {
++			const duration = this.durationFor(record.item.mode);
++			if (duration === record.duration || !Number.isFinite(duration) || duration <= 0) continue;
+ 			record.speed = (this.layout.width + record.metrics.width) / duration;
+ 			if (this.elapsedTime(record, at) < 0) {
+ 				record.duration = duration;
+@@ -84,6 +89,7 @@
+ 		const safeMetrics = normalizeMetrics(metrics, this.laneHeight);
+ 		const laneSpan = Math.max(1, Math.ceil(safeMetrics.height / this.laneHeight));
+ 		if (laneSpan > this.laneCount) return null;
++		const duration = this.durationFor(item.mode);
+ 		const last = this.laneCount - laneSpan;
+ 		const bottom = item.mode === "bottom";
+ 		for (let lane = bottom ? last : 0; lane >= 0 && lane <= last; lane += bottom ? -1 : 1) {
+@@ -98,11 +104,11 @@
+ 				metrics: safeMetrics,
+ 				...allocation,
+ 				enteredAt: at,
+-				duration: this.config.duration,
++				duration,
+ 				pausedAt: null,
+ 				pausedDuration: 0,
+ 				hovered: false,
+-				speed: (this.layout.width + safeMetrics.width) / this.config.duration
++				speed: (this.layout.width + safeMetrics.width) / duration
+ 			};
+ 			this.active.set(item.id, record);
+ 			this.nextExit = Math.min(this.nextExit, at + record.duration);
+@@ -211,7 +217,7 @@
+ 		if (previousRight <= 0) return true;
+ 		const initialGap = this.layout.width - previousRight;
+ 		if (initialGap + COLLISION_EPSILON < this.config.laneGap) return false;
+-		const nextSpeed = (this.layout.width + next.width) / this.config.duration;
++		const nextSpeed = (this.layout.width + next.width) / this.durationFor("scroll");
+ 		if (nextSpeed <= previousSpeed) return true;
+ 		const timeUntilMinimumGap = (initialGap - this.config.laneGap) / (nextSpeed - previousSpeed);
+ 		const previousRemaining = previousRight / previousSpeed;
+@@ -242,6 +248,8 @@
+ 		return this.active.get(id)?.pausedAt != null;
+ 	}
+ 	updateLanes() {
++		const reference = this.config.scrollReferenceWidth;
++		this.scrollScale = reference > 0 && this.layout.width > 0 ? clamp$1(((this.layout.width + 160) / (reference + 160)) ** .85, .65, 2) : 1;
+ 		this.laneHeight = Math.max(1, Math.ceil(this.config.fontSize * 1.35 * 64) / 64);
+ 		const area = clamp$1(this.config.displayArea, 0, 1);
+ 		const height = area > 0 ? Math.min(this.layout.height, Math.max(this.layout.height * area, this.laneHeight)) : 0;
+@@ -268,6 +276,9 @@
+ 		this.config = config;
+ 		this.blockedIds = blockedIds;
+ 	}
++	get lookback() {
++		return Math.max(this.config.duration, this.allocator.durationFor("scroll"));
++	}
+ 	append(candidates) {
+ 		if (this.consumed) throw new Error("弹幕恢复快照已提交");
+ 		for (const { item, metrics } of candidates) {
+@@ -287,7 +298,7 @@
+ 				item,
+ 				...allocation,
+ 				...metrics,
+-				duration: this.config.duration,
++				duration: this.allocator.durationFor(item.mode),
+ 				startDelay: 0,
+ 				playbackRate: 1
+ 			});
+@@ -404,7 +415,8 @@
+ // src/danmaku/core/types.ts
+ const DEFAULT_DANMAKU_CONFIG = {
+ 	enabled: true,
+-	duration: 8,
++	duration: 15,
++	scrollReferenceWidth: 1280,
+ 	fontSize: 26,
+ 	displayArea: .5,
+ 	maxOnScreen: 120,
+@@ -531,15 +543,19 @@
+ 			dropped: this.dropped
+ 		};
+ 	}
++	durationFor(mode) {
++		return this.allocator.durationFor(mode);
++	}
+ 	updateConfig(config, reset = true) {
+ 		const next = {
+ 			...this.config,
+ 			...config
+ 		};
+-		if (!reset && next.duration !== this.config.duration) this.allocator.rebaseDuration(next.duration, this.clock.now());
++		const timingChanged = next.duration !== this.config.duration || next.scrollReferenceWidth !== this.config.scrollReferenceWidth;
+ 		if (Object.keys(DEFAULT_DANMAKU_CONFIG).some((key) => next[key] !== this.config[key])) this.restoreVersion += 1;
+ 		this.config = next;
+ 		this.allocator.updateConfig(this.config, reset);
++		if (!reset && timingChanged) this.allocator.rebaseDuration(this.clock.now());
+ 		if (reset) this.resetRevision += 1;
+ 	}
+ 	resize(width, height) {
+@@ -597,7 +613,7 @@
+ 				item,
+ 				...allocation,
+ 				...metrics,
+-				duration: this.config.duration,
++				duration: this.durationFor(item.mode),
+ 				playbackRate: this.playbackRate,
+ 				startDelay: Math.max(0, item.time - now)
+ 			});
+@@ -835,12 +851,12 @@
+ 			}
+ 		}
+ 	};
+-	await appendRange(target - restoration.config.duration, target);
++	await appendRange(target - restoration.lookback, target);
+ 	let through = target;
+ 	for (let round = 0; round < 3; round += 1) {
+ 		signal.throwIfAborted();
+ 		const at = now();
+-		if (at < through || at - through >= restoration.config.duration) throw new DanmakuRestoreBudgetError();
++		if (at < through || at - through >= restoration.lookback) throw new DanmakuRestoreBudgetError();
+ 		if (at === through) break;
+ 		await appendRange(through, at);
+ 		through = at;
+@@ -1095,7 +1111,7 @@
+ 			...config
+ 		};
+ 		const requiresReset = requiresDanmakuLayoutReset(previous, next);
+-		const durationChanged = previous.duration !== next.duration;
++		const durationChanged = previous.duration !== next.duration || previous.scrollReferenceWidth !== next.scrollReferenceWidth;
+ 		const hoverPauseChanged = previous.hoverPause !== next.hoverPause;
+ 		const opacityChanged = previous.opacity !== next.opacity;
+ 		const recovering = (requiresReset || durationChanged || previous.fontSize !== next.fontSize || previous.displayArea !== next.displayArea || previous.maxOnScreen !== next.maxOnScreen) && this.cancelRecovery();
+@@ -1106,7 +1122,7 @@
+ 			this.clearNodes();
+ 			this.lastRevision = this.engine.revision;
+ 		} else {
+-			if (durationChanged && next.duration) this.rebaseAnimationDurations(next.duration);
++			if (durationChanged) this.rebaseAnimationDurations();
+ 			if (hoverPauseChanged) this.animations.forEach((active, id) => this.bindHoverBehavior(id, active));
+ 		}
+ 		if (opacityChanged) this.applyOpacity(next.opacity);
+@@ -1209,7 +1225,7 @@
+ 		if (this.destroyed || this.recovery || this.seekTarget !== null || this.container.hidden || this.config.enabled === false || this.config.opacity === 0 || this.animations.has(item.id) || !this.engine.allowed(item)) return false;
+ 		const candidate = this.measureCandidates([item])[0];
+ 		const width = candidate.metrics.width;
+-		const elapsed = (item.mode === "scroll" ? Math.min(width, this.lastWidth) / (this.lastWidth + width) : .05) * (this.config.duration ?? 8);
++		const elapsed = (item.mode === "scroll" ? Math.min(width, this.lastWidth) / (this.lastWidth + width) : .05) * this.engine.durationFor(item.mode);
+ 		const at = this.clock.now() - elapsed;
+ 		const placement = this.engine.placeCandidates([{
+ 			...candidate,
+@@ -1490,8 +1506,10 @@
+ 		this.styleRevision += 1;
+ 		this.metricsCache.clear();
+ 	}
+-	rebaseAnimationDurations(duration) {
++	rebaseAnimationDurations() {
+ 		this.animations.forEach((active) => {
++			const duration = this.engine.durationFor(active.item.mode);
++			if (active.duration === duration) return;
+ 			if (rebaseAnimationDuration(active.animation, active.duration, duration)) active.duration = duration;
+ 		});
+ 	}
+diff --git a/dist/session-1af17a73.mjs b/dist/session-1af17a73.mjs
+--- a/dist/session-1af17a73.mjs
++++ b/dist/session-1af17a73.mjs
+@@ -3,7 +3,6 @@
+ // src/danmaku/session.ts
+ const defaults = {
+ 	...DEFAULT_DANMAKU_CONFIG,
+-	duration: 15,
+ 	displayArea: .25,
+ 	hoverPause: true,
+ 	opacity: 1,
+@@ -11,6 +10,7 @@
+ };
+ const limits = {
+ 	duration: [.1, 600],
++	scrollReferenceWidth: [0, 1e5],
+ 	fontSize: [1, 512],
+ 	displayArea: [0, 1],
+ 	maxOnScreen: [1, 240],

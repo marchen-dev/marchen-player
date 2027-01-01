@@ -8,6 +8,7 @@ overrides:
   '@electron/rebuild>node-abi': 4.35.0
 
 patchedDependencies:
+  '@marchen-dev/player@0.2.0': 3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5
   mediabunny@1.66.8: bb637206b4ccb262c22313f35cf20fb0ce34010d558f8d7433c70b6163e9415b
 
 importers:
@@ -101,10 +102,10 @@ importers:
         version: link:packages/electron-ipc
       '@marchen-dev/player':
         specifier: 0.2.0
-        version: 0.2.0
+        version: 0.2.0(patch_hash=3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5)
       '@marchen-dev/player-react':
         specifier: 0.2.0
-        version: 0.2.0(@marchen-dev/player@0.2.0)(react@19.3.1)
+        version: 0.2.0(@marchen-dev/player@0.2.0(patch_hash=3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5))(react@19.3.1)
       '@marchen-dev/player-ui':
         specifier: workspace:*
         version: link:packages/player-ui
@@ -8508,13 +8509,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@marchen-dev/player-react@0.2.0(@marchen-dev/player@0.2.0)(react@19.3.1)':
+  '@marchen-dev/player-react@0.2.0(@marchen-dev/player@0.2.0(patch_hash=3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5))(react@19.3.1)':
     dependencies:
-      '@marchen-dev/player': 0.2.0
+      '@marchen-dev/player': 0.2.0(patch_hash=3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5)
       react: 19.3.1
       use-sync-external-store: 1.7.0(react@19.3.1)
 
-  '@marchen-dev/player@0.2.0': {}
+  '@marchen-dev/player@0.2.0(patch_hash=3445a23387f9f27e640ab1f63d8ad32b5f7fbe713f1b0d8fa56cbfc217f46ef5)': {}
 
   '@mediabunny/ac3@1.66.8(mediabunny@1.66.8(patch_hash=bb637206b4ccb262c22313f35cf20fb0ce34010d558f8d7433c70b6163e9415b))':
     dependencies:
