@@ -152,24 +152,60 @@ it('相邻 EBML 头部合并读取，缓存命中仍遵守取消', async () => {
   expect(reads).toBe(3)
 })
 
+// 固定宽度位置保持 SeekHead 长度稳定。
+const seek = (position: number, chained = false) =>
+  e(
+    0x114D9B74,
+    e(
+      0x4DBB,
+      concat(
+        e(0x53AB, new Uint8Array(chained ? [0x11, 0x4D, 0x9B, 0x74] : [0x1C, 0x53, 0xBB, 0x6B])),
+        e(0x53AC, new Uint8Array([position >> 16, position >> 8, position])),
+      ),
+    ),
+  )
+
+const bitmapIndex = e(
+  0x1C53BB6B,
+  e(
+    0xBB,
+    concat(
+      e(0xB3, uint(1000)),
+      e(0xB7, concat(e(0xF7, uint(1)), e(0xF1, uint(300)), e(0xF0, uint(3)))),
+    ),
+  ),
+)
+
+it('链式目录循环、越界或过深时停止跳转，仍能读取轨道目录', async () => {
+  const info = e(0x1549A966, new Uint8Array())
+  const tracks = e(0x1654AE6B, track(1, 'S_HDMV/PGS'))
+  const cluster = e(0x1F43B675, new Uint8Array())
+  const tail = seek(0).length + info.length + tracks.length + cluster.length
+  const chain = Array.from({ length: 8 }, (_, i) => seek(tail + (i + 1) * seek(0).length, i < 7))
+  for (const links of [[seek(0, true)], [seek(0xFFFFFF, true)], chain]) {
+    const body = concat(seek(tail, true), info, tracks, cluster, ...links, bitmapIndex)
+    const reader = await open(e(0x18538067, body))
+    expect(reader.tracks[0].supported).toBe(true)
+    expect(await reader.cueIndex(1)).toBeNull()
+  }
+})
+
+it('目录漏登 Tracks 后的前置索引时保留 PGS 轨', async () => {
+  const info = e(0x1549A966, new Uint8Array())
+  const tracks = e(0x1654AE6B, track(1, 'S_HDMV/PGS'))
+  const head = e(0x114D9B74, new Uint8Array())
+  const cluster = e(0x1F43B675, new Uint8Array(100))
+  const reader = await open(e(0x18538067, concat(head, info, tracks, bitmapIndex, cluster)))
+  expect(reader.tracks[0].supported).toBe(true)
+  expect(await reader.cueIndex(1)).toHaveLength(1)
+})
+
 it('字幕索引直达 BlockGroup，结果与扫描一致，坏索引回退且不重复输出', async () => {
   const info = e(0x1549A966, e(0x2AD7B1, uint(1000000)))
   const tracks = e(0x1654AE6B, track(1, 'S_TEXT/UTF8'))
   const stamp = e(0xE7, uint(10000))
   const cluster = e(0x1F43B675, concat(stamp, group(1, '索引字幕')))
-  const make = (relative: number, includeIndex = true) => {
-    // 固定宽度位置保持 SeekHead 长度稳定。
-    const seek = (position: number) =>
-      e(
-        0x114D9B74,
-        e(
-          0x4DBB,
-          concat(
-            e(0x53AB, new Uint8Array([0x1C, 0x53, 0xBB, 0x6B])),
-            e(0x53AC, new Uint8Array([position >> 16, position >> 8, position])),
-          ),
-        ),
-      )
+  const make = (relative: number, includeIndex = true, chained = false) => {
     const clusterPosition = seek(0).length + info.length + tracks.length
     const index = e(
       0x1C53BB6B,
@@ -187,11 +223,12 @@ it('字幕索引直达 BlockGroup，结果与扫描一致，坏索引回退且�
     return e(
       0x18538067,
       concat(
-        seek(clusterPosition + cluster.length),
+        seek(clusterPosition + cluster.length + (chained ? index.length : 0), chained),
         info,
         tracks,
         cluster,
         includeIndex ? index : e(0xEC, new Uint8Array(100)),
+        chained ? seek(clusterPosition + cluster.length) : new Uint8Array(),
       ),
     )
   }
@@ -203,6 +240,12 @@ it('字幕索引直达 BlockGroup，结果与扫描一致，坏索引回退且�
   }
   const expected = [{ start: 9.9, end: 11.4, text: '索引字幕' }]
   expect(await collect(make(stamp.length))).toEqual(expected)
+  const chained = make(stamp.length, true, true)
+  const reader = await open(chained)
+  const positions = await reader.cueIndex(1, undefined, { remote: true })
+  expect(positions).toHaveLength(1)
+  expect((await reader.readCueBlock(1, positions![0])).data).toEqual(text('索引字幕'))
+  expect(await collect(chained)).toEqual(expected)
   expect(await collect(make(9999))).toEqual(expected)
   expect(await collect(make(stamp.length, false))).toEqual(expected)
 })

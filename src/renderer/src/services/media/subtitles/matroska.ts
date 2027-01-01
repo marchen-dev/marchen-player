@@ -263,6 +263,9 @@ function hasFileTypeBox(bytes: Uint8Array, fileSize: number) {
   )
 }
 
+// 数字为 Cues 绝对偏移；链式目录等到选轨时才读，避免发现字幕时访问文件尾。
+type CueLocation = number | { head: number; next: number } | null | undefined
+
 /** 只补充字幕输入；音视频和附件仍交给 MediaBunny。 */
 export class MatroskaSubtitles {
   private constructor(
@@ -274,11 +277,8 @@ export class MatroskaSubtitles {
     private readonly compressions: ReadonlyMap<number, ContentCompression>,
     /** 第一条视频轨；位图字幕缺少自身索引时借它的 Cues 定位 */
     readonly video: { number: number; transfer?: VideoTransfer } | undefined,
-    /**
-     * SeekHead 中登记的 Cues 绝对位置。null 表示有 SeekHead 但没有 Cues 条目，
-     * undefined 表示没有 SeekHead（需要时再在首个 Cluster 前寻找）。
-     */
-    private readonly cuesOffset: number | null | undefined,
+    /** null 表示目录未登记索引，undefined 表示没有目录或目录损坏。 */
+    private readonly cueLocation: CueLocation,
   ) {}
 
   static async open(source: SubtitleSource, signal?: AbortSignal, metadataReadAhead = 1024 * 1024) {
@@ -309,20 +309,20 @@ export class MatroskaSubtitles {
     let scale = 1000000
     let hasInfo = false
     let hasTracks = false
-    let cuesOffset: number | null | undefined
+    let cueLocation: CueLocation
     let video: { number: number; transfer?: VideoTransfer } | undefined
     const tracks: EmbeddedSubtitleTrack[] = []
     const compressions = new Map<number, ContentCompression>()
     for (let offset = segment.start; offset < segment.end;) {
       const element = await reader.element(offset, segment.end)
-      if (element.id === 0x114D9B74 && cuesOffset === undefined) {
-        // 只看第一个 SeekHead；结构损坏时不影响字幕目录，当作“未知”，留到真正读取时再找
-        cuesOffset = await readSeekCues(reader, element, segment.start).catch(() => {
+      if (element.id === 0x114D9B74 && cueLocation === undefined) {
+        // 结构损坏时不影响字幕目录，当作“未知”，留到真正读取时再找
+        cueLocation = await readSeekCues(reader, element, offset, segment).catch(() => {
           signal?.throwIfAborted()
           return undefined
         })
-      } else if (element.id === 0x1C53BB6B && cuesOffset == null) {
-        cuesOffset = offset
+      } else if (element.id === 0x1C53BB6B) {
+        cueLocation = offset
       } else if (element.id === 0x1549A966) {
         for await (const field of reader.children(element)) {
           if (field.id === 0x2AD7B1) scale = Number(await reader.uint(field))
@@ -339,12 +339,22 @@ export class MatroskaSubtitles {
         }
         hasTracks = true
       }
-      if (hasInfo && hasTracks) break
+      if (hasInfo && hasTracks) {
+        // 目录可能漏登 Tracks 后的前置索引。禁用位图轨前只检查到首个 Cluster。
+        if (cueLocation === null && tracks.some((track) => track.kind === 'bitmap')) {
+          const front = await findFrontCues(reader, segment, element.end).catch(() => {
+            signal?.throwIfAborted()
+            return undefined
+          })
+          if (front) cueLocation = front.offset
+        }
+        break
+      }
       offset = await skipElement(reader, element)
     }
     if (!Number.isSafeInteger(scale) || scale <= 0) throw fail('container_invalid', '无效的字幕时间单位')
     // 位图字幕必须按索引定位；SeekHead 明确没有 Cues 时，整个文件都没有可用索引。
-    if (cuesOffset === null) {
+    if (cueLocation === null) {
       for (const track of tracks) {
         if (track.kind !== 'bitmap' || !track.supported) continue
         track.supported = false
@@ -353,7 +363,7 @@ export class MatroskaSubtitles {
         track.unsupportedReason = '文件缺少索引，暂不支持此图片字幕'
       }
     }
-    return new MatroskaSubtitles(source, segment, tracks, scale / 1e9, compressions, video, cuesOffset)
+    return new MatroskaSubtitles(source, segment, tracks, scale / 1e9, compressions, video, cueLocation)
   }
 
   async *cues(trackNumber: number, signal?: AbortSignal): AsyncGenerator<SubtitleCue> {
@@ -459,6 +469,8 @@ export class MatroskaSubtitles {
         }
         for (const entry of entries) {
           if (entry.track !== trackNumber) continue
+          // 视频索引只用来选择扫描起点，允许省略 CueRelativePosition。字幕仍须精确定位到块。
+          if (entry.relative === -1 && trackNumber === this.video?.number) entry.relative = 0
           if (
             ![time, entry.cluster, entry.relative].every(
               (value) => Number.isSafeInteger(value) && value >= 0,
@@ -605,18 +617,34 @@ export class MatroskaSubtitles {
     return found
   }
 
-  /** SeekHead 已在 open 时解析；没有 SeekHead 时只在首个 Cluster 前寻找 */
   private async findCues(metadata: Reader): Promise<Element | undefined> {
-    if (this.cuesOffset === null) return undefined
-    if (this.cuesOffset !== undefined) {
-      const index = await metadata.element(this.cuesOffset, this.segment.end)
-      return index.id === 0x1C53BB6B ? index : undefined
+    const index = await this.followSeekHead(metadata).catch((error) => {
+      metadata.signal?.throwIfAborted()
+      if (error instanceof SubtitleError && error.reason === 'container_invalid') return undefined
+      throw error
+    })
+    if (index) return index
+    // 没有目录或链未指向 Cues，仍可使用首个 Cluster 前的索引。
+    return (await findFrontCues(metadata, this.segment, this.segment.start))?.entry
+  }
+
+  /** 链式 SeekHead 只按登记位置跳转，不遍历媒体数据。 */
+  private async followSeekHead(metadata: Reader): Promise<Element | undefined> {
+    let location = this.cueLocation
+    if (location && typeof location === 'object') {
+      const visited = new Set([location.head])
+      while (location && typeof location === 'object') {
+        const { next } = location
+        if (visited.has(next) || visited.size >= 8) break
+        visited.add(next)
+        const head = await metadata.element(next, this.segment.end)
+        if (head.id !== 0x114D9B74 || head.unknown) break
+        location = await readSeekCues(metadata, head, next, this.segment)
+      }
     }
-    for (let offset = this.segment.start; offset < this.segment.end;) {
-      const entry = await metadata.element(offset, this.segment.end)
-      if (entry.id === 0x1F43B675) return undefined
-      if (entry.id === 0x1C53BB6B) return entry
-      offset = await skipElement(metadata, entry)
+    if (typeof location === 'number') {
+      const index = await metadata.element(location, this.segment.end)
+      if (index.id === 0x1C53BB6B) return index
     }
     return undefined
   }
@@ -737,12 +765,24 @@ async function skipElement(reader: Reader, element: Element) {
   return element.end
 }
 
-/**
- * 从 SeekHead 找 Cues 的绝对位置。没有 Cues 条目时返回 null；
- * 但如果它引用了另一个 SeekHead（mkvmerge 可能把部分条目放在文件末尾），无法确定，返回 undefined。
- */
-async function readSeekCues(reader: Reader, seekHead: Element, segmentStart: number) {
-  let chained = false
+async function findFrontCues(reader: Reader, segment: Element, start: number) {
+  for (let offset = start; offset < segment.end;) {
+    const entry = await reader.element(offset, segment.end)
+    if (entry.id === 0x1F43B675) return undefined
+    if (entry.id === 0x1C53BB6B) return { offset, entry }
+    offset = await skipElement(reader, entry)
+  }
+  return undefined
+}
+
+/** 同一目录优先使用直接登记的 Cues，只有找不到时才跟随下一层。 */
+async function readSeekCues(
+  reader: Reader,
+  seekHead: Element,
+  head: number,
+  segment: Element,
+): Promise<CueLocation> {
+  let link: CueLocation = null
   for await (const seek of reader.children(seekHead)) {
     if (seek.id !== 0x4DBB) continue
     let id = 0
@@ -751,10 +791,16 @@ async function readSeekCues(reader: Reader, seekHead: Element, segmentStart: num
       if (field.id === 0x53AB) id = Number(await reader.uint(field))
       if (field.id === 0x53AC) position = Number(await reader.uint(field))
     }
-    if (id === 0x1C53BB6B && position >= 0) return segmentStart + position
-    if (id === 0x114D9B74) chained = true
+    if (id !== 0x1C53BB6B && id !== 0x114D9B74) continue
+    const offset = segment.start + position
+    if (position < 0 || !Number.isSafeInteger(offset) || offset >= segment.end) {
+      if (link === null) link = undefined
+      continue
+    }
+    if (id === 0x1C53BB6B) return offset
+    link ??= { head, next: offset }
   }
-  return chained ? undefined : null
+  return link
 }
 
 /** 视频轨：轨道号与 Colour → TransferCharacteristics（16 = PQ，18 = HLG）；不是视频轨返回 undefined */

@@ -135,6 +135,19 @@ describe('缺少字幕索引时的有限扫描', () => {
     expect(indexed.map((position) => position.time).slice(2, 6)).toEqual([3, 4, 5, 6])
   })
 
+  it('视频 Cue 省略块内偏移时仍能借 Cluster 位置扫描', async () => {
+    const { source } = fixture('no-subtitle-cues.mkv')
+    const bytes = await source.read(0, source.size)
+    // 将第一条视频 Cue 的 CueRelativePosition 替换为等长的 Void。
+    const data = Buffer.from(bytes)
+    const cues = data.lastIndexOf(Buffer.from([0x1C, 0x53, 0xBB, 0x6B]))
+    const offset = data.indexOf(Buffer.from([0xF0, 0x81, 0x03]), cues)
+    expect(offset).toBeGreaterThan(0)
+    bytes[offset] = 0xEC
+    const reader = await MatroskaSubtitles.open({ size: bytes.length, read: async (a, b) => bytes.slice(a, b) })
+    expect(await reader.scanBlocks(2, 0, 1.5)).toHaveLength(1)
+  })
+
   it('只读取范围附近的 Cluster', async () => {
     const { source, reads } = fixture('no-subtitle-cues.mkv')
     const reader = await MatroskaSubtitles.open(source)
