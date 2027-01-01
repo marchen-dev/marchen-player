@@ -46,6 +46,8 @@ import { RIGHT_HOLD_RATE, usePlayerShortcuts } from './usePlayerShortcuts'
 
 export interface PlayerControlsProps {
   showControls?: boolean
+  automaticStart?: boolean
+  waitingForNext?: boolean
   onScrubbing?: (dragging: boolean) => void
   onClose: () => void
   capabilities: PlayerCapabilities
@@ -68,6 +70,8 @@ export interface PlayerControlsProps {
 
 export const PlayerControls = ({
   showControls = true,
+  automaticStart = false,
+  waitingForNext = false,
   onScrubbing,
   onClose,
   capabilities,
@@ -133,16 +137,13 @@ export const PlayerControls = ({
   const duration =
     'duration' in state ? state.duration : (runtime.player.getSnapshot().duration ?? 0)
   const rate = 'rate' in state ? state.rate : runtime.player.getSnapshot().playbackRate
-  const controllerLocked =
-    dragging || seeking || focused || hovered || chromeHovered || settingsPanelOpen
-  // seek 期间状态会短暂变为 seeking：若会恢复播放，仍按播放中计算自动隐藏，
-  // 否则键盘快进 / 快退会因"非播放态"强制唤起控制栏。
-  const autoHidePlaying = playing || (state.status === 'seeking' && state.resumeAfterSeek)
-  const { visible, markActivity } = useControllerVisibility({
-    playing: autoHidePlaying,
-    locked: controllerLocked,
-    // 悬停不应阻止离窗隐藏；实际操作、面板和键盘焦点需要继续显示。
-    keepVisibleOutsideWindow: dragging || seeking || focused || settingsPanelOpen,
+  const interacting = dragging || seeking || focused
+  const visible = useControllerVisibility({
+    enabled: showControls,
+    initiallyVisible: !automaticStart,
+    ended: state.status === 'ended' && !waitingForNext,
+    locked: hovered || chromeHovered,
+    keepVisibleOutsideWindow: interacting,
   })
 
   const { buffered } = useRemoteBuffer(showControls && visible)
@@ -265,8 +266,10 @@ export const PlayerControls = ({
         onPointerDownCapture={() => setFocused(false)}
         onFocusCapture={(event) => {
           // 鼠标点击留下的焦点不能永久锁住控制器；键盘导航才保持可见。
-          setFocused(event.target.matches(':focus-visible'))
-          markActivity()
+          setFocused(
+            event.target.matches(':focus-visible') &&
+              !!event.target.closest('[data-player-floating-controller], [data-player-window-chrome]'),
+          )
         }}
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
@@ -459,14 +462,11 @@ export const PlayerControls = ({
         />
         <ScreenshotCard containerRef={controlsRef} controllerRect={controllerRect} />
         <PlayerHud value={rightHoldActive ? { kind: 'rate', rate: RIGHT_HOLD_RATE } : feedback} />
-        {enableMiniProgress && playing && duration > 0 && (
+        {enableMiniProgress && duration > 0 && (
           <div
             data-player-mini-progress
             aria-hidden
-            className={cn(
-              'pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 shadow-[0_-1px_2px_rgb(0_0_0/20%)] transition-opacity duration-200 ease-out after:flex-1 after:bg-white/8 motion-reduce:transition-none',
-              visible ? 'opacity-0' : 'opacity-100',
-            )}
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 shadow-[0_-1px_2px_rgb(0_0_0/20%)] after:flex-1 after:bg-white/8"
           >
             <span
               className="block h-full rounded-r-full bg-white/55"

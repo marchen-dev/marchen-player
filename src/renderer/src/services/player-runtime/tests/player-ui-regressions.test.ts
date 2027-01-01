@@ -44,13 +44,13 @@ describe('播放器 UI 回归', () => {
     expect(volumeFromPointer(150, 100, 0)).toBe(0)
   })
 
-  it('控制栏自动隐藏忽略锚点 3px 内的指针抖动', () => {
-    expect(isIntentionalPointerMove(null, { x: 10, y: 10 })).toBe(true)
+  it('控制栏自动隐藏忽略锚点 5px 内的指针抖动', () => {
+    expect(isIntentionalPointerMove(null, { x: 10, y: 10 })).toBe(false)
     expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 12, y: 11 })).toBe(false)
     // 来回抖动始终贴近锚点，不因路程累加而触发
     expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 8, y: 10 })).toBe(false)
-    expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 13, y: 10 })).toBe(true)
-    expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 12, y: 12.5 })).toBe(true)
+    expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 14, y: 10 })).toBe(false)
+    expect(isIntentionalPointerMove({ x: 10, y: 10 }, { x: 13, y: 14 })).toBe(true)
   })
 
   it('进度条预览框不超出控制栏，小三角指向指针位置', () => {

@@ -1,4 +1,5 @@
 import {
+  isControllerNavigationKey,
   isPointerInsideWindow,
   resolveControllerVisibilityMode,
 } from '@renderer/components/modules/player/controls/controller-visibility-math'
@@ -22,19 +23,19 @@ describe('控制栏离窗显隐', () => {
       expect(isPointerInsideWindow(point, 800, 600)).toBe(false)
     }
   })
-  it.each([true, false])('离窗时不受播放状态或遗留悬停锁影响（playing=%s）', (playing) => {
+  it.each([true, false])('离窗时不受播放状态或遗留悬停锁影响（ended=%s）', (ended) => {
     expect(
       resolveControllerVisibilityMode({
         pointerInside: false,
         keepVisibleOutsideWindow: false,
-        playing,
+        ended,
         locked: true,
       }),
     ).toBe('hidden')
   })
 
-  it('在窗外结束拖动或关闭面板后立即隐藏', () => {
-    const outside = { pointerInside: false, playing: false, locked: true }
+  it('在窗外结束拖动后立即隐藏', () => {
+    const outside = { pointerInside: false, ended: false, locked: true }
     expect(resolveControllerVisibilityMode({ ...outside, keepVisibleOutsideWindow: true })).toBe(
       'visible',
     )
@@ -43,10 +44,10 @@ describe('控制栏离窗显隐', () => {
     )
   })
 
-  it('重新进入后播放恢复倒计时，暂停则保持显示', () => {
+  it('播放和暂停都自动隐藏，播完且没有自动切集时保持显示', () => {
     const inside = { pointerInside: true, keepVisibleOutsideWindow: false, locked: false }
-    expect(resolveControllerVisibilityMode({ ...inside, playing: true })).toBe('auto')
-    expect(resolveControllerVisibilityMode({ ...inside, playing: false })).toBe('visible')
+    expect(resolveControllerVisibilityMode({ ...inside, ended: false })).toBe('auto')
+    expect(resolveControllerVisibilityMode({ ...inside, ended: true })).toBe('visible')
   })
 
   it('窗内悬停以及窗外键盘焦点保护都会保持显示', () => {
@@ -55,7 +56,7 @@ describe('控制栏离窗显隐', () => {
         pointerInside: true,
         keepVisibleOutsideWindow: false,
         locked: true,
-        playing: true,
+        ended: false,
       }),
     ).toBe('visible')
     expect(
@@ -63,8 +64,29 @@ describe('控制栏离窗显隐', () => {
         pointerInside: false,
         keepVisibleOutsideWindow: true,
         locked: true,
-        playing: true,
+        ended: false,
       }),
     ).toBe('visible')
   })
+})
+
+it('只有未被拦截的 Tab 导航唤起控件，播放、音量和系统快捷键都不续时', () => {
+  const tab = { key: 'Tab', defaultPrevented: false, ctrlKey: false, altKey: false, metaKey: false }
+  expect(isControllerNavigationKey(tab)).toBe(true)
+  expect(isControllerNavigationKey({ ...tab, defaultPrevented: true })).toBe(false)
+  expect(isControllerNavigationKey({ ...tab, ctrlKey: true })).toBe(false)
+  for (const key of [
+    ' ',
+    'k',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    's',
+    'm',
+    'd',
+    'f',
+    'Shift',
+  ])
+    expect(isControllerNavigationKey({ ...tab, key })).toBe(false)
 })

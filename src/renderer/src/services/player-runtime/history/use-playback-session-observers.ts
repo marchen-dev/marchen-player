@@ -14,6 +14,9 @@ import { PlaybackHistoryAdapter } from './playback-history-adapter'
 import { PlaybackSnapshotAdapter } from './playback-snapshot-adapter'
 import { resolvePlaylistNeighbors, subscribeAutomaticNext } from './playlist'
 
+// 自动切集会重建播放器，只对紧接着的加载会话跳过首次显示。
+const automaticSessions = new WeakMap<ReturnType<typeof usePlayerLoadingService>, number>()
+
 export interface PlaybackSessionObserversOptions {
   video: HTMLVideoElement | null
   runtime: PlayerRuntime | null
@@ -137,17 +140,29 @@ export const usePlaybackSessionObservers = ({
     }
   }, [hash, loading, ports, runtime, source])
 
-  // 不依赖已知的下一集：追更时最新一集播完，结束时重新扫描才能续上刚下载好的新集
+  // 自动连播需要重新扫描目录，确认没有下一集后才展示结束控件。
+  const [finished, setFinished] = useState(false)
+  const autoNext = enableAutomaticEpisodeSwitching && !!ports.playlist
   useEffect(() => {
-    if (!runtime || !ports.playlist || !source || !enableAutomaticEpisodeSwitching) return
-    return subscribeAutomaticNext(runtime, ports.playlist, async () => {
-      const items = (await refreshPlaylist()) ?? playlistRef.current
-      return resolvePlaylistNeighbors(items, source).next
-    })
-  }, [enableAutomaticEpisodeSwitching, ports, refreshPlaylist, runtime, source])
+    if (!runtime || !ports.playlist || !source || !autoNext) return
+    return subscribeAutomaticNext(
+      runtime,
+      ports.playlist,
+      async () => {
+        const items = (await refreshPlaylist()) ?? playlistRef.current
+        return resolvePlaylistNeighbors(items, source).next
+      },
+      (phase) => {
+        if (phase === 'advancing') automaticSessions.set(loading, loading.sessionId + 1)
+        setFinished(phase === 'finished')
+      },
+    )
+  }, [autoNext, loading, ports, refreshPlaylist, runtime, source])
 
   return {
     playlist,
+    automaticStart: automaticSessions.get(loading) === loading.sessionId,
+    waitingForNext: autoNext && !finished,
     refreshPlaylist,
     onSelectPlaylist: ports.playlist?.play,
     onPrevious: previous && ports.playlist ? () => ports.playlist?.play(previous) : undefined,

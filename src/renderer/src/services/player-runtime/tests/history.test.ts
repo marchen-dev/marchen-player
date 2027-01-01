@@ -398,21 +398,27 @@ describe('自动下一集', () => {
     const { runtime, emit } = createRuntime()
     const play = vi.fn()
     // 订阅时列表里还没有下一集，模拟追更：结束时重新扫描才拿到新下载的剧集
+    const transition = vi.fn()
     let available: typeof next | undefined
     const unsubscribe = subscribeAutomaticNext(
       runtime,
       { list: vi.fn(), play },
       async () => available,
+      transition,
     )
 
     emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
+    expect(transition).not.toHaveBeenCalled()
     await flush()
+    expect(transition).toHaveBeenCalledExactlyOnceWith('finished')
     expect(play).not.toHaveBeenCalled()
 
     emit('play', mediaSnapshot({ currentTime: 0, paused: false }))
+    expect(transition).toHaveBeenLastCalledWith('playing')
     available = next
     emit('ended', mediaSnapshot({ currentTime: 100, ended: true }))
     await flush()
+    expect(transition).toHaveBeenLastCalledWith('advancing')
     expect(play).toHaveBeenCalledExactlyOnceWith(next)
     unsubscribe()
   })

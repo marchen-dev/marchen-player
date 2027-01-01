@@ -1,6 +1,7 @@
 import type { PointerPoint } from './controller-visibility-math'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  isControllerNavigationKey,
   isIntentionalPointerMove,
   isPointerInsideWindow,
   resolveControllerVisibilityMode,
@@ -11,36 +12,40 @@ import {
 const HIDE_DELAY = 1_500
 
 interface ControllerVisibilityOptions {
-  playing: boolean
+  enabled: boolean
+  initiallyVisible: boolean
+  ended: boolean
   locked: boolean
   keepVisibleOutsideWindow: boolean
 }
 
 /**
- * 窗内播放时倒计时隐藏；离窗时无需等待，暂停也适用，交互保护除外。
- * 使用递增版本而不是保存事件对象，让鼠标、键盘和触摸统一刷新隐藏计时。
+ * 播放与暂停共用倒计时，切换状态不唤起也不续时。
+ * 使用递增版本而不是保存事件对象，让鼠标移动、Tab 和触摸统一刷新隐藏计时。
  */
 export const useControllerVisibility = ({
-  playing,
+  enabled,
+  initiallyVisible,
+  ended,
   locked,
   keepVisibleOutsideWindow,
 }: ControllerVisibilityOptions) => {
-  const [visible, setVisible] = useState(true)
+  const [visible, setVisible] = useState(initiallyVisible)
   const [activityVersion, setActivityVersion] = useState(0)
-  const visibleRef = useRef(true)
+  const visibleRef = useRef(initiallyVisible)
   const [pointerInside, setPointerInside] = useState(true)
   const pointerInsideRef = useRef(true)
   // 上次被认定为有效活动时的指针位置，用于过滤原地抖动
   const pointerAnchorRef = useRef<PointerPoint | null>(null)
 
   const markActivity = useCallback(() => {
-    if (!pointerInsideRef.current && !keepVisibleOutsideWindow) return
     visibleRef.current = true
     setVisible(true)
     setActivityVersion((version) => version + 1)
-  }, [keepVisibleOutsideWindow])
+  }, [])
 
   useEffect(() => {
+    if (!enabled) return
     const updatePointerInside = (inside: boolean) => {
       pointerInsideRef.current = inside
       setPointerInside(inside)
@@ -55,12 +60,10 @@ export const useControllerVisibility = ({
       updatePointerInside(inside)
       return inside
     }
-    const handlePointerEnter = () => {
-      // 原生拖动区或红绿灯显隐会改变命中区域；重复 enter 不能唤起控制栏。
+    const handlePointerEnter = (event: PointerEvent) => {
       if (pointerInsideRef.current) return
       updatePointerInside(true)
-      pointerAnchorRef.current = null
-      markActivity()
+      pointerAnchorRef.current = { x: event.clientX, y: event.clientY }
     }
     const handlePointerLeave = (event: PointerEvent) => {
       // 进入 Electron 原生拖动区并不等于离开窗口；否则显隐切换会形成反馈循环。
@@ -74,18 +77,29 @@ export const useControllerVisibility = ({
         return
       updatePointerInside(false)
     }
+    const inPanel = (target: EventTarget | null) =>
+      target instanceof Element && !!target.closest('[data-player-settings-panel], [role="dialog"]')
     const handlePointerMove = (event: PointerEvent) => {
       // 指针捕获期间不会发出窗口边缘的 leave，用坐标补足拖出窗口的情况。
       if (!syncPointerPosition(event)) return
       const point = { x: event.clientX, y: event.clientY }
+      if (inPanel(event.target)) {
+        pointerAnchorRef.current = point
+        return
+      }
       // 原地抖动既不重新计时也不唤起控制栏，否则手搭在鼠标上时控制栏永远不会消失。
-      if (!isIntentionalPointerMove(pointerAnchorRef.current, point)) return
+      if (!isIntentionalPointerMove(pointerAnchorRef.current, point)) {
+        pointerAnchorRef.current ??= point
+        return
+      }
       pointerAnchorRef.current = point
       markActivity()
     }
     const handlePointerDown = (event: PointerEvent) => {
       pointerAnchorRef.current = { x: event.clientX, y: event.clientY }
-      if (event.pointerType === 'touch' && !visibleRef.current) {
+      if (event.pointerType !== 'touch' || inPanel(event.target)) return
+      updatePointerInside(true)
+      if (!visibleRef.current) {
         // 触屏没有 hover：控制栏隐藏时，第一次落指只负责唤起，避免误触底层操作。
         event.preventDefault()
         event.stopPropagation()
@@ -94,8 +108,9 @@ export const useControllerVisibility = ({
     }
 
     const handleKeyboardActivity = (event: KeyboardEvent) => {
-      // 左右方向键是快进 / 快退快捷键：隐藏时不唤起控制栏，进度反馈交给迷你进度条，避免遮挡画面。
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') return
+      if (!isControllerNavigationKey(event) || inPanel(event.target)) return
+      // 隐藏时控件为 inert，先让本次 Tab 导航可达，后续由键盘焦点保护。
+      if (!pointerInsideRef.current) updatePointerInside(true)
       markActivity()
     }
     window.addEventListener('pointermove', handlePointerMove, { passive: true })
@@ -115,13 +130,14 @@ export const useControllerVisibility = ({
       root.removeEventListener('pointerleave', handlePointerLeave)
       window.removeEventListener('pointerup', syncPointerPosition, { capture: true })
     }
-  }, [markActivity])
+  }, [enabled, markActivity])
 
   useEffect(() => {
+    if (!enabled) return
     const mode = resolveControllerVisibilityMode({
       pointerInside,
       keepVisibleOutsideWindow,
-      playing,
+      ended,
       locked,
     })
     if (mode !== 'auto') {
@@ -135,7 +151,7 @@ export const useControllerVisibility = ({
       setVisible(false)
     }, HIDE_DELAY)
     return () => window.clearTimeout(timer)
-  }, [activityVersion, locked, playing, pointerInside, keepVisibleOutsideWindow])
+  }, [activityVersion, enabled, locked, ended, pointerInside, keepVisibleOutsideWindow])
 
-  return { visible, markActivity }
+  return visible
 }

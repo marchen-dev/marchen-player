@@ -30,21 +30,29 @@ export const subscribeAutomaticNext = (
   runtime: PlayerRuntime,
   playlist: PlaylistPort,
   resolveNext: () => Promise<PlaylistEntry | undefined>,
+  onTransition?: (phase: 'playing' | 'advancing' | 'finished') => void,
 ) => {
   let previousStatus = runtime.state.status
   let attempt = 0
   let disposed = false
   const unsubscribe = runtime.subscribe(() => {
     const status = runtime.state.status
+    if (previousStatus === 'ended' && status !== 'ended') onTransition?.('playing')
     if (status === 'ended' && previousStatus !== 'ended') {
       const current = ++attempt
+      const isCurrent = () => !disposed && current === attempt && runtime.state.status === 'ended'
       void resolveNext()
         .then((next) => {
-          if (!next || disposed || current !== attempt || runtime.state.status !== 'ended') return
+          if (!isCurrent()) return
+          if (!next) return onTransition?.('finished')
+          onTransition?.('advancing')
           captureFeatureUsed('playlist', 'automatic_next')
           playlist.play(next)
         })
-        .catch((error) => console.error('解析下一集失败', error))
+        .catch((error) => {
+          if (isCurrent()) onTransition?.('finished')
+          console.error('解析下一集失败', error)
+        })
     }
     previousStatus = status
   })

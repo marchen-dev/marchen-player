@@ -272,7 +272,7 @@ export default {
     preferences: 'Playback preferences',
     autoNext: 'Play the next episode automatically',
     autoResizeWindow: 'Automatically resize the window',
-    bottomProgress: 'Show bottom progress when the controller is hidden',
+    bottomProgress: 'Always show the bottom progress bar',
     clickToToggle: 'Click the video to play or pause',
     screenshot: {
       title: 'Screenshots',

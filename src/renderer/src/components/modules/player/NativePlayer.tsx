@@ -168,6 +168,8 @@ function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
                 <NativeDanmakuSurface />
                 <PlayerFileDrop ref={dropRef} />
                 <PlayerControls
+                  automaticStart={playlistActions.automaticStart}
+                  waitingForNext={playlistActions.waitingForNext}
                   onScrubbing={setDragging}
                   showControls={playable && !engine?.error && !engine?.reconnecting}
                   onClose={() => getPlayerLoadingService().cancel()}

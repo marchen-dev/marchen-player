@@ -279,7 +279,7 @@ export default {
     preferences: '播放偏好',
     autoNext: '自动续播下一集',
     autoResizeWindow: '自动调整窗口大小',
-    bottomProgress: '控制器隐藏时显示底部进度',
+    bottomProgress: '始终显示底部进度条',
     clickToToggle: '点击画面暂停/播放',
     screenshot: {
       title: '截图',
