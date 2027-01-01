@@ -1,6 +1,17 @@
 # CHANGELOG
 
 
+## [1.3.2](https://github.com/marchen-dev/marchen-player/compare/v1.3.1...v1.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **danmaku:** 按播放器宽度调整滚动弹幕过屏时间 ([89ce183](https://github.com/marchen-dev/marchen-player/commit/89ce183f1a3e1950f392fbd3a49dffab5a6c18cb))
+* **player:** 改善 macOS 恢复播放和跳转后滚动弹幕的卡顿 ([4c40bc1](https://github.com/marchen-dev/marchen-player/commit/4c40bc1f17e80a3a5054eb6e38d1984f83ea1c99))
+* **player:** 控制栏隐藏时保留设置面板的鼠标指针 ([ec54014](https://github.com/marchen-dev/marchen-player/commit/ec54014bbd6db60954c16f275ef8cce4ea32ef15))
+* **player:** 移除远程视频不支持内嵌字幕的笼统提示 ([75a4cbf](https://github.com/marchen-dev/marchen-player/commit/75a4cbf889ccc4cd0686522bce9eeb906fa791b8))
+* **window:** 修正 Windows 竖屏视频自动调整窗口及拖动缩放时的黑边 ([17be756](https://github.com/marchen-dev/marchen-player/commit/17be7569bb9d7a3290cdf5c58f6baf508d0e5e1d))
+
 ## [1.3.1](https://github.com/marchen-dev/marchen-player/compare/v1.3.0...v1.3.1) (2027-01-01)
 
 
