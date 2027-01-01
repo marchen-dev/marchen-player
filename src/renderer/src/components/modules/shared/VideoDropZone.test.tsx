@@ -41,7 +41,7 @@ describe('通用视频拖拽区域', () => {
     expect(playerSource).toContain('classifyPlayerDrop(files)')
     expect(librarySource).toContain('<VideoDropZone')
     expect(librarySource).toContain('active={selectedAnime == null}')
-    expect(librarySource).toContain('navigate(RouteName.PLAYER)')
+    expect(librarySource).toContain('openPlayer()')
     expect(librarySource).toContain('service.loadFromFile(file)')
   })
 })

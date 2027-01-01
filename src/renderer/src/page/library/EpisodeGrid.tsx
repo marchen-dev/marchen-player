@@ -3,6 +3,7 @@ import type { EpisodeInfo } from './DetailPage'
 import type { LibraryEntry } from './selectors'
 import { formatTime } from '@marchen-dev/player-ui/lib/format-time'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
+import { useBrowseState } from '@renderer/features/player/navigation/playback'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { imageUrl } from '@renderer/services/library/artwork'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
@@ -26,7 +27,7 @@ interface Props {
 export function EpisodeGrid({ entry, info, onPlay }: Props) {
   const { t } = useTranslation('library')
   const { item, next } = entry
-  const [reverse, setReverse] = useState(false)
+  const [reverse, setReverse] = useBrowseState('library.reverse', false, String(item.animeId))
   const containerRef = useRef<HTMLDivElement>(null)
   const sorted = useMemo(
     () => [...item.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber),
@@ -193,7 +194,7 @@ export function EpisodeGrid({ entry, info, onPlay }: Props) {
               ? t('episode.unavailable')
               : position
                 ? t('hero.elapsed', { time: formatTime(position.progress) })
-                  : t('episode.notStarted'),
+                : t('episode.notStarted'),
           })
           return (
             <button

@@ -1,15 +1,14 @@
 import type { HistoryRecordView } from '@renderer/services/history/records'
 import { useToast } from '@renderer/components/ui/toast'
 import { deleteHistoryRecord } from '@renderer/database/lib/history-writer'
+import { useOpenPlayer } from '@renderer/features/player/navigation/playback'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
-import { RouteName } from '@renderer/router'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router'
 
 import { closePlaybackHistoryDialog } from './dialog-state'
 
@@ -24,7 +23,7 @@ export interface HistoryRecordActions {
  * 返回值整体 memo，保持引用稳定，避免 memo 化的卡片无谓重渲染。
  */
 export function useHistoryRecordActions(): HistoryRecordActions {
-  const navigate = useNavigate()
+  const openPlayer = useOpenPlayer()
   const confirm = useConfirmationDialog()
   const { toast } = useToast()
 
@@ -35,7 +34,7 @@ export function useHistoryRecordActions(): HistoryRecordActions {
         closePlaybackHistoryDialog()
         // 与影视库相同：把 hash 放进路由 state，由播放器页的历史加载 hook 统一消费。
         // 已经在播放器页时同样生效，不需要第二条加载路径。
-        navigate(RouteName.PLAYER, { state: { hash: record.hash, source: 'history' } })
+        openPlayer({ hash: record.hash, source: 'history' })
       },
       reveal: (record) => {
         if (!record.localPath) return
@@ -68,7 +67,7 @@ export function useHistoryRecordActions(): HistoryRecordActions {
         })
       },
     }),
-    [confirm, navigate, toast],
+    [confirm, openPlayer, toast],
   )
 }
 

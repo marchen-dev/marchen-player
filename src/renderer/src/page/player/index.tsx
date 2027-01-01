@@ -16,12 +16,12 @@ import { usePlaybackWindowRestore } from '@renderer/components/modules/player/sh
 import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone'
 import { Button } from '@renderer/components/ui/button'
 import { useToast } from '@renderer/components/ui/toast'
+import { pickVideoPath, useOpenPlayer } from '@renderer/features/player/navigation/playback'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
-import { ipcClient } from '@renderer/lib/client'
 import { checkIsVideoType, isWeb } from '@renderer/lib/utils'
 import { RouteName } from '@renderer/router/name'
-import { selectFileBatch, selectPathBatch } from '@renderer/services/player-loading/file-playlist'
+import { selectFileBatch } from '@renderer/services/player-loading/file-playlist'
 import {
   usePlayerLoadingSelector,
   usePlayerLoadingService,
@@ -40,6 +40,7 @@ const SECONDARY_ENTRY_CLASS = 'gap-2 bg-muted hover:bg-accent'
 
 export default function VideoPlayer() {
   const service = usePlayerLoadingService()
+  const openPlayer = useOpenPlayer()
   const navigate = useNavigate()
   const { showFailedToast } = usePlayAnimeFailedToast()
   const { toast } = useToast()
@@ -98,13 +99,12 @@ export default function VideoPlayer() {
     if (isWeb) {
       return fileInputRef.current?.click()
     }
-    const selected = await ipcClient?.player.importAnime()
-    const path = selected && selectPathBatch(selected)[0]
+    const path = await pickVideoPath(openPlayer)
     if (path) {
       markNextPlayerImportSource('click')
       service.loadFromPath(path)
     }
-  }, [service])
+  }, [openPlayer, service])
 
   const content = useMemo(
     () =>

@@ -7,10 +7,10 @@ import { playerEngineStateAtom } from '@renderer/atoms/player-engine'
 import { usePlayerSettingsValue } from '@renderer/atoms/settings/player'
 import { PlayerAnnouncementHost } from '@renderer/components/modules/app/Announcement'
 import { PreviewSession } from '@renderer/features/player/media/preview-session'
+import { useClosePlayer } from '@renderer/features/player/navigation/playback'
 import { assetsBaseURL } from '@renderer/features/player/platform/sdk-source'
 import { usePlayerSession } from '@renderer/features/player/session/use-player-session'
 import { usePlayerLoadingSelector } from '@renderer/services/player-loading/hooks'
-import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import {
   createPlayerPorts,
   isPlayerSessionReady,
@@ -54,6 +54,7 @@ export const NativePlayer = (props: PlayerProps) => (
   </PlayerProvider>
 )
 function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
+  const closePlayer = useClosePlayer()
   const player = usePlayer()
   const [dragging, setDragging] = useState(false)
   const playable = usePlayerState((s) => s.canPlay)
@@ -101,11 +102,11 @@ function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
         return
       if (document.querySelector('[role="dialog"][data-state="open"], [aria-modal="true"]')) return
       event.preventDefault()
-      getPlayerLoadingService().cancel()
+      closePlayer()
     }
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
-  }, [preparingRemote])
+  }, [preparingRemote, closePlayer])
 
   const previewSource = engine?.formatUnsupported ? undefined : preparedVideo?.source
   const preview = useMemo(
@@ -147,7 +148,7 @@ function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
           </PlayerRuntimeProvider>
         )}
         {!sampleHost && <PlayerAnnouncementHost />}
-        {!sessionReady && <PlayerWindowChrome onClose={() => getPlayerLoadingService().cancel()} />}
+        {!sessionReady && <PlayerWindowChrome onClose={closePlayer} />}
         <PlayerSurface className="absolute inset-0 z-0" />
         {(remoteStart || preparedVideo) && (
           <PlaybackStatusOverlay dragging={dragging && playable} remoteStart={remoteStart} />
@@ -172,7 +173,7 @@ function PlayerContent({ dropRef, remoteStart = false }: PlayerProps) {
                   waitingForNext={playlistActions.waitingForNext}
                   onScrubbing={setDragging}
                   showControls={playable && !engine?.error && !engine?.reconnecting}
-                  onClose={() => getPlayerLoadingService().cancel()}
+                  onClose={closePlayer}
                   capabilities={ports.capabilities}
                   onPreview={preview?.request}
                   remotePreview={isStreamedKind(previewSource)}

@@ -20,6 +20,7 @@ interface HistoryReader {
 }
 
 interface HistoricalVideoLoaderDeps {
+  isCurrent?: () => boolean
   startFromBeginning?: boolean
   history?: HistoryReader
   service: Pick<PlayerLoadingService, 'loadFromPath'> &
@@ -50,6 +51,7 @@ export function parseHistoricalImportSource(value: unknown): HistoricalImportSou
 export async function loadHistoricalVideo(
   hash: string,
   {
+    isCurrent = () => true,
     history = db.history,
     service,
     selectFile = selectHistoricalFile,
@@ -61,6 +63,7 @@ export async function loadHistoricalVideo(
   try {
     const restart: [] | [true] = startFromBeginning ? [true] : []
     const record = await history.get(hash)
+    if (!isCurrent()) return { status: 'cancelled' }
     if (!record) return { status: 'missing-record' }
     if (record.source?.kind === 'remote-url') {
       if (isWeb) throw new Error('网页版不支持远程视频，请使用桌面版')
@@ -75,6 +78,7 @@ export async function loadHistoricalVideo(
       // 来源已被移除时立即提示，不进入加载流程；离线、登录失效由加载链路给出对应提示
       if (!(await hasMediaSource(record.source.sourceId)))
         throw new MediaSourceError('source_removed')
+      if (!isCurrent()) return { status: 'cancelled' }
       markNextPlayerImportSource(importSource)
       service.loadFromProvider(record.source.sourceId, record.source.itemRef, ...restart)
       return { status: 'loaded', path: record.source.name }
@@ -86,11 +90,13 @@ export async function loadHistoricalVideo(
       } catch {
         /* 授权失效后重新选择。 */
       }
+      if (!isCurrent()) return { status: 'cancelled' }
       if (!file) file = await selectFile()
-      if (!file) return { status: 'cancelled' }
+      if (!file || !isCurrent()) return { status: 'cancelled' }
       if (file.size !== record.source.size || (await calculateFileHash(file)) !== hash)
         throw new Error('选择的文件与播放记录不一致')
       if (!service.loadFromFile) throw new Error('当前加载器不支持 Web 文件')
+      if (!isCurrent()) return { status: 'cancelled' }
       markNextPlayerImportSource(importSource)
       service.loadFromFile(file)
       return { status: 'loaded', path: file.name }
@@ -102,6 +108,7 @@ export async function loadHistoricalVideo(
     service.loadFromPath(path, ...restart)
     return { status: 'loaded', path }
   } catch (error) {
+    if (!isCurrent()) return { status: 'cancelled' }
     return { status: 'error', error }
   }
 }

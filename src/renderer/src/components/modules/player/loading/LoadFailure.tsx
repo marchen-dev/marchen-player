@@ -4,6 +4,7 @@ import type {
   LoadFailureView,
 } from '@renderer/services/player-loading/load-failure'
 import type { FC } from 'react'
+import { useClosePlayer } from '@renderer/features/player/navigation/playback'
 import { errorDetail } from '@renderer/lib/errors'
 import { CONTENT_LANG } from '@renderer/lib/i18n'
 import { RouteName } from '@renderer/router/name'
@@ -23,6 +24,7 @@ interface LoadFailureProps {
 export const LoadFailure: FC<LoadFailureProps> = ({ state, failure, onReselect }) => {
   const service = usePlayerLoadingService()
   const navigate = useNavigate()
+  const closePlayer = useClosePlayer()
   const { t } = useTranslation('player')
   const available = failure.actions.filter((action) => action !== 'reselect' || onReselect)
   const file = failure.file
@@ -46,7 +48,9 @@ export const LoadFailure: FC<LoadFailureProps> = ({ state, failure, onReselect }
         if (!provider) return
         // 先结束这次失败的加载，回到播放页时是空态而不是停在失败界面
         service.cancel()
-        navigate(`${RouteName.MEDIA_SOURCES}?source=${encodeURIComponent(provider.sourceId)}`)
+        navigate(`${RouteName.MEDIA_SOURCES}?source=${encodeURIComponent(provider.sourceId)}`, {
+          replace: true,
+        })
     }
   }
 
@@ -61,7 +65,7 @@ export const LoadFailure: FC<LoadFailureProps> = ({ state, failure, onReselect }
           label: t(`loadFailure.actions.${action}`),
           run: () => run(action),
         })),
-        { label: t('loadFailure.back'), run: () => service.cancel() },
+        { label: t('loadFailure.back'), run: closePlayer },
       ]}
     >
       {file && (

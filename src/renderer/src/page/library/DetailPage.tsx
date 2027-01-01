@@ -1,6 +1,7 @@
 import type { DB_LibraryEpisode } from '@renderer/database/schemas/library'
 import type { LibraryEntry, Section } from './selectors'
 import { readPlayback, readThumbnails } from '@renderer/database/lib/library-playback'
+import { useBrowseScroll } from '@renderer/features/player/navigation/playback'
 import { CONTENT_LANG, formatNumber } from '@renderer/lib/i18n'
 import { artworkSrc, posterSources } from '@renderer/services/library/artwork'
 import { requestArtwork } from '@renderer/services/library/artwork-sync'
@@ -94,6 +95,8 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
     },
     [expanded],
   )
+  const detailRef = useRef<HTMLElement>(null)
+  useBrowseScroll('library.detail', detailRef, !!info, String(item.animeId))
   const label = !next
     ? t('episode.unavailable')
     : entry.continuing || (position && position.progress < position.duration)
@@ -105,6 +108,7 @@ export function DetailPage({ entry, section, onBack, onPlay }: Props) {
         : t('cta.start')
   return (
     <main
+      ref={detailRef}
       className="library-detail"
       data-single={single}
       aria-busy={!ready}

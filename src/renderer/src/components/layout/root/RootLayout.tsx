@@ -1,5 +1,6 @@
 import type { FC, PropsWithChildren } from 'react'
 import { useClearPlayingVideo } from '@renderer/atoms/player'
+import { PlaybackNavigation } from '@renderer/features/player/navigation/PlaybackNavigation'
 import { RouteName } from '@renderer/router'
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
@@ -15,5 +16,9 @@ export const RootLayout: FC<PropsWithChildren> = ({ children }) => {
     }
   }, [clearPlayingVideo, location.pathname])
 
-  return <div className="root-layout">{children}</div>
+  return (
+    <div className="root-layout">
+      <PlaybackNavigation>{children}</PlaybackNavigation>
+    </div>
+  )
 }

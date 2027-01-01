@@ -1,4 +1,8 @@
-import type { BrowseNode, BrowseVideoNode, MediaSourceSummary } from '@marchen-dev/shared/media-sources'
+import type {
+  BrowseNode,
+  BrowseVideoNode,
+  MediaSourceSummary,
+} from '@marchen-dev/shared/media-sources'
 import type { CSSProperties } from 'react'
 import type { WatchState } from './BrowseMenu'
 import type { Column } from './columns'
@@ -14,6 +18,7 @@ import {
 } from '@renderer/components/ui/dropdownMenu'
 import { segmentedActiveClassName } from '@renderer/components/ui/tabs'
 import { db } from '@renderer/database/db'
+import { useBrowseScroll, useBrowseState } from '@renderer/features/player/navigation/playback'
 import { describeError } from '@renderer/lib/errors'
 import { CONTENT_LANG, t } from '@renderer/lib/i18n'
 import { cn } from '@renderer/lib/utils'
@@ -51,18 +56,19 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   const browse = useBrowse(source, ref)
   const errorCode = errorCodeOf(browse.error)
 
-  const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
+  const viewKey = `${source.id}:${ref ?? ''}`
+  const [query, setQuery] = useBrowseState('media.query', '', viewKey)
+  const [searchOpen, setSearchOpen] = useState(Boolean(query))
   const inputRef = useRef<HTMLInputElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
-  const [sort, setSort] = useState<BrowseSort>('default')
+  const [sort, setSort] = useBrowseState<BrowseSort>('media.sort', 'default', source.id)
   const setTrail = useCallback(
     (next: BrowseCrumb[]) => {
       setSearchOpen(false)
       setQuery('')
       setLocations((current) => ({ ...current, [source.id]: next }))
     },
-    [setLocations, source.id],
+    [setLocations, source.id, setQuery],
   )
   const goUp = useCallback(
     (depth: number) => {
@@ -107,12 +113,10 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
 
   // 上次浏览的层级已被删除或移动时，逐级回退到仍然存在的上级
   useEffect(() => {
-    if (errorCode === 'not_found' && trail.length > 0)
-      setLocations((current) => ({ ...current, [source.id]: trail.slice(0, -1) }))
-  }, [errorCode, setLocations, source.id, trail])
+    if (errorCode === 'not_found' && trail.length > 0) goUp(trail.length - 1)
+  }, [errorCode, goUp, trail.length])
 
   const nodes = useMemo(() => browse.data?.nodes ?? [], [browse.data])
-  const viewKey = `${source.id}:${ref ?? ''}`
   const view: BrowseView = overrides[viewKey] ?? pickBrowseView(nodes)
   const shown = useMemo(
     () => visibleNodes(nodes, query, sort, i18n.language),
@@ -120,10 +124,16 @@ export function SourceBrowser({ source, picker, onManage, onRelogin, onPlay }: S
   )
   const viewportRef = useRef<HTMLDivElement>(null)
   const ready = browse.isSuccess
+  useBrowseScroll(
+    'media.searchScroll',
+    viewportRef,
+    ready && !!query,
+    JSON.stringify([viewKey, query]),
+  )
   useLayoutEffect(() => {
     const el = viewportRef.current
-    if (!el || !ready) return
-    el.scrollTop = query ? 0 : (scrollPositions.get(viewKey) ?? 0)
+    if (!el || !ready || query) return
+    el.scrollTop = scrollPositions.get(viewKey) ?? 0
   }, [viewKey, ready, query])
   const watch = useWatchStates(source.id, nodes)
 
@@ -606,12 +616,12 @@ export function BrowseList({
                 return (
                   <span key={id} className="flex justify-center px-2">
                     {started && (
-                        <span className="text-brand-text flex w-full items-center justify-center gap-2 text-xs tabular-nums">
-                          <span className="w-16 max-w-24 flex-1">
-                            <ProgressBar ratio={state.ratio} />
-                          </span>
-                          {Math.round(state.ratio * 100)}%
+                      <span className="text-brand-text flex w-full items-center justify-center gap-2 text-xs tabular-nums">
+                        <span className="w-16 max-w-24 flex-1">
+                          <ProgressBar ratio={state.ratio} />
                         </span>
+                        {Math.round(state.ratio * 100)}%
+                      </span>
                     )}
                   </span>
                 )

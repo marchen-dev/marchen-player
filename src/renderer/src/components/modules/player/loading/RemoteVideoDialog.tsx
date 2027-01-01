@@ -3,6 +3,7 @@ import { jotaiStore } from '@renderer/atoms/store'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
+import { useClosePlayer } from '@renderer/features/player/navigation/playback'
 import { describeError } from '@renderer/lib/errors'
 import { isWeb } from '@renderer/lib/utils'
 import {
@@ -26,15 +27,30 @@ export function RemoteVideoDialog() {
   const [error, setError] = useState('')
   const submittedRef = useRef(false)
   const service = usePlayerLoadingService()
+  const sessionRef = useRef(service.sessionId)
+  const closePlayer = useClosePlayer()
   const state = usePlayerLoadingState()
   const { t } = useTranslation(['player', 'common', 'errors'])
   const busy = submittedRef.current && state.step === 'importing'
+  // 系统打开种子等直接导航不会触发 Dialog 的 onOpenChange。
+  useEffect(
+    () => () => {
+      setRequest(null)
+    },
+    [setRequest],
+  )
   useEffect(() => {
     setUrl(request?.url ?? '')
     setError('')
     submittedRef.current = false
-  }, [request])
+    sessionRef.current = service.sessionId
+  }, [request, service])
   useEffect(() => {
+    // 从系统或菜单打开另一个文件时可能仍在播放页，旧弹窗不能遮挡或取消新会话。
+    if (request && sessionRef.current !== service.sessionId) {
+      setRequest(null)
+      return
+    }
     if (!submittedRef.current) return
     // 网络视频的错误码是裸的（access、range 等，见 RemoteMediaError），归到 remoteMedia 域
     if (state.step === 'error')
@@ -43,11 +59,13 @@ export function RemoteVideoDialog() {
       submittedRef.current = false
       setRequest(null)
     }
-  }, [state, setRequest, t])
+  }, [state, setRequest, t, request, service])
   const close = () => {
-    if (submittedRef.current && state.step === 'importing') service.cancel()
+    const cancellingLoad =
+      submittedRef.current && sessionRef.current === service.sessionId && state.step === 'importing'
     submittedRef.current = false
     setRequest(null)
+    if (cancellingLoad) closePlayer()
   }
   const submit = (asNew = false) => {
     try {
@@ -56,6 +74,7 @@ export function RemoteVideoDialog() {
       setError('')
       markNextPlayerImportSource('remote_url')
       service.loadFromUrl(valid, asNew ? undefined : request?.recordId)
+      sessionRef.current = service.sessionId
       if (service.remotePlayFirstSession !== null) {
         // 已交给播放器处理取消和失败，关闭弹窗不能误取消新会话。
         submittedRef.current = false

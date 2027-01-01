@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@renderer/components/ui/dropdownMenu'
+import { useBrowseScroll, useBrowseState } from '@renderer/features/player/navigation/playback'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -148,7 +149,7 @@ function SortMenu({
 
 export function AllTitles({ entries, ...props }: ShelfProps) {
   const { t } = useTranslation('library')
-  const [order, setOrder] = useState<LibrarySort>('added')
+  const [order, setOrder] = useBrowseState<LibrarySort>('library.order', 'added')
   const rows = useSortedEntries(entries, order, '', 'added')
   return (
     <section className="library-section">
@@ -265,9 +266,10 @@ export function PosterGrid({
   ...props
 }: ShelfProps & { section: Section; onBack: () => void }) {
   const { t } = useTranslation('library')
-  const [order, setOrder] = useState<LibrarySort>('recent')
-  const [query, setQuery] = useState('')
+  const [order, setOrder] = useBrowseState<LibrarySort>('library.watchingOrder', 'recent')
+  const [query, setQuery] = useBrowseState('library.query', '')
   const gridRef = useRef<HTMLElement>(null)
+  useBrowseScroll('library.results', gridRef, true)
   const resetScroll = () => gridRef.current?.scrollTo(0, 0)
   const rows = useSortedEntries(entries, order, query, 'recent')
   return (

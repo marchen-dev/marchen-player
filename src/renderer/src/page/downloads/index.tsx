@@ -1,8 +1,4 @@
-import type {
-  DownloadDraft,
-  DownloadInput,
-  DownloadTask,
-} from '@marchen-dev/shared/downloads'
+import type { DownloadDraft, DownloadInput, DownloadTask } from '@marchen-dev/shared/downloads'
 import type { TelemetryEventMap } from '@renderer/services/telemetry/contracts'
 import { isVideoFile } from '@marchen-dev/shared/media'
 import { Button } from '@renderer/components/ui/button'
@@ -24,6 +20,11 @@ import {
 import { Input } from '@renderer/components/ui/input'
 import { segmentedActiveClassName } from '@renderer/components/ui/tabs'
 import { toast } from '@renderer/components/ui/toast/use-toast'
+import {
+  useBrowseScroll,
+  useBrowseState,
+  useOpenPlayer,
+} from '@renderer/features/player/navigation/playback'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { ipcClient } from '@renderer/lib/client'
 import { describeError } from '@renderer/lib/errors'
@@ -34,7 +35,6 @@ import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-
 import { useAtom, useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 import { PeerDialog } from './peers'
 import { fileProgressLabel, HASH_FAILURE_NOTICE_THRESHOLD, taskProgress } from './progress'
 import { bytes, downloadCall, downloadError, downloadsAtom, torrentRequestAtom } from './state'
@@ -45,8 +45,10 @@ export default function Downloads() {
   usePageHeader(useMemo(() => ({ title: pageTitle, actions: null }), [pageTitle]))
   const snapshot = useAtomValue(downloadsAtom)
   const [request, setRequest] = useAtom(torrentRequestAtom)
-  const [filter, setFilter] = useState('all')
-  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useBrowseState('downloads.filter', 'all')
+  const [search, setSearch] = useBrowseState('downloads.search', '')
+  const listRef = useRef<HTMLDivElement>(null)
+  useBrowseScroll('downloads.list', listRef, !!snapshot)
   const [open, setOpen] = useState(false)
   const [source, setSource] = useState<DownloadInput | undefined>()
   const activeRequest = open ? null : request
@@ -73,6 +75,7 @@ export default function Downloads() {
   }
   return (
     <div
+      ref={listRef}
       className="bg-background h-full overflow-y-auto px-8 py-9"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
@@ -141,9 +144,7 @@ export default function Downloads() {
               {search || filter !== 'all' ? t('empty.filteredTitle') : t('empty.title')}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              {search || filter !== 'all'
-                ? t('empty.filteredDescription')
-                : t('empty.description')}
+              {search || filter !== 'all' ? t('empty.filteredDescription') : t('empty.description')}
             </p>
             <Button
               variant="outline"
@@ -193,7 +194,7 @@ function TaskRow({ task }: { task: DownloadTask }) {
   const [remove, setRemove] = useState(false)
   const [deleteFiles, setDeleteFiles] = useState(false)
   const [busy, setBusy] = useState(false)
-  const navigate = useNavigate()
+  const openPlayer = useOpenPlayer()
   const selected = task.files.filter((f) => f.selected)
   const { done, total, completed, percentage, finishing, eta } = taskProgress(task)
   const run = (
@@ -208,10 +209,12 @@ function TaskRow({ task }: { task: DownloadTask }) {
   }
   const play = (index: number) =>
     run(async () => {
+      const service = getPlayerLoadingService()
+      const session = service.sessionId
       const path = await downloadCall(ipcClient?.downloads.play({ id: task.id, index }))
-      navigate('/player')
+      if (session !== service.sessionId || !openPlayer()) return
       markNextPlayerImportSource('download')
-      getPlayerLoadingService().loadFromPath(path)
+      service.loadFromPath(path)
     }, 'play')
   const active = ['waiting', 'downloading', 'checking', 'pausing'].includes(task.state)
   return (
@@ -244,8 +247,7 @@ function TaskRow({ task }: { task: DownloadTask }) {
           <p className="text-muted-foreground mt-1 text-xs">
             {task.http
               ? t('task.httpStatus', {
-                  state:
-                    task.state === 'waiting' ? t('task.httpQueued') : t(`state.${task.state}`),
+                  state: task.state === 'waiting' ? t('task.httpQueued') : t(`state.${task.state}`),
                 })
               : t('task.torrentStatus', {
                   state: t(`state.${task.state}`),
@@ -592,9 +594,7 @@ function NewDownload({
       >
         <DialogHeader>
           <DialogTitle>{draft ? t('newDialog.selectTitle') : t('newDialog.title')}</DialogTitle>
-          <DialogDescription>
-            {draft ? draft.name : t('newDialog.description')}
-          </DialogDescription>
+          <DialogDescription>{draft ? draft.name : t('newDialog.description')}</DialogDescription>
         </DialogHeader>
         {!draft ? (
           <>
@@ -683,16 +683,12 @@ function NewDownload({
                 {t('newDialog.choose')}
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs">
-              {t('newDialog.torrentHint')}
-            </p>
+            <p className="text-muted-foreground text-xs">{t('newDialog.torrentHint')}</p>
           </>
         )}
         {!draft && isHttp && (
           <div className="space-y-2">
-            <p className="text-muted-foreground text-xs">
-              {t('newDialog.httpHint')}
-            </p>
+            <p className="text-muted-foreground text-xs">{t('newDialog.httpHint')}</p>
             <label className="text-sm">{t('newDialog.httpDirectory')}</label>
             <div className="flex gap-2">
               <Input aria-label={t('newDialog.httpDirectoryLabel')} readOnly value={directory} />

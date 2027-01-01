@@ -1,3 +1,4 @@
+import type { FC, PropsWithChildren } from 'react'
 /**
  * VideoProvider：根据 service state 决定渲染加载 UI / 对话框 / 播放器
  *
@@ -5,9 +6,9 @@
  * 所有操作通过 service 方法触发。
  */
 
-import type { FC, PropsWithChildren } from 'react'
 import { MatchAnimeDialog } from '@renderer/components/modules/player/loading/dialog/MatchAnimeDialog'
 import { LoadingProgress } from '@renderer/components/modules/player/loading/LoadingProgress'
+import { Button } from '@renderer/components/ui/button'
 import {
   usePlayerLoadingSelector,
   usePlayerLoadingService,
@@ -25,11 +26,22 @@ interface VideoProviderProps extends PropsWithChildren {
 
 export const VideoProvider: FC<VideoProviderProps> = ({ children, onReselect }) => {
   // 处理从历史记录页面导航过来的情况
-  const { failure, dismiss } = useLoadingHistoricalAnime()
+  const { restoring, failure, dismiss } = useLoadingHistoricalAnime()
   const { t } = useTranslation('player')
 
   const step = usePlayerLoadingSelector((s) => s.step)
   const service = usePlayerLoadingService()
+
+  // 异步查找历史记录时仍是 idle，不显示首页，也允许用户退出等待。
+  if (step === 'idle' && restoring)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <span role="status">{t('shell.preparing')}</span>
+        <Button variant="ghost" onClick={dismiss}>
+          {t('loadFailure.back')}
+        </Button>
+      </div>
+    )
 
   if (step === 'idle' && failure)
     return (

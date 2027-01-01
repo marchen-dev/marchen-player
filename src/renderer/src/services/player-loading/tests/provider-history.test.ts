@@ -49,3 +49,19 @@ describe('媒体源历史续播', () => {
     expect(loadFromProvider).not.toHaveBeenCalled()
   })
 })
+
+it('离开播放页后媒体源查询才完成，不再启动旧视频', async () => {
+  const loadFromProvider = vi.fn()
+  let active = true
+  const result = await loadHistoricalVideo(hash, {
+    history: { get: async () => record },
+    service: { loadFromPath: vi.fn(), loadFromProvider },
+    isCurrent: () => active,
+    hasMediaSource: async () => {
+      active = false
+      return true
+    },
+  })
+  expect(result.status).toBe('cancelled')
+  expect(loadFromProvider).not.toHaveBeenCalled()
+})

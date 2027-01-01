@@ -2,17 +2,17 @@ import type { BrowseVideoNode, MediaSourceSummary } from '@marchen-dev/shared/me
 import type { SourceFormRequest } from './SourceFormDialog'
 import type { SourceCardActions } from './SourcesOverview'
 import { useToast } from '@renderer/components/ui/toast'
+import { useOpenPlayer } from '@renderer/features/player/navigation/playback'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { describeError, errorDetail } from '@renderer/lib/errors'
-import { RouteName } from '@renderer/router/name'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { markNextPlayerImportSource } from '@renderer/services/telemetry/player-loading-observer'
 import { useAtom, useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useMediaSources, useRemoveMediaSource } from './api'
 import { SourceBrowser } from './SourceBrowser'
 import { SourceFormDialog } from './SourceFormDialog'
@@ -27,7 +27,7 @@ export default function MediaSources() {
   const { t } = useTranslation(['mediaSources', 'app'])
   const pageTitle = t('app:routes.mediaSources')
   usePageHeader(useMemo(() => ({ title: pageTitle, actions: null }), [pageTitle]))
-  const navigate = useNavigate()
+  const openPlayer = useOpenPlayer()
   const [params, setParams] = useSearchParams()
   const service = usePlayerLoadingService()
   const confirm = useConfirmationDialog()
@@ -58,12 +58,11 @@ export default function MediaSources() {
 
   const play = useCallback(
     (node: BrowseVideoNode, startFromBeginning = false) => {
-      if (!opened) return
+      if (!opened || !openPlayer()) return
       markNextPlayerImportSource('media_source')
       service.loadFromProvider(opened.id, node.ref, startFromBeginning)
-      navigate(RouteName.PLAYER)
     },
-    [navigate, opened, service],
+    [openPlayer, opened, service],
   )
 
   const actions = useMemo<SourceCardActions>(

@@ -7,11 +7,11 @@ import { windowFullscreenAtom, WindowState, windowStateAtom } from '@renderer/at
 import { useSettingModal } from '@renderer/components/modules/settings/hooks'
 import { ToastAction } from '@renderer/components/ui/toast/toast'
 import { toast } from '@renderer/components/ui/toast/use-toast'
+import { pickVideoPath, useOpenPlayer } from '@renderer/features/player/navigation/playback'
 import { handlers, ipcClient } from '@renderer/lib/client'
 import { t } from '@renderer/lib/i18n'
 import { isWindows } from '@renderer/lib/utils'
 import { DownloadObserver } from '@renderer/page/downloads/observer'
-import { RouteName } from '@renderer/router'
 import { getPlayerLoadingService } from '@renderer/services/player-loading/index'
 import { preparePlayerUpdate } from '@renderer/services/player-runtime/update-preparation'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
@@ -19,8 +19,7 @@ import {
   observeDesktopUpdate,
   reportDesktopUpdateApplied,
 } from '@renderer/services/telemetry/updates'
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useEffectEvent } from 'react'
 
 export const IpcListener = () => {
   const showModal = useSettingModal()
@@ -39,7 +38,16 @@ export const IpcListener = () => {
     sync()
     return jotaiStore.sub(appSettingAtom, sync)
   }, [])
-  const navigation = useNavigate()
+  const openPlayer = useOpenPlayer()
+  const importVideo = useEffectEvent(async (path?: string) => {
+    const service = getPlayerLoadingService()
+    if (path) {
+      if (openPlayer(undefined, true)) service.loadFromPath(path)
+      return
+    }
+    const selected = await pickVideoPath(openPlayer)
+    if (selected) service.loadFromPath(selected)
+  })
   useEffect(() => {
     const unlisten = [
       handlers?.prepareUpdate.listen((id) => {
@@ -69,9 +77,9 @@ export const IpcListener = () => {
 
       handlers?.openFeedback.listen(() => openFeedbackDialog({ source: 'menu' })),
       handlers?.importAnime.listen((params) => {
-        navigation(RouteName.PLAYER)
-        // 通过 service 加载视频
-        getPlayerLoadingService().loadFromPath(params?.path ?? '')
+        void importVideo(params?.path).catch((error) =>
+          reportOperationalError('player', 'menu.import', error, true),
+        )
       }),
       handlers?.windowAction.listen((action) => {
         switch (action) {

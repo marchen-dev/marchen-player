@@ -6,20 +6,24 @@ import { VideoDropZone } from '@renderer/components/modules/shared/VideoDropZone
 import { useToast } from '@renderer/components/ui/toast'
 import { db } from '@renderer/database/db'
 import { removeLibraryEntry, resetLibraryProgress } from '@renderer/database/lib/library-writer'
+import {
+  useBrowseScroll,
+  useBrowseState,
+  useOpenPlayer,
+} from '@renderer/features/player/navigation/playback'
 import { useConfirmationDialog } from '@renderer/hooks/use-dialog'
 import { usePageHeader } from '@renderer/hooks/use-page-header'
 import { usePlayAnimeFailedToast } from '@renderer/hooks/use-toast'
 import { ipcClient } from '@renderer/lib/client'
 import { i18n } from '@renderer/lib/i18n'
 import { checkIsVideoType } from '@renderer/lib/utils'
-import { RouteName } from '@renderer/router'
 import { railLimit, thumbnailRevisionAtom } from '@renderer/services/library/preview-cache'
 import { selectFileBatch } from '@renderer/services/player-loading/file-playlist'
 import { usePlayerLoadingService } from '@renderer/services/player-loading/hooks'
 import { captureFeatureUsed } from '@renderer/services/telemetry/features'
 import { reportOperationalError } from '@renderer/services/telemetry/operational-errors'
 import { useAtomValue } from 'jotai'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useMediaSources } from '../media-sources/api'
@@ -35,6 +39,7 @@ import { libraryRows } from './selectors'
 export default function Library() {
   const { t } = useTranslation(['library', 'player', 'app'])
   const navigate = useNavigate()
+  const openPlayer = useOpenPlayer()
   const service = usePlayerLoadingService()
   const { showFailedToast } = usePlayAnimeFailedToast()
   const { toast } = useToast()
@@ -50,7 +55,7 @@ export default function Library() {
         : undefined,
     [shows, playback, sources],
   )
-  const [section, setSection] = useState<Section | null>(null)
+  const [section, setSection] = useBrowseState<Section | null>('library.section', null)
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const animeId = Number(params.get('anime'))
@@ -98,7 +103,7 @@ export default function Library() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [section, detailEntry, closeDetails])
+  }, [section, detailEntry, closeDetails, setSection])
   const heroReportedRef = useRef(false)
   const reportHero = useCallback((source: 'tmdb' | 'local' | 'none') => {
     if (heroReportedRef.current) return
@@ -112,9 +117,9 @@ export default function Library() {
     ) => {
       if (!episode.fileHash) return
       captureFeatureUsed('library', 'play_episode', source)
-      navigate(RouteName.PLAYER, { state: { hash: episode.fileHash } })
+      openPlayer({ hash: episode.fileHash })
     },
-    [navigate],
+    [openPlayer],
   )
 
   const onPlay = useCallback(
@@ -133,11 +138,11 @@ export default function Library() {
         })
         return
       }
-      navigate(RouteName.PLAYER)
+      if (!openPlayer()) return
       captureFeatureUsed('library', 'drop_video')
       service.loadFromFile(file)
     },
-    [navigate, service, showFailedToast, t],
+    [openPlayer, service, showFailedToast, t],
   )
 
   // 卡片右键菜单动作。整体 memo 保持引用稳定，避免 memo 化的卡片无谓重渲染
@@ -183,6 +188,8 @@ export default function Library() {
   const headerState = useMemo(() => ({ title: t('app:routes.library'), actions: null }), [t])
   usePageHeader(headerState)
 
+  const listRef = useRef<HTMLElement>(null)
+  useBrowseScroll('library.main', listRef, !!entries?.all.length && !section)
   const content = !entries ? (
     <LibrarySkeleton />
   ) : !entries.all.length ? (
@@ -190,7 +197,7 @@ export default function Library() {
   ) : (
     <div className="relative size-full">
       <div className="size-full" inert={!!detailEntry}>
-        <main className="library-main" hidden={!!section}>
+        <main ref={listRef} className="library-main" hidden={!!section}>
           {entries.watching.length > 0 && (
             <Hero
               key={[
